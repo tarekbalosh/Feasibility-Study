@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import clsx from "clsx"
 import { Check, ChevronDown, X } from "lucide-react"
 import {
@@ -39,36 +40,197 @@ const RoleDropdown: React.FC<RoleDropdownProps> = ({
   onChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1)
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number
+    left: number
+    placement: "bottom" | "top"
+  }>({ top: 0, left: 0, placement: "bottom" })
 
-  // إغلاق عند النقر خارج القائمة
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const listboxId = useId()
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const closeMenu = useCallback((returnFocus = false) => {
+    setIsOpen(false)
+    setHighlightedIndex(-1)
+    if (returnFocus) {
+      requestAnimationFrame(() => {
+        triggerRef.current?.focus()
+      })
+    }
+  }, [])
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === "undefined") return
+    const triggerRect = triggerRef.current.getBoundingClientRect()
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const menuWidth = menuRef.current?.offsetWidth || 144
+    const menuHeight =
+      menuRef.current?.offsetHeight || INVITE_ROLE_OPTIONS.length * 42 + 4
+    const gap = 6
+    const viewportPadding = 8
+
+    const isRtl =
+      triggerRef.current.closest("[dir]")?.getAttribute("dir") === "rtl" ||
+      document.documentElement.dir === "rtl" ||
+      getComputedStyle(triggerRef.current).direction === "rtl"
+
+    let left = isRtl ? triggerRect.right - menuWidth : triggerRect.left
+    left = Math.max(
+      viewportPadding,
+      Math.min(left, viewportWidth - menuWidth - viewportPadding)
+    )
+
+    const spaceBelow = viewportHeight - triggerRect.bottom - viewportPadding
+    const spaceAbove = triggerRect.top - viewportPadding
+    const shouldFlipUp = spaceBelow < menuHeight + gap && spaceAbove > spaceBelow
+
+    let top = shouldFlipUp
+      ? triggerRect.top - menuHeight - gap
+      : triggerRect.bottom + gap
+    top = Math.max(
+      viewportPadding,
+      Math.min(top, viewportHeight - menuHeight - viewportPadding)
+    )
+
+    setMenuPosition({
+      top,
+      left,
+      placement: shouldFlipUp ? "top" : "bottom",
+    })
+  }, [])
+
+  const useIsomorphicLayoutEffect =
+    typeof window !== "undefined" ? useLayoutEffect : useEffect
+
+  useIsomorphicLayoutEffect(() => {
+    if (!isOpen) return
+    updatePosition()
+    const rafId = requestAnimationFrame(() => updatePosition())
+    return () => cancelAnimationFrame(rafId)
+  }, [isOpen, updatePosition])
+
+  // إغلاق عند النقر خارج القائمة أو التمرير/تغيير الحجم ودعم لوحة المفاتيح
   useEffect(() => {
     if (!isOpen) return
 
+    const currentIdx = INVITE_ROLE_OPTIONS.findIndex(
+      (opt) => opt.value === currentRole
+    )
+    setHighlightedIndex(currentIdx >= 0 ? currentIdx : 0)
+
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node
       if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
       ) {
-        setIsOpen(false)
+        closeMenu(false)
+      }
+    }
+
+    const handleScrollOrResize = (e: Event) => {
+      if (
+        e.type === "scroll" &&
+        menuRef.current &&
+        e.target instanceof Node &&
+        menuRef.current.contains(e.target)
+      ) {
+        return
+      }
+      closeMenu(false)
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        e.stopPropagation()
+        closeMenu(true)
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault()
+        setHighlightedIndex((prev) =>
+          prev < INVITE_ROLE_OPTIONS.length - 1 ? prev + 1 : 0
+        )
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault()
+        setHighlightedIndex((prev) =>
+          prev > 0 ? prev - 1 : INVITE_ROLE_OPTIONS.length - 1
+        )
+      } else if (e.key === "Home") {
+        e.preventDefault()
+        setHighlightedIndex(0)
+      } else if (e.key === "End") {
+        e.preventDefault()
+        setHighlightedIndex(INVITE_ROLE_OPTIONS.length - 1)
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault()
+        setHighlightedIndex((currentIdx) => {
+          const targetOpt = INVITE_ROLE_OPTIONS[currentIdx]
+          if (targetOpt) {
+            onChange(targetOpt.value)
+            closeMenu(true)
+          }
+          return currentIdx
+        })
+      } else if (e.key === "Tab") {
+        closeMenu(false)
       }
     }
 
     document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [isOpen])
+    window.addEventListener("scroll", handleScrollOrResize, true)
+    window.addEventListener("resize", handleScrollOrResize)
+    document.addEventListener("keydown", handleKeyDown)
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      window.removeEventListener("scroll", handleScrollOrResize, true)
+      window.removeEventListener("resize", handleScrollOrResize)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [isOpen, currentRole, onChange, closeMenu])
 
   const currentOption = INVITE_ROLE_OPTIONS.find(
     (opt) => opt.value === currentRole
   )
 
+  const toggleMenu = () => {
+    if (disabled) return
+    if (!isOpen) {
+      updatePosition()
+      setIsOpen(true)
+    } else {
+      closeMenu(false)
+    }
+  }
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return
+    if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ")) {
+      e.preventDefault()
+      updatePosition()
+      setIsOpen(true)
+    }
+  }
+
   return (
-    <div ref={containerRef} className="relative shrink-0">
+    <div className="relative shrink-0">
       {/* زر فتح القائمة */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={toggleMenu}
+        onKeyDown={handleTriggerKeyDown}
         className={clsx(
           "flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all duration-150",
           isOpen
@@ -78,6 +240,7 @@ const RoleDropdown: React.FC<RoleDropdownProps> = ({
         )}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
+        aria-controls={isOpen ? listboxId : undefined}
       >
         {currentOption?.label ?? "عضو"}
         <ChevronDown
@@ -89,41 +252,56 @@ const RoleDropdown: React.FC<RoleDropdownProps> = ({
       </button>
 
       {/* القائمة المنسدلة */}
-      {isOpen && (
-        <div
-          className="absolute left-0 top-full z-50 mt-1.5 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg animate-in fade-in slide-in-from-top-1 duration-150"
-          role="listbox"
-          dir="rtl"
-        >
-          {INVITE_ROLE_OPTIONS.map((option) => {
-            const isSelected = option.value === currentRole
+      {isOpen &&
+        mounted &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            style={{
+              top: `${menuPosition.top}px`,
+              left: `${menuPosition.left}px`,
+            }}
+            data-placement={menuPosition.placement}
+            className="fixed z-dropdown w-36 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg animate-in fade-in slide-in-from-top-1 duration-150"
+            role="listbox"
+            dir="rtl"
+          >
+            {INVITE_ROLE_OPTIONS.map((option, idx) => {
+              const isSelected = option.value === currentRole
+              const isHighlighted = idx === highlightedIndex
 
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => {
-                  onChange(option.value)
-                  setIsOpen(false)
-                }}
-                className={clsx(
-                  "flex w-full items-center justify-between px-3 py-2.5 text-right text-sm transition-colors",
-                  isSelected
-                    ? "bg-indigo-50/60 font-bold text-indigo-700"
-                    : "font-medium text-slate-700 hover:bg-slate-50"
-                )}
-              >
-                <span>{option.label}</span>
-                {isSelected && (
-                  <Check className="h-4 w-4 text-indigo-600" strokeWidth={2.5} />
-                )}
-              </button>
-            )
-          })}
-        </div>
-      )}
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  disabled={disabled}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  onClick={() => {
+                    onChange(option.value)
+                    closeMenu(true)
+                  }}
+                  className={clsx(
+                    "flex w-full items-center justify-between px-3 py-2.5 text-right text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+                    isSelected
+                      ? "bg-indigo-50/60 font-bold text-indigo-700"
+                      : isHighlighted
+                      ? "bg-slate-100 font-medium text-slate-900"
+                      : "font-medium text-slate-700 hover:bg-slate-50"
+                  )}
+                >
+                  <span>{option.label}</span>
+                  {isSelected && (
+                    <Check className="h-4 w-4 shrink-0 text-indigo-600" strokeWidth={2.5} />
+                  )}
+                </button>
+              )
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -11,6 +11,9 @@ module.exports = {
       screens: {
         xs: "475px",
       },
+      zIndex: {
+        dropdown: "var(--z-dropdown, 110)",
+      },
       colors: {
         primary: {
           light: "#EEF2FF",

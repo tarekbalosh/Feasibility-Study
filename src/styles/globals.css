@@ -5,6 +5,10 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --z-dropdown: 110;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 font-cairo antialiased;
     direction: rtl;
