@@ -1,6 +1,7 @@
 import React from 'react';
 import { useFeasibilityTool } from '@/hooks/useFeasibilityTool';
 import { DollarSign, TrendingUp, Wallet, Clock } from 'lucide-react';
+import { formatIntlCurrency } from '@/utils/formatters';
 
 export default function FinancialData() {
   const { form } = useFeasibilityTool();
@@ -20,7 +21,7 @@ export default function FinancialData() {
     : 'غير متوفر';
 
   const formatCurrency = (val: number) =>
-    new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR', maximumFractionDigits: 0 }).format(val);
+    formatIntlCurrency(val, 'SAR', { maximumFractionDigits: 0 });
 
   const inputClass = (hasError: boolean) =>
     `w-full pr-10 pl-4 py-3 rounded-lg border ${

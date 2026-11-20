@@ -7,6 +7,7 @@ import { validateConsistency, FinancialInsight } from '../../engine/types';
 import { prisma } from '../config/prisma';
 import { authMiddleware } from '../middleware/authMiddleware';
 import { requireWorkspace } from '../middleware/workspaceMiddleware';
+import { requireToolEnabled } from '../middleware/toolEnabledMiddleware';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ const router = Router();
 // المطبَّقة على الواجهة، مُنفَّذة هنا حتى لا يُتجاوز الحارس بنداء مباشر.
 router.use(authMiddleware);
 router.use(requireWorkspace);
+router.use(requireToolEnabled("feasibility-study"));
 
 router.post('/', async (req: Request, res: Response) => {
   try {

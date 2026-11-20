@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { LineChart } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 export interface BudgetMonthSeries {
   currency: string;
@@ -14,7 +15,7 @@ const SYMBOLS: Record<string, string> = {
   QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م',
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString('ar-EG');
+const fmt = (n: number) => formatNumber(Math.round(n));
 
 // أبعاد الرسم (SVG)
 const W = 760;

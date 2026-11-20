@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useFeasibilityTool } from '@/hooks/useFeasibilityTool';
 import { useFieldArray } from 'react-hook-form';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 const defaultEquipments = ['تجهيزات المطبخ والمعدات', 'الأثاث والديكور الثابت', 'أجهزة الكاشير والشاشات', 'مركبة توصيل'];
 const defaultExpenses = ['التراخيص والتصاريح', 'تصميم الهوية واللافتة', 'دفعة الإيجار المقدّمة', 'حملة الافتتاح'];
@@ -48,7 +49,7 @@ export default function SetupAndEstablishment() {
         <section>
           <div className="flex justify-between items-end mb-4">
             <h3 className="text-xl font-bold text-gray-800">التجهيزات والأصول</h3>
-            <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">المجموع: {equipTotal.toLocaleString()}</span>
+            <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">المجموع: {formatNumber(equipTotal)}</span>
           </div>
           <div className="space-y-3">
             {equipFields.map((field, index) => (
@@ -82,7 +83,7 @@ export default function SetupAndEstablishment() {
         <section>
           <div className="flex justify-between items-end mb-4">
             <h3 className="text-xl font-bold text-gray-800">مصاريف التأسيس</h3>
-            <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">المجموع: {expTotal.toLocaleString()}</span>
+            <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">المجموع: {formatNumber(expTotal)}</span>
           </div>
           <div className="space-y-3">
             {expFields.map((field, index) => (
@@ -117,7 +118,7 @@ export default function SetupAndEstablishment() {
       <div className="mt-10 p-5 bg-gray-50 rounded-xl border border-gray-200">
         <div className="flex justify-between items-center mb-2">
           <p className="text-lg font-bold text-gray-900">المجموع الكلي للتجهيزات والتأسيس:</p>
-          <p className="text-2xl font-bold text-indigo-600">{grandTotal.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-indigo-600">{formatNumber(grandTotal)}</p>
         </div>
         
         {grandTotal > 0 && (
@@ -137,7 +138,7 @@ export default function SetupAndEstablishment() {
         {grandTotal > investmentAmount && investmentAmount > 0 && (
           <div className="mt-4 p-3 bg-amber-50 text-amber-700 rounded-lg flex items-start gap-2 text-sm font-medium border border-amber-100">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <p>مجموع تجهيزاتك ({grandTotal.toLocaleString()}) أعلى من استثمارك ({investmentAmount.toLocaleString()}) — راجع أحدهما إن شئت، والمتابعة ممكنة.</p>
+            <p>مجموع تجهيزاتك ({formatNumber(grandTotal)}) أعلى من استثمارك ({formatNumber(investmentAmount)}) — راجع أحدهما إن شئت، والمتابعة ممكنة.</p>
           </div>
         )}
       </div>

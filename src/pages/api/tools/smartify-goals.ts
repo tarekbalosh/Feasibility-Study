@@ -7,7 +7,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ message: "الطريقة غير مسموحة" })
   }
 
-  const { goals } = req.body
+  const body =
+    typeof req.body === "string"
+      ? (() => {
+          try {
+            return JSON.parse(req.body)
+          } catch {
+            return {}
+          }
+        })()
+      : (req.body ?? {})
+  const { goals } = body as { goals?: unknown }
 
   if (!Array.isArray(goals) || goals.length === 0) {
     return res.status(400).json({ message: "لا توجد أهداف لتحويلها" })

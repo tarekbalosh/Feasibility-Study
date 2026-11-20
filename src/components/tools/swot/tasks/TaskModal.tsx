@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { formatNumber } from "@/utils/formatters";
 import {
   X,
   Save,
@@ -37,10 +38,10 @@ export interface TaskFormData {
   title: string;
   dueDate: string;
   assignee: string;
-  follower: string;
-  weight: number;
-  cost: number;
-  currency: string;
+  follower?: string;
+  weight?: number | null;
+  cost?: number | null;
+  currency?: string | null;
   priority: "normal" | "medium" | "high";
   status?: "not_started" | "in_progress" | "overdue" | "completed";
   progress?: number;
@@ -82,7 +83,7 @@ const STATUS_OPTIONS = [
   { value: "completed", label: "أُنجزت" },
 ];
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+const ar = (value: number): string => formatNumber(value);
 
 const MONTH_NAMES = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -128,8 +129,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     dueDate: "",
     assignee: "",
     follower: "",
-    weight: 10,
-    cost: 0,
+    weight: null,
+    cost: null,
     currency: defaultCurrency,
     priority: "normal",
     status: "not_started",
@@ -175,8 +176,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         dueDate: "",
         assignee: "",
         follower: "",
-        weight: Math.min(10, 100 - currentWeightSum),
-        cost: 0,
+        weight: null,
+        cost: null,
         currency: defaultCurrency,
         priority: "normal",
         status: "not_started",
@@ -194,10 +195,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     setShowBudgetWizard(false);
   }, [initialData, open, currentWeightSum, defaultCurrency, members]);
 
-  // تركيز على حقل العنوان عند الفتح
+  // تركيز على حقل العنوان عند الفتح أو الانتقال لهدف آخر
   useEffect(() => {
-    if (open) setTimeout(() => titleRef.current?.focus(), 100);
-  }, [open]);
+    if (open) {
+      const timer = setTimeout(() => titleRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [open, goalIndex]);
 
   // إغلاق القوائم المنسدلة عند النقر خارجها
   useEffect(() => {
@@ -220,7 +224,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   }, [open, onClose]);
 
   const remainingWeight = 100 - currentWeightSum;
-  const weightAfterSave = currentWeightSum + form.weight;
+  const numericWeight = form.weight !== null && form.weight !== undefined && !Number.isNaN(form.weight) ? form.weight : 0;
+  const weightAfterSave = currentWeightSum + numericWeight;
   const isWeightOver = weightAfterSave > 100;
 
   const validate = (): boolean => {
@@ -228,42 +233,52 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     
     if (addMode === "single") {
       if (!form.title.trim()) newErrors.title = "عنوان المهمة مطلوب.";
-      if (form.weight < 1 || form.weight > 100) newErrors.weight = "الوزن يجب أن يكون بين 1% و 100%.";
-      if (isWeightOver) newErrors.weight = `مجموع الأوزان سيتجاوز 100%. المتبقي: ${remainingWeight}%.`;
-      if (form.cost < 0) newErrors.cost = "التكلفة لا يمكن أن تكون سالبة.";
+      if (form.weight !== null && form.weight !== undefined) {
+        if (Number.isNaN(form.weight) || form.weight < 0 || form.weight > 100) {
+          newErrors.weight = "الوزن يجب أن يكون بين 0% و 100%.";
+        } else if (isWeightOver) {
+          newErrors.weight = `مجموع الأوزان سيتجاوز 100%. المتبقي: ${remainingWeight}%.`;
+        }
+      }
+      if (form.cost !== null && form.cost !== undefined && (Number.isNaN(form.cost) || form.cost < 0)) {
+        newErrors.cost = "التكلفة لا يمكن أن تكون سالبة.";
+      }
     } else {
       const titles = multiTitles.split("\n").map(t => t.trim()).filter(Boolean);
       if (titles.length === 0) newErrors.multiTitles = "يجب إدخال مهمة واحدة على الأقل.";
-      else {
-        const wPerTask = Math.floor(remainingWeight / titles.length);
-        if (wPerTask < 1) newErrors.multiTitles = `الوزن المتبقي (${remainingWeight}%) لا يكفي لـ ${titles.length} مهام. (الحد الأدنى 1% لكل مهمة).`;
-      }
     }
 
     if (!form.dueDate) newErrors.dueDate = "تاريخ الإنجاز مطلوب.";
     if (!form.assignee) newErrors.assignee = "يجب تحديد المسؤول عن التنفيذ.";
-    if (!form.follower) newErrors.follower = "يجب تحديد المعني بالمتابعة.";
-    if (form.assignee && form.follower && form.assignee === form.follower)
-      newErrors.follower = "لا يمكن أن يكون المتابع نفس المسؤول.";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSave = async (addAnother: boolean) => {
+    if (isSaving) return;
     if (!validate()) return;
     setIsSaving(true);
     try {
       if (addMode === "single") {
-        await onSave(form, addAnother);
+        const payload: TaskFormData = {
+          ...form,
+          follower: form.follower?.trim() || "",
+          weight: form.weight ?? null,
+          cost: form.cost ?? null,
+          currency: form.cost !== null && form.cost !== undefined ? (form.currency || defaultCurrency) : null,
+        };
+        await onSave(payload, addAnother);
       } else {
         const titles = multiTitles.split("\n").map(t => t.trim()).filter(Boolean);
-        const wPerTask = Math.floor(remainingWeight / titles.length);
+        const wPerTask = remainingWeight >= titles.length ? Math.floor(remainingWeight / titles.length) : null;
         const tasksToSave: TaskFormData[] = titles.map(title => ({
           ...form,
           title,
+          follower: form.follower?.trim() || "",
           weight: wPerTask,
-          cost: 0,
+          cost: null,
+          currency: null,
           budgetDistribution: undefined,
         }));
         await onSave(tasksToSave, addAnother);
@@ -275,9 +290,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           dueDate: form.dueDate,
           assignee: "",
           follower: "",
-          weight: Math.min(10, remainingWeight - (addMode === "single" ? form.weight : 0)),
-          cost: 0,
-          currency: form.currency,
+          weight: null,
+          cost: null,
+          currency: form.currency || defaultCurrency,
           priority: "normal",
           status: "not_started",
           progress: 0,
@@ -290,6 +305,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setIsCustomFollower(false);
         if (addMode === "single") titleRef.current?.focus();
       }
+    } catch {
+      // onSave handles error toast
     } finally {
       setIsSaving(false);
     }
@@ -304,9 +321,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
   const filteredFollowers = members.filter(
     (m) =>
-      m.id !== form.assignee &&
-      (m.name.toLowerCase().includes(followerSearch.toLowerCase()) ||
-        m.email.toLowerCase().includes(followerSearch.toLowerCase()))
+      m.name.toLowerCase().includes(followerSearch.toLowerCase()) ||
+      m.email.toLowerCase().includes(followerSearch.toLowerCase())
   );
 
   if (!open) return null;
@@ -573,7 +589,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <div ref={followerRef} className="relative">
               <label className="block text-sm font-bold text-slate-700 mb-1.5">
                 <Eye className="w-3.5 h-3.5 inline-block ml-1 opacity-50" />
-                المعني بالمتابعة <span className="text-red-500">*</span>
+                المعني بالمتابعة <span className="text-xs font-normal text-slate-400 mr-1">(اختياري)</span>
               </label>
               
               {isCustomFollower ? (
@@ -681,14 +697,18 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       <Weight className="w-3.5 h-3.5 inline-block ml-1 opacity-50" />
-                      الوزن النسبي (%) <span className="text-red-500">*</span>
+                      الوزن النسبي (%) <span className="text-xs font-normal text-slate-400 mr-1">(اختياري)</span>
                     </label>
                     <input
                       type="number"
-                      min={1}
+                      min={0}
                       max={remainingWeight}
-                      value={form.weight === 0 ? "" : form.weight}
-                      onChange={(e) => setForm({ ...form, weight: e.target.value === "" ? 0 : parseInt(e.target.value) || 0 })}
+                      value={form.weight === null || form.weight === undefined ? "" : form.weight}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setForm({ ...form, weight: raw === "" ? null : parseInt(raw, 10) });
+                      }}
+                      placeholder="—"
                       className={clsx(
                         "w-full px-4 py-3 rounded-xl border bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 transition-all",
                         errors.weight ? "border-red-300 focus:ring-red-400/30" : "border-slate-200 focus:ring-indigo-500/30 focus:border-indigo-400"
@@ -701,26 +721,31 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       <DollarSign className="w-3.5 h-3.5 inline-block ml-1 opacity-50" />
-                      التكلفة / الموازنة
+                      التكلفة / الموازنة <span className="text-xs font-normal text-slate-400 mr-1">(اختياري)</span>
                     </label>
                     <div className="flex gap-2">
                       <input
                         type="number"
                         min={0}
                         step={0.01}
-                        value={form.cost === 0 ? "" : form.cost}
+                        value={form.cost === null || form.cost === undefined ? "" : form.cost}
                         onChange={(e) => {
-                          const newCost = e.target.value === "" ? 0 : parseFloat(e.target.value) || 0;
-                          setForm({ ...form, cost: newCost, budgetDistribution: newCost <= 0 ? undefined : form.budgetDistribution });
+                          const raw = e.target.value;
+                          const newCost = raw === "" ? null : parseFloat(raw);
+                          setForm({
+                            ...form,
+                            cost: newCost,
+                            budgetDistribution: newCost !== null && !Number.isNaN(newCost) && newCost > 0 ? form.budgetDistribution : undefined,
+                          });
                         }}
-                        placeholder="0"
+                        placeholder="—"
                         className={clsx(
                           "flex-1 px-4 py-3 rounded-xl border bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 transition-all",
                           errors.cost ? "border-red-300 focus:ring-red-400/30" : "border-slate-200 focus:ring-indigo-500/30 focus:border-indigo-400"
                         )}
                       />
                       <select
-                        value={form.currency}
+                        value={form.currency || defaultCurrency}
                         onChange={(e) => setForm({ ...form, currency: e.target.value })}
                         className="w-20 px-2 py-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                       >
@@ -738,7 +763,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     {errors.cost && <p className="text-xs text-red-500 mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.cost}</p>}
 
                     {/* زر الـ Wizard */}
-                    {form.cost > 0 && (
+                    {form.cost !== null && form.cost !== undefined && form.cost > 0 && (
                       <button
                         type="button"
                         onClick={() => setShowBudgetWizard(true)}
@@ -815,9 +840,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   className="w-full h-2 bg-slate-200 rounded-full appearance-none cursor-pointer accent-indigo-600"
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                  <span>٠%</span>
-                  <span>٥٠%</span>
-                  <span>١٠٠%</span>
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
                 </div>
               </div>
             </div>
@@ -863,8 +888,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         open={showBudgetWizard}
         onClose={() => setShowBudgetWizard(false)}
         onConfirm={(distribution) => setForm(prev => ({ ...prev, budgetDistribution: distribution }))}
-        cost={form.cost}
-        currency={form.currency}
+        cost={form.cost ?? 0}
+        currency={form.currency || defaultCurrency}
         initialDistribution={form.budgetDistribution}
       />
     </div>

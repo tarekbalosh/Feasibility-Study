@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { formatDate, formatNumber } from '@/utils/formatters';
 import { FilterBar } from '@/components/ui/filters';
 import type { FilterItemConfig, FilterValues } from '@/components/ui/filters/types';
 
@@ -201,6 +202,11 @@ export function TaskDetailModal({
         searchThreshold: 5,
       });
     }
+    configs.push({
+      key: 'dateRange',
+      label: 'نطاق التاريخ',
+      type: 'date-range',
+    });
     return configs;
   }, [assigneeOptions, priorityOptions, goalOptions]);
 
@@ -208,13 +214,14 @@ export function TaskDetailModal({
     assignee: '',
     priority: '',
     goalText: '',
+    dateRange: {},
   });
   const [searchTerm, setSearchTerm] = useState('');
 
   const handleFilterChange = (key: string, val: any) => {
     setFilterValues((prev) => ({
       ...prev,
-      [key]: val || '',
+      [key]: key === 'dateRange' ? val || {} : val || '',
     }));
   };
 
@@ -224,11 +231,16 @@ export function TaskDetailModal({
       assignee: '',
       priority: '',
       goalText: '',
+      dateRange: {},
     });
   };
 
   // Final filtered tasks
   const finalFilteredTasks = useMemo(() => {
+    const dr = (filterValues.dateRange as { from?: string; to?: string }) || {};
+    const startTs = dr.from ? new Date(`${dr.from}T00:00:00.000`).getTime() : null;
+    const endTs = dr.to ? new Date(`${dr.to}T23:59:59.999`).getTime() : null;
+
     return statusTasks.filter((t) => {
       if (filterValues.assignee && t.assignee !== filterValues.assignee) {
         return false;
@@ -238,6 +250,14 @@ export function TaskDetailModal({
       }
       if (filterValues.goalText && t.goalText !== filterValues.goalText) {
         return false;
+      }
+      if (startTs !== null || endTs !== null) {
+        const rawDate = (t as any).dueDate || (t as any).createdAt;
+        if (!rawDate) return false;
+        const ts = new Date(rawDate).getTime();
+        if (Number.isNaN(ts)) return false;
+        if (startTs !== null && !Number.isNaN(startTs) && ts < startTs) return false;
+        if (endTs !== null && !Number.isNaN(endTs) && ts > endTs) return false;
       }
       if (searchTerm.trim()) {
         const term = searchTerm.toLowerCase();
@@ -482,14 +502,14 @@ export function TaskDetailModal({
                           )}
                         >
                           <Calendar size={13} />
-                          {new Date(t.dueDate).toLocaleDateString('ar-SA')}
+                          {formatDate(t.dueDate)}
                           {isOverdue && ' (متأخرة)'}
                         </span>
                       )}
                     </div>
                     {t.cost > 0 && (
                       <span className="font-bold text-gray-700 bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100">
-                        {t.cost.toLocaleString('ar-EG')} {t.currency}
+                        {formatNumber(t.cost)} {t.currency}
                       </span>
                     )}
                   </div>

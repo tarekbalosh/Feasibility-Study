@@ -11,6 +11,11 @@ import {
   validateEditCustomItem,
 } from "@/utils/swotSelections"
 import { withReportDefaults } from "@/utils/swotReport"
+import {
+  normalizeStoredSwotAnalysis,
+  readSwotRunCache,
+  writeSwotRunCache,
+} from "@/hooks/useSwotAnalysisRun"
 import * as toolRunsService from "@/services/toolRuns.service"
 import {
   emptySwotSelections,
@@ -131,6 +136,7 @@ export const useSwotTool = () => {
    * بدل أن تُراكم نسخاً من المشروع ذاته.
    */
   const runIdRef = useRef<string | null>(null)
+  const [savedRunId, setSavedRunId] = useState<string | null>(null)
 
   /** حالة المزامنة مع لوحة التحكم — تعرضها الواجهة بسطر خفيف */
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
@@ -161,18 +167,27 @@ export const useSwotTool = () => {
       }
 
       runIdRef.current = run.id
-      if (run.input) setInput({ ...emptyInput, ...run.input })
+      setSavedRunId(run.id)
+      const nextInput = run.input ? { ...emptyInput, ...run.input } : emptyInput
+      setInput(nextInput)
 
-      const stored = run.output as any
-      setAnalysis(
-        withReportDefaults({
-          ...stored,
-          strengths: toSwotItems(stored.strengths),
-          weaknesses: toSwotItems(stored.weaknesses),
-          opportunities: toSwotItems(stored.opportunities),
-          threats: toSwotItems(stored.threats),
-        })
-      )
+      const serverAnalysis = normalizeStoredSwotAnalysis(run.output)
+      const cached = readSwotRunCache(run.id)
+      const mergedAnalysis: SwotAnalysis = cached
+        ? {
+            ...serverAnalysis,
+            traditionalGoals:
+              cached.analysis.traditionalGoals ?? serverAnalysis.traditionalGoals,
+            strategies: cached.analysis.strategies ?? serverAnalysis.strategies,
+            smartifiedGoals:
+              cached.analysis.smartifiedGoals ?? serverAnalysis.smartifiedGoals,
+            strategiesReviewed:
+              cached.analysis.strategiesReviewed || serverAnalysis.strategiesReviewed,
+          }
+        : serverAnalysis
+
+      setAnalysis(mergedAnalysis)
+      writeSwotRunCache(run.id, nextInput, mergedAnalysis)
       setPhase("result")
       setSaveState("saved")
     } catch {
@@ -338,9 +353,9 @@ export const useSwotTool = () => {
    * الزائر غير المسجَّل لا يُحاول أصلاً: المسار محروس بمساحة العمل.
    */
   const persist = useCallback(
-    async (currentInput: SwotInput, currentAnalysis: SwotAnalysis) => {
-      if (typeof window === "undefined") return
-      if (!window.localStorage.getItem("accessToken")) return
+    async (currentInput: SwotInput, currentAnalysis: SwotAnalysis): Promise<string | null> => {
+      if (typeof window === "undefined") return null
+      if (!window.localStorage.getItem("accessToken")) return null
 
       setSaveState("saving")
 
@@ -359,18 +374,34 @@ export const useSwotTool = () => {
         })
 
         runIdRef.current = saved.id
+        setSavedRunId(saved.id)
+        writeSwotRunCache(saved.id, currentInput, currentAnalysis)
         setSaveState("saved")
+        return saved.id
       } catch (error: any) {
         // سجل حُذف من لوحة التحكم في تبويب آخر: ننسى معرّفه ليُنشأ
         // سجل جديد في المحاولة التالية بدل الفشل الأبدي.
         if (error?.response?.status === 404) {
           runIdRef.current = null
+          setSavedRunId(null)
         }
         setSaveState("error")
+        return null
       }
     },
     []
   )
+
+  const ensureSaved = useCallback(async (): Promise<string | null> => {
+    if (runIdRef.current) {
+      if (analysis) {
+        writeSwotRunCache(runIdRef.current, input, analysis)
+      }
+      return runIdRef.current
+    }
+    if (!analysis) return null
+    return persist(input, analysis)
+  }, [analysis, input, persist])
 
   const runGeneration = useCallback(
     async (withSelections: boolean) => {
@@ -535,7 +566,8 @@ export const useSwotTool = () => {
     dismissGenerateError,
     // المزامنة مع لوحة التحكم
     saveState,
-    savedRunId: runIdRef.current,
+    savedRunId,
+    ensureSaved,
     loadSavedRun,
     // التوليد والنتيجة
     generate,

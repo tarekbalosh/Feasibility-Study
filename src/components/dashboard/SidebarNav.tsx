@@ -18,6 +18,7 @@ import {
   getNavPlanningTools,
   getToolNavPath,
 } from '@/config/tools.registry';
+import { useEnabledTools } from '@/hooks/useEnabledTools';
 import type { ToolDefinition } from '@/types/tool';
 
 const STORAGE_KEY = 'sidebar_planning_expanded';
@@ -31,13 +32,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
   const router = useRouter();
   const { workspace } = useWorkspace();
   const { totalUnreadCount } = useChat();
+  const { filterEnabledTools } = useEnabledTools();
 
   const isAdminOrOwner = workspace?.role === 'owner' || workspace?.role === 'admin';
 
   // جلب الأدوات المتاحة لدور المستخدم الحالي من السجل المركزي
   const tools = useMemo(() => {
-    return getNavPlanningTools(workspace?.role, true);
-  }, [workspace?.role]);
+    return filterEnabledTools(getNavPlanningTools(workspace?.role, true));
+  }, [workspace?.role, filterEnabledTools]);
 
   // فحص ما إذا كانت الصفحة الحالية تطابق إحدى الأدوات
   const isToolActive = (tool: ToolDefinition): boolean => {

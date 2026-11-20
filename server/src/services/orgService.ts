@@ -167,14 +167,15 @@ export async function getOverview(actor: Actor) {
     const dist = t.budgetDistribution as { monthly?: unknown } | null;
     const monthly = Array.isArray(dist?.monthly) ? (dist!.monthly as unknown[]) : null;
     if (!monthly) continue;
-    const entry = byCurrency.get(t.currency) ?? { monthly: Array(12).fill(0), total: 0, tasks: 0 };
+    const cur = t.currency || "SAR";
+    const entry = byCurrency.get(cur) ?? { monthly: Array(12).fill(0), total: 0, tasks: 0 };
     for (let i = 0; i < 12; i++) {
       const v = Number(monthly[i]) || 0;
       entry.monthly[i] += v;
       entry.total += v;
     }
     entry.tasks += 1;
-    byCurrency.set(t.currency, entry);
+    byCurrency.set(cur, entry);
   }
   const budgetByMonth = [...byCurrency.entries()]
     .map(([currency, v]) => ({ currency, ...v }))

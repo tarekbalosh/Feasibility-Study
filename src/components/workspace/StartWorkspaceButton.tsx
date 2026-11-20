@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext"
 import { useWorkspace } from "@/context/WorkspaceContext"
 
 /** النص الافتراضي للزر — نص واحد عبر المنصة كلها */
-export const START_WORKSPACE_LABEL = "أنشئ مساحة عملك الخاصة"
+export const START_WORKSPACE_LABEL = "إنشاء حساب"
 
 /** النص المعروض لمن يملك مساحة عمل بالفعل */
 export const OPEN_WORKSPACE_LABEL = "انتقل إلى مساحة عملك الخاصة"

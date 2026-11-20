@@ -6,28 +6,27 @@
  */
 
 import type { FeasibilityData } from '@/hooks/useFeasibilityTool';
+import { formatIntlCurrency, formatNumber, formatPercent } from '@/utils/formatters';
 
 /* ───── Formatting helpers ───── */
 
 export const fmt = (n: number) =>
-  new Intl.NumberFormat('ar-SA', {
+  formatNumber(n, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(n);
+  });
 
 export const fmtCurrency = (n: number) =>
-  new Intl.NumberFormat('ar-SA', {
-    style: 'currency',
-    currency: 'SAR',
+  formatIntlCurrency(n, 'SAR', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(n);
+  });
 
 export const fmtPct = (n: number) =>
-  new Intl.NumberFormat('ar-SA', {
+  formatPercent(n, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
-  }).format(n) + '%';
+  });
 
 export const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',

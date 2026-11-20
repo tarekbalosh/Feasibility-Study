@@ -6,6 +6,7 @@ import { requireWorkspace } from "../middleware/workspaceMiddleware";
 import { attachActor } from "../middleware/actorMiddleware";
 import { requirePermission } from "../middleware/rbacMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
+import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
 import { PEST_DIMENSIONS, PEST_CATEGORIES } from "../services/pest/pestConstants";
 
 const router = Router();
@@ -14,6 +15,15 @@ const router = Router();
 router.use(authMiddleware);
 router.use(requireWorkspace);
 router.use(attachActor);
+
+// منع الإنشاء والتعديل والتوليد عند تعطيل الأداة مع الإبقاء على القراءة فقط للتحليلات السابقة
+const pestGuard = requireToolEnabled("pest");
+router.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return pestGuard(req, res, next);
+  }
+  next();
+});
 
 // ─────────────────────────────────────────────────────────────
 // Analyses Routes

@@ -3,6 +3,8 @@ export * from './SearchInput';
 export * from './FilterSelect';
 export * from './FilterMultiSelect';
 export * from './DateRangeFilter';
+export * from './DateRangePicker';
+export * from './dateRangeUtils';
 export * from './FilterChip';
 export * from './ClearFilters';
 export * from './FilterBottomSheet';

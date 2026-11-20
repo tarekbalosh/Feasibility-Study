@@ -10,6 +10,7 @@ import { PlatformFeatures } from "@/components/home/PlatformFeatures"
 import { AboutSection } from "@/components/home/AboutSection"
 import { ContactSection } from "@/components/home/ContactSection"
 import { getFeaturedTools } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButton"
 
 /**
@@ -18,7 +19,8 @@ import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButto
  * فإضافة أداة جديدة إلى الصفحة لا تتطلب أي تعديل هنا.
  */
 export default function Home() {
-  const featuredTools = getFeaturedTools()
+  const { filterEnabledTools } = useEnabledTools()
+  const featuredTools = filterEnabledTools(getFeaturedTools())
 
   return (
     <PublicLayout>

@@ -99,24 +99,33 @@ function buildBreadcrumbs(
     if (HIDDEN_SEGMENTS.has(segment)) continue
 
     // ── a. هل هو dynamic segment مثل [slug] أو [id]؟ ──────────
-    // Next.js يضع Next router params في query
-    // نتعرف على dynamic segments بأنهم يطابقون قيمة ما في query
-    const isDynamic = Object.values(query).some((val) =>
-      Array.isArray(val) ? val.includes(segment) : val === segment
-    )
+    // Next.js يضع Next router params في query، كما يظهر في pathname بصيغة [param]
+    const bracketParam =
+      segment.startsWith("[") && segment.endsWith("]")
+        ? segment.slice(1, -1)
+        : null
+    const isDynamic =
+      Boolean(bracketParam) ||
+      Object.values(query).some((val) =>
+        Array.isArray(val) ? val.includes(segment) : val === segment
+      )
 
     if (isDynamic) {
+      const paramValue = bracketParam ? query[bracketParam] : undefined
+      const resolvedSegment =
+        typeof paramValue === "string" ? paramValue : segment
+
       // ── b. هل هو override (ID للمشروع مثلاً)؟ ───────────────
-      if (overrides[segment]) {
+      if (overrides[resolvedSegment] || overrides[segment]) {
         items.push({
-          label: overrides[segment],
+          label: overrides[resolvedSegment] || overrides[segment],
           href: isLast ? undefined : accumulatedPath,
         })
         continue
       }
 
       // ── c. هل هو slug أداة؟ ──────────────────────────────────
-      const tool = getToolBySlug(segment)
+      const tool = getToolBySlug(resolvedSegment)
       if (tool) {
         items.push({
           label: tool.name,

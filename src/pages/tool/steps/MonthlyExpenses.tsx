@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useFeasibilityTool } from '@/hooks/useFeasibilityTool';
 import { useFieldArray } from 'react-hook-form';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 const defaultExpensesList = ['الرواتب الشهرية', 'الإيجار الشهري', 'الكهرباء والماء', 'الإعلان والتسويق', 'الإنترنت والاشتراكات', 'الصيانة والنظافة'];
 
@@ -57,12 +58,12 @@ export default function MonthlyExpenses() {
             <span className="hidden sm:inline-block text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">يُحتسب آلياً</span>
           </div>
           <div className="w-24 sm:w-32 p-2.5 sm:p-3 text-sm bg-gray-100 rounded-lg border border-gray-200 text-center font-bold text-gray-700" dir="ltr">
-            {depreciation.toLocaleString()}
+            {formatNumber(depreciation)}
           </div>
           <div className="w-7 sm:w-8"></div>
         </div>
         {grandTotalSetup > 0 && (
-          <p className="text-xs text-gray-500 mt-1 pr-2 mb-3">حسبناه عنك: مجموع تجهيزاتك وتأسيسك ({grandTotalSetup.toLocaleString()}) موزّعاً على 36 شهراً.</p>
+          <p className="text-xs text-gray-500 mt-1 pr-2 mb-3">حسبناه عنك: مجموع تجهيزاتك وتأسيسك ({formatNumber(grandTotalSetup)}) موزّعاً على 36 شهراً.</p>
         )}
 
         {/* Dynamic rows */}
@@ -97,7 +98,7 @@ export default function MonthlyExpenses() {
       <div className="bg-indigo-50 rounded-2xl p-6 border border-indigo-100">
         <div className="flex justify-between items-center mb-1">
           <p className="text-lg font-bold text-gray-900">إجمالي المصاريف الشهرية:</p>
-          <p className="text-2xl font-black text-indigo-700">{totalMonthly.toLocaleString()}</p>
+          <p className="text-2xl font-black text-indigo-700">{formatNumber(totalMonthly)}</p>
         </div>
         
         {currentExpensesTotal === 0 && (

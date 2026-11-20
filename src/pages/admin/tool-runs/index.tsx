@@ -6,6 +6,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { getToolRuns } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { formatDateTime } from '@/utils/formatters';
 
 export default function AdminToolRuns() {
   const [page, setPage] = useState(1);
@@ -55,7 +56,7 @@ export default function AdminToolRuns() {
                     <td className="px-6 py-4 text-gray-900">{run.tool?.name}</td>
                     <td className="px-6 py-4 text-gray-600">{run.workspace?.name}</td>
                     <td className="px-6 py-4 text-gray-500">
-                      {new Date(run.createdAt).toLocaleString('ar-EG')}
+                      {formatDateTime(run.createdAt)}
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-blue-600 font-medium">{run.creditCost} نقطة</span>

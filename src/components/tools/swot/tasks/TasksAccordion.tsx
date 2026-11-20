@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
+import { formatCurrency as formatLatnCurrency, formatDate, formatNumber } from "@/utils/formatters";
 import {
   ChevronDown,
   Plus,
@@ -12,6 +13,9 @@ import {
   BarChart2,
   TrendingUp,
   Sigma,
+  ArrowLeft,
+  ArrowRight,
+  Check,
 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
@@ -50,29 +54,44 @@ export interface Task {
   };
 }
 
+export interface GuidedGoalItem {
+  goalId: string;
+  goalIndex: number;
+  goalText: string;
+  tasks: Task[];
+}
+
+export interface GoalTasksModalProps {
+  open: boolean;
+  onClose: () => void;
+  goals: GuidedGoalItem[];
+  currentGoalIndex: number;
+  onChangeGoalIndex: (index: number) => void;
+  onFinish?: () => void;
+  onTasksChange: () => void | Promise<void>;
+  members: { id: string; name: string; email: string; role?: string }[];
+  defaultCurrency?: string;
+}
+
 interface TasksAccordionProps {
   goalId: string;
   goalIndex: number;
   goalText: string;
   tasks: Task[];
-  onTasksChange: () => void;
+  onTasksChange: () => void | Promise<void>;
   members: { id: string; name: string; email: string; role?: string }[];
   defaultCurrency?: string;
+  onOpen?: () => void;
 }
 
 // ——————————————————————————————————————————————
 // Helpers
 // ——————————————————————————————————————————————
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+const ar = (value: number): string => formatNumber(value);
 
-const formatCurrency = (amount: number, currency: string): string => {
-  const symbols: Record<string, string> = {
-    SAR: "ر.س", AED: "د.إ", USD: "$", EUR: "€", KWD: "د.ك",
-    QAR: "ر.ق", BHD: "د.ب", OMR: "ر.ع", EGP: "ج.م",
-  };
-  return `${amount.toLocaleString("ar-EG")} ${symbols[currency] || currency}`;
-};
+const formatCurrency = (amount: number, currency: string): string =>
+  formatLatnCurrency(amount, currency);
 
 const PRIORITY_BADGE: Record<string, { label: string; class: string }> = {
   high: { label: "عالية", class: "bg-red-50 text-red-700 ring-red-600/20" },
@@ -91,37 +110,92 @@ const STATUS_BADGE: Record<string, { label: string; class: string }> = {
 // Component
 // ——————————————————————————————————————————————
 
-export const TasksAccordion: React.FC<TasksAccordionProps> = ({
-  goalId,
-  goalIndex,
-  goalText,
-  tasks,
+export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
+  open,
+  onClose,
+  goals,
+  currentGoalIndex,
+  onChangeGoalIndex,
+  onFinish,
   onTasksChange,
   members,
   defaultCurrency = "SAR",
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showBudgetBreakdown, setShowBudgetBreakdown] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const addTaskBtnRef = useRef<HTMLButtonElement>(null);
 
-  
-  const weightSum = tasks.reduce((s, t) => s + t.weight, 0);
+  const totalGoals = goals.length;
+  const safeIndex = totalGoals > 0 ? Math.max(0, Math.min(currentGoalIndex, totalGoals - 1)) : 0;
+  const currentGoal = goals[safeIndex];
+  const goalId = currentGoal?.goalId || "";
+  const goalIndex = currentGoal?.goalIndex || safeIndex + 1;
+  const goalText = currentGoal?.goalText || "";
+  const tasks = currentGoal?.tasks || [];
+
+  const isLastGoal = safeIndex === totalGoals - 1;
+  const hasCurrentGoalTasks = tasks.length > 0;
+  const incompleteGoalsCount = goals.filter((g) => g.tasks.length === 0).length;
+  const completedGoalsCount = goals.filter((g) => g.tasks.length > 0).length;
+
+  const weightSum = tasks.reduce((s, t) => s + (t.weight ?? 0), 0);
   const goalProgress = tasks.length > 0
-    ? Math.round(tasks.reduce((s, t) => s + t.weight * t.progress, 0) / 100)
+    ? weightSum > 0
+      ? Math.round(tasks.reduce((s, t) => s + (t.weight ?? 0) * t.progress, 0) / weightSum)
+      : Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length)
     : 0;
-  const totalCost = tasks.reduce((s, t) => s + t.cost, 0);
+  const totalCost = tasks.reduce((s, t) => s + (t.cost ?? 0), 0);
+
+  // إعلان قارئ الشاشة ونقل التركيز عند فتح النافذة أو الانتقال بين الأهداف
+  useEffect(() => {
+    if (!open || !currentGoal) return;
+    setLiveAnnouncement(
+      `الهدف ${ar(safeIndex + 1)} من ${ar(totalGoals)}: ${currentGoal.goalText}`
+    );
+    setShowBudgetBreakdown(false);
+    if (!showModal) {
+      const timer = setTimeout(() => {
+        addTaskBtnRef.current?.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [open, safeIndex, totalGoals, currentGoal?.goalId, showModal]);
+
+  const handleRequestClose = useCallback(() => {
+    if (incompleteGoalsCount > 0) {
+      setShowCloseConfirm(true);
+    } else {
+      onClose();
+    }
+  }, [incompleteGoalsCount, onClose]);
+
+  // إغلاق بمفتاح Esc مع التأكيد عند وجود أهداف بلا مهام
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showModal || deletingTask || showCloseConfirm) return;
+      e.preventDefault();
+      handleRequestClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, showModal, deletingTask, showCloseConfirm, handleRequestClose]);
 
   const handleSaveTask = useCallback(
     async (data: TaskFormData | TaskFormData[], addAnother: boolean) => {
+      if (!goalId) return;
       try {
         if (Array.isArray(data)) {
           await Promise.all(
             data.map((d) => api.post(`/swot-tasks/${goalId}`, { ...d, goalIndex }, { skipToast: true }))
           );
-          toast.success(`تم إضافة ${data.length} مهام بنجاح.`);
+          toast.success(`تم إضافة ${ar(data.length)} مهام بنجاح.`);
         } else if (editingTask) {
           await api.put(`/swot-tasks/${editingTask.id}`, data, { skipToast: true });
           toast.success("تم تعديل المهمة بنجاح.");
@@ -129,7 +203,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
           await api.post(`/swot-tasks/${goalId}`, { ...data, goalIndex }, { skipToast: true });
           toast.success("تم إضافة المهمة بنجاح.");
         }
-        onTasksChange();
+        await onTasksChange();
         if (!addAnother) {
           setShowModal(false);
           setEditingTask(null);
@@ -149,7 +223,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
     try {
       await api.delete(`/swot-tasks/${deletingTask.id}`, { skipToast: true });
       toast.success("تم حذف المهمة.");
-      onTasksChange();
+      await onTasksChange();
     } catch {
       toast.error("تعذّر حذف المهمة.");
     } finally {
@@ -158,11 +232,11 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
     }
   }, [deletingTask, onTasksChange]);
 
-    const handleDuplicate = useCallback(async (taskId: string) => {
+  const handleDuplicate = useCallback(async (taskId: string) => {
     try {
       await api.post(`/swot-tasks/${taskId}/duplicate`, {}, { skipToast: true });
       toast.success("تم تكرار المهمة.");
-      onTasksChange();
+      await onTasksChange();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "تعذّر تكرار المهمة.");
     }
@@ -171,7 +245,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
   const handleQuickStatusUpdate = useCallback(async (taskId: string, status: string, progress: number) => {
     try {
       await api.patch(`/swot-tasks/${taskId}/status`, { status, progress }, { skipToast: true });
-      onTasksChange();
+      await onTasksChange();
     } catch {
       toast.error("تعذّر تحديث الحالة.");
     }
@@ -185,73 +259,142 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
     ? Math.max(...tasks.map((t) => t.taskIndex)) + 1
     : 1;
 
+  if (!open || !currentGoal) return null;
+
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="relative inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl transition-all shadow-sm group"
-      >
-        <ClipboardList className="w-4 h-4 text-indigo-500" />
-        {tasks.length > 0 ? "إدارة المهام" : "إضافة مهام"}
-        {tasks.length > 0 && (
-          <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white ring-2 ring-white shadow-sm">
-            {ar(tasks.length)}
-          </span>
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6" dir="rtl">
-          <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
-          <div className="relative w-full max-w-6xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between p-6 sm:p-8 border-b border-slate-100 bg-white shrink-0 relative overflow-hidden">
-              {/* Decorative background element */}
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 opacity-70 pointer-events-none" />
-              
-              <div className="text-right relative z-10 w-full pl-12">
-                <div className="flex items-center gap-2.5 mb-4">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-100/80 text-indigo-700 flex items-center justify-center shrink-0 shadow-sm border border-indigo-200/50">
-                    <ClipboardList className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[16px] font-bold text-slate-700">
-                    إدارة المهام التنفيذية للهدف:
-                  </h3>
+      <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6" dir="rtl">
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {liveAnnouncement}
+        </div>
+        <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={handleRequestClose} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="إدارة المهام التنفيذية للهدف"
+          className="relative w-full max-w-6xl bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col h-[95dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200"
+        >
+          {/* Top Progress & Stepper Bar */}
+          {totalGoals > 0 && (
+            <div className="px-4 sm:px-8 pt-4 pb-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">
+                    الهدف {ar(safeIndex + 1)} من {ar(totalGoals)}
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium">
+                    المكتمل: {ar(completedGoalsCount)} / {ar(totalGoals)}
+                  </span>
                 </div>
-                
-                <div className="bg-gradient-to-l from-indigo-50/80 via-white to-white border border-indigo-100/60 p-4 sm:p-5 rounded-2xl shadow-sm relative">
-                  <div className="absolute top-0 right-0 w-1 h-full bg-indigo-500 rounded-r-2xl" />
-                  <p className="text-lg sm:text-xl leading-relaxed text-indigo-950 font-black pr-2">
-                    {goalText}
-                  </p>
+
+                {/* Stepper Dots */}
+                <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1">
+                  {goals.map((g, idx) => {
+                    const isCurrent = idx === safeIndex;
+                    const isCompleted = g.tasks.length > 0;
+
+                    return (
+                      <React.Fragment key={g.goalId || idx}>
+                        <button
+                          type="button"
+                          onClick={() => onChangeGoalIndex(idx)}
+                          title={
+                            isCompleted
+                              ? `الهدف ${ar(idx + 1)} (مكتمل)`
+                              : `الهدف ${ar(idx + 1)}`
+                          }
+                          aria-label={`الانتقال إلى الهدف ${ar(idx + 1)}`}
+                          aria-current={isCurrent ? "step" : undefined}
+                          className={clsx(
+                            "w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all shrink-0",
+                            isCurrent
+                              ? "bg-[#5452F6] text-white ring-4 ring-indigo-100 shadow-sm"
+                              : isCompleted
+                              ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                              : "bg-slate-200/80 text-slate-600 hover:bg-slate-300/80"
+                          )}
+                        >
+                          {isCompleted && !isCurrent ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            ar(idx + 1)
+                          )}
+                        </button>
+                        {idx < totalGoals - 1 && (
+                          <div
+                            className={clsx(
+                              "w-4 sm:w-6 h-0.5 rounded-full transition-colors shrink-0",
+                              isCompleted ? "bg-emerald-400" : "bg-slate-200"
+                            )}
+                          />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
                 </div>
               </div>
-              
-              <button onClick={() => setIsOpen(false)} className="p-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all self-start relative z-10 shrink-0">
-                <X className="w-5 h-5" />
-              </button>
             </div>
-            
-            {/* Modal Body */}
-            <div className="p-6 overflow-y-auto flex-1">
-              {tasks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-12 bg-slate-50/50 border border-dashed border-slate-200 rounded-xl text-center">
-                  <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
-                    <ClipboardList className="w-8 h-8 text-indigo-500" />
-                  </div>
-                  <h4 className="text-lg font-bold text-slate-800 mb-2">لا توجد مهام لهذا الهدف</h4>
-                  <p className="text-sm text-slate-500 mb-6 max-w-md">قم بتقسيم هدفك الاستراتيجي إلى مهام تنفيذية صغيرة قابلة للقياس لتحقيق الهدف بنجاح.</p>
-                  <button
-                    type="button"
-                    onClick={() => { setEditingTask(null); setShowModal(true); }}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
-                  >
-                    <Plus className="w-4 h-4" />
-                    إضافة أول مهمة
-                  </button>
+          )}
+
+          {/* Modal Header */}
+          <div
+            key={`header-${goalId}`}
+            className="flex items-start justify-between p-4 sm:p-6 border-b border-slate-100 bg-white shrink-0 relative overflow-hidden animate-in fade-in duration-200"
+          >
+            {/* Decorative background element */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 opacity-70 pointer-events-none" />
+
+            <div className="text-right relative z-10 w-full pl-10 sm:pl-12">
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="w-9 h-9 rounded-xl bg-indigo-100/80 text-indigo-700 flex items-center justify-center shrink-0 shadow-sm border border-indigo-200/50">
+                  <ClipboardList className="w-5 h-5" />
                 </div>
-              ) : (
+                <h3 className="text-[16px] font-bold text-slate-700">
+                  إدارة المهام التنفيذية للهدف:
+                </h3>
+              </div>
+
+              <div className="bg-gradient-to-l from-indigo-50/80 via-white to-white border border-indigo-100/60 p-3.5 sm:p-5 rounded-2xl shadow-sm relative">
+                <div className="absolute top-0 right-0 w-1 h-full bg-indigo-500 rounded-r-2xl" />
+                <p className="text-base sm:text-xl leading-relaxed text-indigo-950 font-black pr-2">
+                  {goalText}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRequestClose}
+              aria-label="إغلاق"
+              className="p-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all self-start relative z-10 shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Modal Body */}
+          <div
+            key={`body-${goalId}`}
+            className="p-4 sm:p-6 overflow-y-auto flex-1 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            {tasks.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-8 sm:p-12 bg-slate-50/50 border border-dashed border-slate-200 rounded-xl text-center">
+                <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
+                  <ClipboardList className="w-8 h-8 text-indigo-500" />
+                </div>
+                <h4 className="text-lg font-bold text-slate-800 mb-2">لا توجد مهام لهذا الهدف</h4>
+                <p className="text-sm text-slate-500 mb-6 max-w-md">قم بتقسيم هدفك الاستراتيجي إلى مهام تنفيذية صغيرة قابلة للقياس لتحقيق الهدف بنجاح.</p>
+                <button
+                  ref={addTaskBtnRef}
+                  type="button"
+                  onClick={() => { setEditingTask(null); setShowModal(true); }}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  إضافة أول مهمة
+                </button>
+              </div>
+            ) : (
                 <div className="flex flex-col gap-6">
                   {/* Tasks Table Wrapper */}
                   <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
@@ -288,17 +431,19 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                                   <span className="text-[13px] font-semibold text-slate-800 leading-relaxed">{task.title}</span>
                                 </td>
                                 <td className="px-3 py-3 text-center">
-                                  <span className="text-[12px] font-bold text-indigo-600">{ar(task.weight)}%</span>
+                                  <span className="text-[12px] font-bold text-indigo-600">
+                                    {task.weight !== null && task.weight !== undefined ? `${ar(task.weight)}%` : '—'}
+                                  </span>
                                 </td>
                                 <td className="px-3 py-3">
                                   <span className="text-[12px] text-slate-600 font-medium">{task.assignee}</span>
                                 </td>
                                 <td className="px-3 py-3">
-                                  <span className="text-[12px] text-slate-500">{task.follower}</span>
+                                  <span className="text-[12px] text-slate-500">{task.follower || '—'}</span>
                                 </td>
                                 <td className="px-3 py-3 text-center">
                                   <span className="text-[12px] text-slate-600 font-medium whitespace-nowrap">
-                                    {new Date(task.dueDate).toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" })}
+                                    {formatDate(task.dueDate, { year: "numeric", month: "short", day: "numeric" })}
                                   </span>
                                 </td>
                                 <td className="px-3 py-3 text-center">
@@ -341,9 +486,9 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                                 <td className="px-3 py-3 text-center">
                                   <div className="flex flex-col items-center gap-1">
                                     <span className="text-[12px] text-slate-600 font-medium whitespace-nowrap">
-                                      {formatCurrency(task.cost, task.currency)}
+                                      {task.cost !== null && task.cost !== undefined ? formatCurrency(task.cost, task.currency || defaultCurrency) : '—'}
                                     </span>
-                                    {task.budgetDistribution && task.cost > 0 && (
+                                    {task.budgetDistribution && (task.cost ?? 0) > 0 && (
                                       <div className="flex gap-0.5 items-end h-3" title="تم توزيع الميزانية على الأشهر">
                                         {task.budgetDistribution.monthly.map((v, i) => {
                                           const maxVal = Math.max(...task.budgetDistribution!.monthly);
@@ -437,7 +582,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                   </div>
 
                   {/* ── Budget Distribution Breakdown Panel ── */}
-                  {tasks.some(t => t.cost > 0) && (
+                  {tasks.some(t => (t.cost ?? 0) > 0) && (
                     <div className="border border-violet-200 rounded-xl overflow-hidden bg-white shadow-sm">
                       {/* Header */}
                       <button
@@ -451,7 +596,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                         <div className="text-right">
                           <span className="text-sm font-bold text-violet-800">توزيع الميزانية الشهري للمهام</span>
                           <p className="text-[11px] text-slate-500">
-                            {tasks.filter(t => t.cost > 0).length} مهمة لها تكلفة مالية
+                            {tasks.filter(t => (t.cost ?? 0) > 0).length} مهمة لها تكلفة مالية
                           </p>
                         </div>
                         <ChevronDown
@@ -465,7 +610,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                           {/* التوزيع الإجمالي لكل الأشهر */}
                           {(() => {
                             const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-                            const tasksWithDist = tasks.filter(t => t.budgetDistribution && t.cost > 0);
+                            const tasksWithDist = tasks.filter(t => t.budgetDistribution && (t.cost ?? 0) > 0);
                             const totalByMonth = Array(12).fill(0).map((_, i) =>
                               tasksWithDist.reduce((sum, t) => sum + (t.budgetDistribution?.monthly[i] ?? 0), 0)
                             );
@@ -624,6 +769,7 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
 
                     {weightSum < 100 && (
                       <button
+                        ref={addTaskBtnRef}
                         type="button"
                         onClick={() => { setEditingTask(null); setShowModal(true); }}
                         className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
@@ -636,16 +782,62 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
                 </div>
               )}
             </div>
-            
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end shrink-0">
-               <button onClick={() => setIsOpen(false)} className="px-6 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-xl shadow-sm transition-colors">
-                 إغلاق النافذة
-               </button>
+
+          {/* Modal Footer */}
+          <div className="p-4 sm:p-6 border-t border-slate-100 bg-slate-50/50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2 justify-between sm:justify-start">
+              <button
+                type="button"
+                onClick={handleRequestClose}
+                className="px-4 sm:px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-xl shadow-sm transition-colors"
+              >
+                حفظ وإنهاء
+              </button>
+
+              {totalGoals > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onChangeGoalIndex(safeIndex - 1)}
+                  disabled={safeIndex === 0}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-sm font-bold rounded-xl shadow-sm transition-colors"
+                >
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                  <span>السابق</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 justify-end flex-wrap">
+              {isLastGoal ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onFinish) onFinish();
+                    else onClose();
+                  }}
+                  disabled={!hasCurrentGoalTasks}
+                  title={!hasCurrentGoalTasks ? "أضف مهمة واحدة على الأقل للهدف الحالي للمتابعة" : undefined}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
+                >
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>إنهاء</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onChangeGoalIndex(safeIndex + 1)}
+                  disabled={!hasCurrentGoalTasks}
+                  title={!hasCurrentGoalTasks ? "أضف مهمة واحدة على الأقل للهدف الحالي للمتابعة" : undefined}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
+                >
+                  <span>إضافة مهام للهدف التالي</span>
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                </button>
+              )}
             </div>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Modals */}
       {showModal && (
@@ -673,8 +865,80 @@ export const TasksAccordion: React.FC<TasksAccordionProps> = ({
         title="حذف المهمة"
         message="هل أنت متأكد من رغبتك في حذف هذه المهمة؟ لا يمكن التراجع عن هذا الإجراء."
         confirmLabel="حذف المهمة"
-        tone="destructive"
+        variant="danger"
+        primaryAction="cancel"
       />
+
+      <ConfirmDialog
+        open={showCloseConfirm}
+        onCancel={() => setShowCloseConfirm(false)}
+        onConfirm={() => {
+          setShowCloseConfirm(false);
+          onClose();
+        }}
+        title="إغلاق نافذة المهام"
+        message={
+          <>
+            لم تُضف مهام لـ{" "}
+            <span className="inline-flex items-center justify-center px-2 py-0.5 mx-0.5 rounded-md bg-amber-100/80 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-bold text-sm">
+              {ar(incompleteGoalsCount)}
+            </span>{" "}
+            أهداف. يمكنك المتابعة الآن أو إضافتها لاحقًا.
+          </>
+        }
+        subMessage="يمكنك توليد الخطة في أي وقت وإضافة المهام لاحقًا من صفحة الأهداف أو الخطة."
+        confirmLabel="حفظ وإغلاق"
+        cancelLabel="متابعة الإضافة"
+        variant="warning"
+        primaryAction="cancel"
+      />
+    </>
+  );
+};
+
+export const TasksAccordion: React.FC<TasksAccordionProps> = ({
+  goalId,
+  goalIndex,
+  goalText,
+  tasks,
+  onTasksChange,
+  members,
+  defaultCurrency = "SAR",
+  onOpen,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          if (onOpen) onOpen();
+          else setIsOpen(true);
+        }}
+        className="relative inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl transition-all shadow-sm group"
+      >
+        <ClipboardList className="w-4 h-4 text-indigo-500" />
+        {tasks.length > 0 ? "إدارة المهام" : "إضافة مهام"}
+        {tasks.length > 0 && (
+          <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white ring-2 ring-white shadow-sm">
+            {ar(tasks.length)}
+          </span>
+        )}
+      </button>
+
+      {!onOpen && (
+        <GoalTasksModal
+          open={isOpen}
+          onClose={() => setIsOpen(false)}
+          goals={[{ goalId, goalIndex, goalText, tasks }]}
+          currentGoalIndex={0}
+          onChangeGoalIndex={() => {}}
+          onTasksChange={onTasksChange}
+          members={members}
+          defaultCurrency={defaultCurrency}
+        />
+      )}
     </>
   );
 };

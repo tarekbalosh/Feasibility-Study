@@ -17,6 +17,7 @@ import {
   TrendingUp,
 } from "lucide-react"
 import { PublicLayout } from "@/layouts/PublicLayout"
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
 import { Button } from "@/components/ui/Button"
 import { Card, CardContent } from "@/components/ui/Card"
 import { getToolStartPath } from "@/config/tools.registry"
@@ -186,6 +187,7 @@ export default function SwotLanding() {
         <link rel="canonical" href="https://feasibilitysuite.com/tools/swot" />
       </Head>
 
+      <ToolRouteGuard slug="swot">
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-28 pb-20 lg:pt-36 lg:pb-32 bg-gradient-to-b from-sky-50/60 via-white to-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -522,6 +524,7 @@ export default function SwotLanding() {
           </Link>
         </div>
       </section>
+      </ToolRouteGuard>
     </PublicLayout>
   )
 }

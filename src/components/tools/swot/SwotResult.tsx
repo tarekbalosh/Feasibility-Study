@@ -24,6 +24,8 @@ interface SwotResultProps {
   onEditSelection: () => void
   onRegenerate: () => void
   onReset: () => void
+  onGoToStrategies: () => void
+  isNavigatingToStrategies?: boolean
   removeItem: (quadrant: SwotQuadrantKey, index: number) => void
   editItem: (
     quadrant: SwotQuadrantKey,
@@ -39,6 +41,8 @@ export const SwotResult: React.FC<SwotResultProps> = ({
   onEditSelection,
   onRegenerate,
   onReset,
+  onGoToStrategies,
+  isNavigatingToStrategies,
   removeItem,
   editItem,
 }) => (
@@ -50,6 +54,8 @@ export const SwotResult: React.FC<SwotResultProps> = ({
       onEditSelection={onEditSelection}
       onRegenerate={onRegenerate}
       onReset={onReset}
+      onGoToStrategies={onGoToStrategies}
+      isNavigatingToStrategies={isNavigatingToStrategies}
       removeItem={removeItem}
       editItem={editItem}
     />

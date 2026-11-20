@@ -6,6 +6,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { getPayments } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { formatDateTime } from '@/utils/formatters';
 
 export default function AdminPayments() {
   const [page, setPage] = useState(1);
@@ -67,7 +68,7 @@ export default function AdminPayments() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
-                      {new Date(payment.createdAt).toLocaleString('ar-EG')}
+                      {formatDateTime(payment.createdAt)}
                     </td>
                   </tr>
                 ))}

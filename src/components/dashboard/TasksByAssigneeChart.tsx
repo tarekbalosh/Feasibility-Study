@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Users, AlertTriangle, CheckCircle2, Circle, Clock, Timer, Search, Filter } from 'lucide-react';
 import clsx from 'clsx';
+import { formatNumber } from '@/utils/formatters';
 
 export interface AssigneeWorkload {
   name: string;
@@ -12,7 +13,7 @@ export interface AssigneeWorkload {
   tasks: { title: string; state: string; progress: number }[];
 }
 
-const fmt = (n: number) => n.toLocaleString('ar-EG');
+const fmt = (n: number) => formatNumber(n);
 
 /** عدد المهام المفتوحة الذي يُعدّ بعده الشخص مُثقلاً */
 const OVERLOAD_OPEN_TASKS = 5;

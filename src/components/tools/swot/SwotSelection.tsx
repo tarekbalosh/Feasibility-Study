@@ -55,6 +55,7 @@ const CATEGORY_STYLES: Record<
     letter: string
     title: string
     subtitle: string
+    customPlaceholder: string
     icon: typeof TrendingUp
     badge: string
     header: string
@@ -71,6 +72,7 @@ const CATEGORY_STYLES: Record<
     letter: "S",
     title: "نقاط القوة",
     subtitle: "عوامل داخلية تعمل لصالحك",
+    customPlaceholder: "أضف نقطة قوة…",
     icon: TrendingUp,
     badge: "bg-emerald-600",
     header: "bg-emerald-50/70 border-emerald-100",
@@ -87,6 +89,7 @@ const CATEGORY_STYLES: Record<
     letter: "W",
     title: "نقاط الضعف",
     subtitle: "عوامل داخلية تحتاج معالجة",
+    customPlaceholder: "أضف نقطة ضعف…",
     icon: TrendingDown,
     badge: "bg-rose-600",
     header: "bg-rose-50/70 border-rose-100",
@@ -103,6 +106,7 @@ const CATEGORY_STYLES: Record<
     letter: "O",
     title: "الفرص",
     subtitle: "عوامل خارجية يمكن اقتناصها",
+    customPlaceholder: "أضف فرصة…",
     icon: Target,
     badge: "bg-sky-600",
     header: "bg-sky-50/70 border-sky-100",
@@ -119,6 +123,7 @@ const CATEGORY_STYLES: Record<
     letter: "T",
     title: "المخاطر",
     subtitle: "عوامل خارجية يجب التحوّط لها",
+    customPlaceholder: "أضف خطراً…",
     icon: AlertTriangle,
     badge: "bg-amber-600",
     header: "bg-amber-50/70 border-amber-100",
@@ -133,8 +138,10 @@ const CATEGORY_STYLES: Record<
   },
 }
 
-/** أرقام عربية-هندية في نصوص الواجهة العربية */
-const ar = (value: number): string => value.toLocaleString("ar-EG")
+import { formatNumber } from "@/utils/formatters"
+
+/** أرقام لاتينية في نصوص الواجهة العربية */
+const ar = (value: number): string => formatNumber(value)
 
 /**
  * الطيّ سلوك جوال فقط: على سطح المكتب المجموعات مفتوحة دائماً.
@@ -632,7 +639,7 @@ const CategoryGroup: React.FC<CategoryGroupProps> = ({
                   submitCustom()
                 }
               }}
-              placeholder="أضف بنداً خاصاً بمشروعك…"
+              placeholder={style.customPlaceholder}
               aria-label={`إضافة بند إلى ${style.title}`}
               aria-invalid={Boolean(customError)}
               className={clsx(

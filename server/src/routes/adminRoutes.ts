@@ -24,6 +24,7 @@ router.get("/projects", adminController.getProjects);
 
 // إدارة الأدوات والنتائج
 router.get("/tools", adminController.getTools);
+router.patch("/tools/:slug", adminController.updateToolStatus);
 router.get("/tool-runs", adminController.getToolRuns);
 
 // إدارة المدفوعات

@@ -14,7 +14,7 @@ const getCurrentWeightSum = async (goalId: string, excludeTaskId?: string): Prom
     },
     select: { weight: true },
   });
-  return tasks.reduce((sum, t) => sum + t.weight, 0);
+  return tasks.reduce((sum, t) => sum + (t.weight ?? 0), 0);
 };
 
 /** أكبر رقم مهمة حالي لهدف معيّن */
@@ -121,21 +121,38 @@ export const createTask = async (req: Request, res: Response) => {
 
     const { title, dueDate, assignee, follower, weight, cost, currency, priority, goalIndex, budgetDistribution } = req.body;
 
-    // التحقق: المسؤول والمتابع لا يجوز أن يكونا نفس الشخص
-    if (assignee === follower) {
-      return res.status(400).json({
-        message: "لا يمكن أن يكون المسؤول عن التنفيذ والمعني بالمتابعة نفس الشخص.",
-      });
+    // الوزن النسبي اختياري، وعند إدخاله يجب أن يكون بين 0 و 100 وألا يتجاوز المجموع 100
+    let parsedWeight: number | null = null;
+    if (weight !== undefined && weight !== null && String(weight).trim() !== "") {
+      const n = Number(weight);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return res.status(400).json({ message: "الوزن النسبي يجب أن يكون بين 0 و 100." });
+      }
+      parsedWeight = Math.round(n);
+      const currentWeight = await getCurrentWeightSum(goalId);
+      if (currentWeight + parsedWeight > 100) {
+        return res.status(400).json({
+          message: `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
+        });
+      }
     }
 
-    // التحقق: مجموع الأوزان لا يتجاوز 100
-    const currentWeight = await getCurrentWeightSum(goalId);
-    const newWeight = parseInt(weight, 10);
-    if (currentWeight + newWeight > 100) {
-      return res.status(400).json({
-        message: `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
-      });
+    // التكلفة / الموازنة اختيارية، وعند إدخالها يجب أن تكون رقماً غير سالب
+    let parsedCost: number | null = null;
+    if (cost !== undefined && cost !== null && String(cost).trim() !== "") {
+      const c = Number(cost);
+      if (!Number.isFinite(c) || c < 0) {
+        return res.status(400).json({ message: "التكلفة / الموازنة يجب أن تكون رقماً غير سالب." });
+      }
+      parsedCost = c;
     }
+
+    const parsedFollower = follower !== undefined && follower !== null && String(follower).trim() !== ""
+      ? String(follower).trim()
+      : null;
+    const parsedCurrency = parsedCost !== null
+      ? (currency && String(currency).trim() !== "" ? String(currency).trim() : "SAR")
+      : (currency && String(currency).trim() !== "" ? String(currency).trim() : null);
 
     const taskIndex = await getNextTaskIndex(goalId);
 
@@ -147,14 +164,14 @@ export const createTask = async (req: Request, res: Response) => {
         title,
         dueDate: new Date(dueDate),
         assignee,
-        follower,
-        weight: newWeight,
-        cost: parseFloat(cost) || 0,
-        currency: currency || "SAR",
+        follower: parsedFollower,
+        weight: parsedWeight,
+        cost: parsedCost,
+        currency: parsedCurrency,
         priority: priority || "normal",
         status: "not_started",
         progress: 0,
-        budgetDistribution,
+        budgetDistribution: parsedCost !== null ? budgetDistribution : undefined,
         createdBy: userId,
       },
     });
@@ -178,21 +195,36 @@ export const updateTask = async (req: Request, res: Response) => {
 
     const { title, dueDate, assignee, follower, weight, cost, currency, priority, status, progress, budgetDistribution } = req.body;
 
-    // التحقق: المسؤول والمتابع
-    if (assignee && follower && assignee === follower) {
-      return res.status(400).json({
-        message: "لا يمكن أن يكون المسؤول عن التنفيذ والمعني بالمتابعة نفس الشخص.",
-      });
+    // التحقق: مجموع الأوزان (الوزن اختياري؛ عند إدخاله يجب أن يكون 0..100)
+    let nextWeight: number | null | undefined = undefined;
+    if (weight !== undefined) {
+      if (weight === null || String(weight).trim() === "") {
+        nextWeight = null;
+      } else {
+        const n = Number(weight);
+        if (!Number.isFinite(n) || n < 0 || n > 100) {
+          return res.status(400).json({ message: "الوزن النسبي يجب أن يكون بين 0 و 100." });
+        }
+        nextWeight = Math.round(n);
+        const currentWeight = await getCurrentWeightSum(task.goalId, taskId);
+        if (currentWeight + nextWeight > 100) {
+          return res.status(400).json({
+            message: `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
+          });
+        }
+      }
     }
 
-    // التحقق: مجموع الأوزان
-    if (weight !== undefined) {
-      const currentWeight = await getCurrentWeightSum(task.goalId, taskId);
-      const newWeight = parseInt(weight, 10);
-      if (currentWeight + newWeight > 100) {
-        return res.status(400).json({
-          message: `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
-        });
+    let nextCost: number | null | undefined = undefined;
+    if (cost !== undefined) {
+      if (cost === null || String(cost).trim() === "") {
+        nextCost = null;
+      } else {
+        const c = Number(cost);
+        if (!Number.isFinite(c) || c < 0) {
+          return res.status(400).json({ message: "التكلفة / الموازنة يجب أن تكون رقماً غير سالب." });
+        }
+        nextCost = c;
       }
     }
 
@@ -225,10 +257,10 @@ export const updateTask = async (req: Request, res: Response) => {
         ...(title !== undefined && { title }),
         ...(dueDate !== undefined && { dueDate: new Date(dueDate) }),
         ...(assignee !== undefined && { assignee }),
-        ...(follower !== undefined && { follower }),
-        ...(weight !== undefined && { weight: parseInt(weight, 10) }),
-        ...(cost !== undefined && { cost: parseFloat(cost) }),
-        ...(currency !== undefined && { currency }),
+        ...(follower !== undefined && { follower: follower && String(follower).trim() !== "" ? String(follower).trim() : null }),
+        ...(nextWeight !== undefined && { weight: nextWeight }),
+        ...(nextCost !== undefined && { cost: nextCost }),
+        ...(currency !== undefined && { currency: currency && String(currency).trim() !== "" ? String(currency).trim() : null }),
         ...(priority !== undefined && { priority }),
         ...(budgetDistribution !== undefined && { budgetDistribution }),
         status: finalStatus,
@@ -325,7 +357,8 @@ export const duplicateTask = async (req: Request, res: Response) => {
 
     // التحقق من مجموع الأوزان
     const currentWeight = await getCurrentWeightSum(task.goalId);
-    if (currentWeight + task.weight > 100) {
+    const taskWeight = task.weight ?? 0;
+    if (currentWeight + taskWeight > 100) {
       return res.status(400).json({
         message: `لا يمكن تكرار المهمة: مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
       });

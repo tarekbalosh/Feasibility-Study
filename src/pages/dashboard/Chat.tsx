@@ -8,6 +8,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useChat } from "@/context/ChatContext";
 import { useCall } from "@/context/CallContext";
 import * as workspaceService from "@/services/workspace.service";
+import { formatDate as formatLatnDate, formatTime as formatLatnTime } from "@/utils/formatters";
 import type { WorkspaceMember } from "@/types/workspace";
 import type { ChatMessage, ConversationItem } from "@/services/chat.service";
 import { NewGroupModal } from "@/components/chat/NewGroupModal";
@@ -50,7 +51,7 @@ function getDayDividerText(dateStr: string): string {
 
   if (isYesterday) return "أمس";
 
-  return d.toLocaleDateString("ar-SA", {
+  return formatLatnDate(d, {
     day: "numeric",
     month: "long",
     year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
@@ -58,8 +59,7 @@ function getDayDividerText(dateStr: string): string {
 }
 
 function formatMessageTime(dateStr: string): string {
-  const d = new Date(dateStr);
-  return d.toLocaleTimeString("ar-SA", {
+  return formatLatnTime(dateStr, {
     hour: "2-digit",
     minute: "2-digit",
   });

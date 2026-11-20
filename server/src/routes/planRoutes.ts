@@ -18,6 +18,11 @@ const workspaceSheetQuery = [
   query("departmentId").optional({ values: "falsy" }).isUUID(),
   query("status").optional({ values: "falsy" }).isIn(["completed", "overdue", "in_progress", "not_started"]),
   query("importance").optional({ values: "falsy" }).isIn(["normal", "medium", "high"]),
+  query("start").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
+  query("end").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
+  query("tool").optional({ values: "falsy" }).isString(),
+  query("page").optional({ values: "falsy" }).isInt({ min: 1 }),
+  query("limit").optional({ values: "falsy" }).isInt({ min: 1, max: 100 }),
 ];
 router.get("/sheet", validateRequest(workspaceSheetQuery), planController.getWorkspaceSheet);
 router.get("/sheet/export", validateRequest(workspaceSheetQuery), planController.exportWorkspaceSheet);
@@ -37,6 +42,8 @@ const sheetQuery = [
   query("departmentId").optional({ values: "falsy" }).isUUID(),
   query("status").optional({ values: "falsy" }).isIn(["completed", "overdue", "in_progress", "not_started"]),
   query("importance").optional({ values: "falsy" }).isIn(["normal", "medium", "high"]),
+  query("start").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
+  query("end").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
 ];
 router.get("/:id/sheet", validateRequest(sheetQuery), planController.getPlanSheet);
 router.get("/:id/sheet/export", validateRequest(sheetQuery), planController.exportPlanSheet);

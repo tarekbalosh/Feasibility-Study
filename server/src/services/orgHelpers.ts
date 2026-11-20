@@ -49,17 +49,24 @@ export async function assertWorkspaceMembers(workspaceId: string, memberIds: str
   return unique;
 }
 
-/** نسبة إنجاز موزونة — المهمة المنجزة تُحتسب 100% مهما كان رقم تقدّمها */
+/** نسبة إنجاز موزونة — المهمة المنجزة تُحتسب 100% مهما كان رقم تقدّمها؛ وعند غياب الأوزان يُحسب بمتوسط بسيط */
 export function weightedProgress(
-  tasks: { weight: number; progress: number; status: string }[]
+  tasks: { weight: number | null; progress: number; status: string }[]
 ): number {
   if (tasks.length === 0) return 0;
+  const pct = (t: { progress: number; status: string }) =>
+    t.status === "done" ? 100 : Math.min(100, Math.max(0, t.progress));
   let total = 0;
   let done = 0;
   for (const t of tasks) {
-    const w = Math.max(1, t.weight || 1);
-    total += w;
-    done += w * (t.status === "done" ? 100 : Math.min(100, Math.max(0, t.progress)));
+    if (t.weight !== null && t.weight > 0) {
+      total += t.weight;
+      done += t.weight * pct(t);
+    }
+  }
+  if (total === 0) {
+    const simpleSum = tasks.reduce((s, t) => s + pct(t), 0);
+    return Math.round(simpleSum / tasks.length);
   }
   return Math.round(done / total);
 }
@@ -67,7 +74,7 @@ export function weightedProgress(
 /** إنجاز الهدف: من مهامه إن وُجدت، وإلا من حالته */
 export function goalProgress(goal: {
   status: string;
-  tasks: { weight: number; progress: number; status: string }[];
+  tasks: { weight: number | null; progress: number; status: string }[];
 }): number {
   if (goal.tasks.length > 0) return weightedProgress(goal.tasks);
   return goal.status === "completed" ? 100 : 0;

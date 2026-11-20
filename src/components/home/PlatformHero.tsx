@@ -4,20 +4,23 @@ import clsx from "clsx"
 import { ArrowLeft, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { getAllTools, getAvailableTools } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButton"
 
-/** إحصاءات المنصة — تُحتسب من سجلّ الأدوات فلا تحتاج تحديثاً يدوياً */
+/** إحصاءات المنصة — تُحتسب من سجلّ الأدوات المفعّلة */
 const useToolStats = () => {
-  const all = getAllTools()
+  const { filterEnabledTools } = useEnabledTools()
+  const all = filterEnabledTools(getAllTools())
   return {
-    available: getAvailableTools().length,
+    available: filterEnabledTools(getAvailableTools()).length,
     total: all.length,
   }
 }
 
 export const PlatformHero: React.FC = () => {
   const { available, total } = useToolStats()
-  const previewTools = getAllTools().slice(0, 4)
+  const { filterEnabledTools } = useEnabledTools()
+  const previewTools = filterEnabledTools(getAllTools()).slice(0, 4)
 
   return (
     <section className="relative overflow-hidden pt-28 pb-20 lg:pt-36 lg:pb-28 bg-gradient-to-b from-indigo-50/50 via-white to-slate-50">

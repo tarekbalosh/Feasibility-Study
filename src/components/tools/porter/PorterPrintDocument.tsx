@@ -7,6 +7,7 @@ import {
   type PorterFactorsMap,
   type PorterFactorItem,
 } from "@/types/porter";
+import { formatDate } from "@/utils/formatters";
 
 interface PorterPrintDocumentProps {
   title: string;
@@ -29,7 +30,7 @@ export const PorterPrintDocument: React.FC<PorterPrintDocumentProps> = ({
   forces,
   factors,
 }) => {
-  const formattedDate = new Date(updatedAt || Date.now()).toLocaleDateString("ar-SA", {
+  const formattedDate = formatDate(updatedAt || Date.now(), {
     year: "numeric",
     month: "long",
     day: "numeric",

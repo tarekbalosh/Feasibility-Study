@@ -17,6 +17,7 @@ import orgRoutes from "./orgRoutes";
 import pestRoutes from "./pestRoutes";
 import porterRoutes from "./porterRoutes";
 import chatRoutes from "./chatRoutes";
+import toolRoutes from "./toolRoutes";
 
 const router = Router();
 
@@ -40,6 +41,7 @@ router.use("/pest", pestRoutes);
 router.use("/tools/pest", pestRoutes);
 router.use("/porter", porterRoutes);
 router.use("/tools/porter", porterRoutes);
+router.use("/tools", toolRoutes);
 router.use("/chat", chatRoutes);
 
 // Health check

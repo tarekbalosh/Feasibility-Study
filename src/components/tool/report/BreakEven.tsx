@@ -1,6 +1,7 @@
 import React from 'react';
 import { FinancialReport, fmtCurrency } from '@/utils/financialCalculations';
 import { Scale } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 interface Props { report: FinancialReport }
 
@@ -40,7 +41,7 @@ export default function BreakEven({ report }: Props) {
               <td className="border border-gray-200 p-3 font-medium">نسبة التكاليف المتغيرة</td>
               {report.breakEven.map((be, i) => (
                 <td key={i} className="border border-gray-200 p-3 text-center">
-                  {new Intl.NumberFormat('ar-SA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(be.variableCostRatio)}%
+                  {formatNumber(be.variableCostRatio, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
                 </td>
               ))}
             </tr>
@@ -82,7 +83,7 @@ export default function BreakEven({ report }: Props) {
                   {aboveBE ? '✅' : '⚠️'}
                 </span>
                 <span className={`text-sm font-bold ${aboveBE ? 'text-green-700' : 'text-red-700'}`}>
-                  {aboveBE ? `فوق التعادل بـ ${new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 0 }).format(ratio - 100)}%` : 'تحت نقطة التعادل'}
+                  {aboveBE ? `فوق التعادل بـ ${formatNumber(ratio - 100, { maximumFractionDigits: 0 })}%` : 'تحت نقطة التعادل'}
                 </span>
               </div>
             </div>

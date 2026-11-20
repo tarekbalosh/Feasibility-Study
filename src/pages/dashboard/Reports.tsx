@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'react-hot-toast';
 import axios from '@/lib/axios';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
+import { formatDate as formatLatnDate } from '@/utils/formatters';
 import { 
   FileText, Trash2, AlertCircle, Calendar, Eye, Download, BarChart3, 
   Clock, Sparkles, Filter, Building2, User, RotateCcw 
@@ -14,6 +15,7 @@ import { useToolRuns, useDeleteToolRun } from '@/hooks/useToolRuns';
 import { useDepartments } from '@/hooks/useDepartments';
 import { useOrgMembers } from '@/hooks/useOrg';
 import { getToolBySlug, getToolStartPath, getAvailableTools } from "@/config/tools.registry";
+import { useEnabledTools } from "@/hooks/useEnabledTools";
 import { useAuth } from '@/context/AuthContext';
 import { FilterBar } from '@/components/ui/filters';
 import type { FilterItemConfig, FilterValues, DateRangeValue } from '@/components/ui/filters/types';
@@ -52,7 +54,7 @@ const deleteReportApi = async (reportId: string) => {
 
 // --- Format helpers ---
 const formatDate = (date: string | Date) => {
-  return new Date(date).toLocaleDateString('ar-SA', {
+  return formatLatnDate(date, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -405,9 +407,11 @@ interface UnifiedReportItem {
     return list;
   }, [toolRuns, legacyData]);
 
+  const { filterEnabledTools, isToolEnabled } = useEnabledTools();
+
   const availableTools = useMemo(() => {
-    return getAvailableTools();
-  }, []);
+    return filterEnabledTools(getAvailableTools());
+  }, [filterEnabledTools]);
 
   const filterConfigs: FilterItemConfig[] = useMemo(() => [
     {
@@ -417,7 +421,9 @@ interface UnifiedReportItem {
       icon: BarChart3,
       isAllOptionLabel: 'كل الأدوات',
       options: [
-        { value: 'feasibility-study', label: 'دراسة الجدوى (مشاريع)' },
+        ...(isToolEnabled('feasibility-study')
+          ? [{ value: 'feasibility-study', label: 'دراسة الجدوى (مشاريع)' }]
+          : []),
         ...availableTools.map((t: any) => ({
           value: t.slug,
           label: t.name,

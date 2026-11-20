@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import clsx from "clsx";
 import { Sparkles, Edit2, Check, Plus, Trash2, X } from "lucide-react";
 import type { SwotAnalysis, SwotQuadrantKey, SwotItem } from "@/types/swot";
+import { formatNumber } from "@/utils/formatters";
 
 interface TraditionalStrategiesTabProps {
   analysis: SwotAnalysis;
@@ -9,7 +10,7 @@ interface TraditionalStrategiesTabProps {
   setGoals: React.Dispatch<React.SetStateAction<Record<string, { text: string; isAi: boolean }[]>>>;
 }
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+const ar = (value: number): string => formatNumber(value);
 
 const TRADITIONAL_GROUPS = [
   { key: "strengths", title: "نقاط القوة", formula: "كل نقطة قوة الحفاظ عليها أو تعزيزها هدف", accent: "bg-emerald-50/30 border-emerald-200 text-emerald-900", btnColor: "text-emerald-700 bg-emerald-100 hover:bg-emerald-200" },

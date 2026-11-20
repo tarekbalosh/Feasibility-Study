@@ -229,6 +229,8 @@ export const ReportDisclaimer: React.FC<{ analysis: SwotAnalysis }> = ({
   </div>
 )
 
+import { formatNumber } from "@/utils/formatters"
+
 /** السطر البديل حين لا تكفي الاستراتيجيات لبناء أولويات */
 export const PrioritiesShortfallNote: React.FC<{ count: number }> = ({
   count,
@@ -236,7 +238,7 @@ export const PrioritiesShortfallNote: React.FC<{ count: number }> = ({
   <p className="text-[11px] text-slate-500 leading-relaxed">
     {count === 0
       ? "لم تُنتج استراتيجيات هذا التحليل ما يكفي لاشتقاق أولويات تنفيذية. لم نملأ الفراغ ببنود عامة — أضف بنوداً أدقّ في «تعديل الاختيارات» ثم أعد التوليد."
-      : `اشتُقّت ${count.toLocaleString("ar-EG")} من ٣ أولويات فقط: لم تُنتج بقية الاستراتيجيات إجراءً قابلاً للقياس. لم نملأ الفراغ ببنود عامة.`}
+      : `اشتُقّت ${formatNumber(count)} من 3 أولويات فقط: لم تُنتج بقية الاستراتيجيات إجراءً قابلاً للقياس. لم نملأ الفراغ ببنود عامة.`}
   </p>
 )
 

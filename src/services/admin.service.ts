@@ -45,6 +45,11 @@ export const getTools = async () => {
   return data;
 };
 
+export const updateToolStatus = async (slug: string, isEnabled: boolean) => {
+  const { data } = await adminApi.patch(`/tools/${slug}`, { isEnabled });
+  return data;
+};
+
 export const getToolRuns = async (params: { page?: number; limit?: number }) => {
   const { data } = await adminApi.get('/tool-runs', { params });
   return data;

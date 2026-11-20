@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { STRATEGY_GROUPS } from "../report/reportMeta";
 import type { SwotAnalysis, SwotStrategyKey } from "@/types/swot";
 import { Edit2, Check, Plus, Trash2, X } from "lucide-react";
+import { formatNumber } from "@/utils/formatters";
 
 interface IntersectionStrategiesTabProps {
   analysis: SwotAnalysis;
@@ -10,7 +11,7 @@ interface IntersectionStrategiesTabProps {
   setStrategies: React.Dispatch<React.SetStateAction<Record<SwotStrategyKey, string[]>>>;
 }
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+const ar = (value: number): string => formatNumber(value);
 
 export const IntersectionStrategiesTab: React.FC<IntersectionStrategiesTabProps> = ({ analysis, strategies, setStrategies }) => {
 

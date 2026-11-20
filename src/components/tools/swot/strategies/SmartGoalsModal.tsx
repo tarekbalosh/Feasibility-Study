@@ -47,7 +47,9 @@ const SOURCE_TYPE_CLASS: Record<SmartGoalSourceType, string> = {
   "خطر":   "bg-amber-100   text-amber-800   border-amber-200",
 }
 
-const ar = (n: number) => n.toLocaleString("ar-EG")
+import { formatNumber } from "@/utils/formatters"
+
+const ar = (n: number) => formatNumber(n)
 
 export const SmartGoalsModal: React.FC<SmartGoalsModalProps> = ({
   goals,

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, ListFilter } from 'lucide-react';
 import { DonutChart, type DonutSlice } from './DonutChart';
 import { TaskDetailModal, type TaskItemModal } from './TaskDetailModal';
+import { formatNumber } from '@/utils/formatters';
 
 export interface TaskStatusData {
   total: number;
@@ -30,7 +31,7 @@ export function TaskStatusDonutCard({ data }: TaskStatusDonutCardProps) {
     key: s.key,
     label: s.label,
     value: s.count,
-    displayValue: `${s.count} مهمة`,
+    displayValue: `${formatNumber(s.count)} مهمة`,
     percentage: s.percentage,
     color: s.color,
   }));
@@ -57,7 +58,7 @@ export function TaskStatusDonutCard({ data }: TaskStatusDonutCardProps) {
             className="text-xs font-bold text-gray-500 hover:text-indigo-600 bg-gray-50 hover:bg-indigo-50/80 px-2.5 py-1 rounded-xl border border-gray-100 transition-colors cursor-pointer"
             title="انقر لعرض وتصفية جميع المهام"
           >
-            {total} مهمة
+            {formatNumber(total)} مهمة
           </button>
         </div>
 
@@ -75,7 +76,7 @@ export function TaskStatusDonutCard({ data }: TaskStatusDonutCardProps) {
                 style={{ backgroundColor: s.color }}
               />
               <span>{s.label}</span>
-              <span className="text-[11px] font-bold text-gray-400">({s.count})</span>
+              <span className="text-[11px] font-bold text-gray-400">({formatNumber(s.count)})</span>
             </button>
           ))}
         </div>
@@ -85,7 +86,7 @@ export function TaskStatusDonutCard({ data }: TaskStatusDonutCardProps) {
       <div className="my-auto">
         <DonutChart
           slices={donutSlices}
-          centerValue={total}
+          centerValue={formatNumber(total)}
           centerLabel="إجمالي المهام"
           ariaLabel="رسم دائري لحالة المهام"
           hoverSuffix="انقر للتفاصيل"

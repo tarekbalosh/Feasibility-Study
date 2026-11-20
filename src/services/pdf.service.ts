@@ -4,6 +4,7 @@ import { createWriteStream } from 'fs';
 import puppeteer from 'puppeteer';
 import Handlebars from 'handlebars';
 import { logger } from '../utils/logger'; // assume a logger utility exists
+import { formatDate } from '../utils/formatters';
 
 // Types – adjust according to your domain models
 export interface Project {
@@ -33,7 +34,7 @@ export class PDFService {
     // Load and compile Handlebars template
     const templateSource = await fs.readFile(this.templatePath, 'utf-8');
     const template = Handlebars.compile(templateSource);
-    const html = template({ report, project, generatedAt: new Date().toLocaleDateString('ar-EG') });
+    const html = template({ report, project, generatedAt: formatDate(new Date()) });
 
     // Launch Puppeteer (headless Chrome) to render HTML to PDF
     const browser = await puppeteer.launch({

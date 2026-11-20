@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { ListChecks, Sparkles, Loader2 } from "lucide-react";
+import { Check, ListChecks, Loader2, Pencil, Sparkles, X } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import api from "@/lib/axios";
 import type { SwotAnalysis, SwotStrategyKey, SwotQuadrantKey } from "@/types/swot";
+export type GoalEditMeta =
+  | { type: "traditional"; quadrantKey: string; itemIndex: number }
+  | { type: "intersection"; strategyKey: SwotStrategyKey; itemIndex: number };
+
 interface ReviewGoalsSectionProps {
   analysis: SwotAnalysis;
   goals: Record<string, { text: string; isAi: boolean }[]>;
   intersectionStrategies: Record<SwotStrategyKey, string[]>;
   smartifiedGoals: Record<string, string>;
   setSmartifiedGoals: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  onUpdateGoalText?: (meta: GoalEditMeta, oldText: string, newText: string) => void;
 }
 
 const QUADRANT_PREFIX: Record<SwotQuadrantKey, string> = {
@@ -26,7 +31,9 @@ const STRATEGY_LABELS: Record<SwotStrategyKey, string> = {
   wt: "استراتيجية انكفائية (ضعف × تهديد)",
 };
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+import { formatNumber } from "@/utils/formatters";
+
+const ar = (value: number): string => formatNumber(value);
 
 export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
   analysis,
@@ -34,8 +41,58 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
   intersectionStrategies,
   smartifiedGoals,
   setSmartifiedGoals,
+  onUpdateGoalText,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [editingGoalKey, setEditingGoalKey] = useState<string | null>(null);
+  const [editingSmartText, setEditingSmartText] = useState("");
+  const [editingRawGoalId, setEditingRawGoalId] = useState<string | null>(null);
+  const [editingRawText, setEditingRawText] = useState("");
+
+  const startEditSmartGoal = (goalKey: string, currentSmartText: string) => {
+    setEditingRawGoalId(null);
+    setEditingGoalKey(goalKey);
+    setEditingSmartText(currentSmartText);
+  };
+
+  const cancelEditSmartGoal = () => {
+    setEditingGoalKey(null);
+    setEditingSmartText("");
+  };
+
+  const saveEditSmartGoal = (goalKey: string) => {
+    const trimmed = editingSmartText.trim();
+    if (!trimmed) return;
+    setSmartifiedGoals((prev) => ({ ...prev, [goalKey]: trimmed }));
+    setEditingGoalKey(null);
+    setEditingSmartText("");
+    toast.success("تم تحديث الهدف الذكي");
+  };
+
+  const startEditRawGoal = (rowId: string, currentText: string) => {
+    setEditingGoalKey(null);
+    setEditingRawGoalId(rowId);
+    setEditingRawText(currentText);
+  };
+
+  const cancelEditRawGoal = () => {
+    setEditingRawGoalId(null);
+    setEditingRawText("");
+  };
+
+  const saveEditRawGoal = (meta: GoalEditMeta, oldText: string) => {
+    const trimmed = editingRawText.trim();
+    if (!trimmed) {
+      toast.error("لا يمكن ترك نص الهدف فارغاً");
+      return;
+    }
+    if (trimmed !== oldText && onUpdateGoalText) {
+      onUpdateGoalText(meta, oldText, trimmed);
+      toast.success("تم تحديث الهدف بنجاح");
+    }
+    setEditingRawGoalId(null);
+    setEditingRawText("");
+  };
 
 
 
@@ -43,7 +100,14 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
   // Goal Data Processing
   // ——————————————————————————————————————————————
 
-  type GoalItem = { goal: string; source: string; sourceTexts: string[]; isAi?: boolean };
+  type GoalItem = {
+    id: string;
+    goal: string;
+    source: string;
+    sourceTexts: string[];
+    isAi?: boolean;
+    editMeta: GoalEditMeta;
+  };
   const traditionalGoals: GoalItem[] = [];
   const intersectionGoals: GoalItem[] = [];
 
@@ -56,14 +120,16 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
       const key = `${quadrant}-${idx}`;
       const itemGoals = goals[key] || [];
 
-      itemGoals.forEach((goalObj) => {
+      itemGoals.forEach((goalObj, gIdx) => {
         if (goalObj?.text?.trim()) {
           const sourceStr = `من ${QUADRANT_PREFIX[quadrant]}${ar(idx + 1)}`;
           traditionalGoals.push({
+            id: `trad-${key}-${gIdx}`,
             goal: goalObj.text.trim(),
             source: sourceStr,
             sourceTexts: [item.title],
             isAi: goalObj.isAi,
+            editMeta: { type: "traditional", quadrantKey: key, itemIndex: gIdx },
           });
         }
       });
@@ -140,10 +206,16 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
   const strategyKeys: SwotStrategyKey[] = ["so", "wo", "st", "wt"];
   strategyKeys.forEach((key) => {
     const strategies = intersectionStrategies[key] || [];
-    strategies.forEach((strategyText) => {
+    strategies.forEach((strategyText, sIdx) => {
       if (strategyText.trim()) {
         const { label, texts } = detectIntersectionSource(strategyText.trim(), analysis, key);
-        intersectionGoals.push({ goal: strategyText.trim(), source: label, sourceTexts: texts });
+        intersectionGoals.push({
+          id: `inter-${key}-${sIdx}`,
+          goal: strategyText.trim(),
+          source: label,
+          sourceTexts: texts,
+          editMeta: { type: "intersection", strategyKey: key, itemIndex: sIdx },
+        });
       }
     });
   });
@@ -242,12 +314,62 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
                       <td className="px-6 py-5">
                         {smartifiedGoals[g.goal] ? (
                           <div className="flex flex-col gap-3">
-                            <p className="text-slate-800 font-bold leading-relaxed text-[15px]">
-                              {smartifiedGoals[g.goal]}
-                              <span className="inline-flex items-center gap-1 mx-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 align-middle whitespace-nowrap">
-                                <Sparkles className="w-2.5 h-2.5" /> صياغة SMART
-                              </span>
-                            </p>
+                            {editingGoalKey === g.goal ? (
+                              <div className="flex flex-col gap-2">
+                                <textarea
+                                  rows={2}
+                                  value={editingSmartText}
+                                  onChange={(e) => setEditingSmartText(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                      e.preventDefault();
+                                      saveEditSmartGoal(g.goal);
+                                    } else if (e.key === "Escape") {
+                                      cancelEditSmartGoal();
+                                    }
+                                  }}
+                                  aria-label="تعديل الهدف الذكي"
+                                  className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
+                                  autoFocus
+                                />
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => saveEditSmartGoal(g.goal)}
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                    حفظ
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={cancelEditSmartGoal}
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition-colors"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                    إلغاء
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-slate-800 font-bold leading-relaxed text-[15px]">
+                                  {smartifiedGoals[g.goal]}
+                                  <span className="inline-flex items-center gap-1 mx-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 align-middle whitespace-nowrap">
+                                    <Sparkles className="w-2.5 h-2.5" /> صياغة SMART
+                                  </span>
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => startEditSmartGoal(g.goal, smartifiedGoals[g.goal])}
+                                  aria-label="تعديل الهدف الذكي"
+                                  title="تعديل الهدف الذكي"
+                                  className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
                             <div className="flex items-start gap-2 opacity-50 relative">
                               <p className="text-slate-500 font-semibold leading-relaxed text-[13px]">
                                 {g.goal}
@@ -259,15 +381,65 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
                               )}
                             </div>
                           </div>
+                        ) : editingRawGoalId === g.id ? (
+                          <div className="flex flex-col gap-2">
+                            <textarea
+                              rows={2}
+                              value={editingRawText}
+                              onChange={(e) => setEditingRawText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                  e.preventDefault();
+                                  saveEditRawGoal(g.editMeta, g.goal);
+                                } else if (e.key === "Escape") {
+                                  cancelEditRawGoal();
+                                }
+                              }}
+                              aria-label="تعديل الهدف الاستراتيجي"
+                              className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
+                              autoFocus
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => saveEditRawGoal(g.editMeta, g.goal)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                حفظ
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEditRawGoal}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition-colors"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
                         ) : (
-                          <p className="text-slate-700 font-semibold leading-relaxed text-[14px]">
-                            {g.goal}
-                            {g.isAi && (
-                              <span className="inline-flex items-center gap-1 mx-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 align-middle whitespace-nowrap">
-                                <Sparkles className="w-2.5 h-2.5" /> توليد ذكاء
-                              </span>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-slate-700 font-semibold leading-relaxed text-[14px]">
+                              {g.goal}
+                              {g.isAi && (
+                                <span className="inline-flex items-center gap-1 mx-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 align-middle whitespace-nowrap">
+                                  <Sparkles className="w-2.5 h-2.5" /> توليد ذكاء
+                                </span>
+                              )}
+                            </p>
+                            {onUpdateGoalText && (
+                              <button
+                                type="button"
+                                onClick={() => startEditRawGoal(g.id, g.goal)}
+                                aria-label="تعديل الهدف"
+                                title="تعديل الهدف"
+                                className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
                             )}
-                          </p>
+                          </div>
                         )}
                       </td>
                       <td className="px-6 py-5 text-center rounded-l-2xl">

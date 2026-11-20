@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { formatCurrency as formatLatnCurrency, formatNumber } from "@/utils/formatters";
 import {
   Target,
   ClipboardList,
@@ -37,15 +38,10 @@ export interface DashboardFilters {
   dueDateTo?: string;
 }
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+const ar = (value: number): string => formatNumber(value);
 
-const formatCurrency = (amount: number, currency: string): string => {
-  const symbols: Record<string, string> = {
-    SAR: "ر.س", AED: "د.إ", USD: "$", EUR: "€", KWD: "د.ك",
-    QAR: "ر.ق", BHD: "د.ب", OMR: "ر.ع", EGP: "ج.م",
-  };
-  return `${amount.toLocaleString("ar-EG")} ${symbols[currency] || currency}`;
-};
+const formatCurrency = (amount: number, currency: string): string =>
+  formatLatnCurrency(amount, currency);
 
 export const TasksDashboard: React.FC<TasksDashboardProps> = ({
   tasks,

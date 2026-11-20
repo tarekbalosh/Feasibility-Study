@@ -6,6 +6,7 @@ import {
   Building2, DollarSign, Users, Wrench, TrendingUp,
   ShoppingCart, Percent, Receipt, Loader2, Undo2
 } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 interface ProjectEditDrawerProps {
   isOpen: boolean;
@@ -357,7 +358,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
 
           {/* ===== 4. التجهيزات والتأسيس ===== */}
           <AccordionSection
-            title={`التجهيزات والتأسيس (${(equipTotal + estTotal).toLocaleString()})`}
+            title={`التجهيزات والتأسيس (${formatNumber(equipTotal + estTotal)})`}
             icon={Wrench}
             isOpen={openSections.setup}
             onToggle={() => toggleSection('setup')}
@@ -366,7 +367,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
             <div className="space-y-5">
               {/* Equipments */}
               <div>
-                <p className="text-xs font-bold text-gray-700 mb-2">التجهيزات والأصول <span className="text-indigo-600 font-medium mr-2">{equipTotal.toLocaleString()}</span></p>
+                <p className="text-xs font-bold text-gray-700 mb-2">التجهيزات والأصول <span className="text-indigo-600 font-medium mr-2">{formatNumber(equipTotal)}</span></p>
                 <div className="space-y-2">
                   {equipFields.map((field, idx) => (
                     <div key={field.id} className="flex gap-2 items-center">
@@ -387,7 +388,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
 
               {/* Establishment expenses */}
               <div>
-                <p className="text-xs font-bold text-gray-700 mb-2">مصاريف التأسيس <span className="text-indigo-600 font-medium mr-2">{estTotal.toLocaleString()}</span></p>
+                <p className="text-xs font-bold text-gray-700 mb-2">مصاريف التأسيس <span className="text-indigo-600 font-medium mr-2">{formatNumber(estTotal)}</span></p>
                 <div className="space-y-2">
                   {estFields.map((field, idx) => (
                     <div key={field.id} className="flex gap-2 items-center">
@@ -538,7 +539,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
 
           {/* ===== 8. المصاريف الشهرية ===== */}
           <AccordionSection
-            title={`المصاريف الشهرية (${expensesTotal.toLocaleString()})`}
+            title={`المصاريف الشهرية (${formatNumber(expensesTotal)})`}
             icon={Receipt}
             isOpen={openSections.expenses}
             onToggle={() => toggleSection('expenses')}
@@ -557,7 +558,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
                       <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">آلي</span>
                     </div>
                     <div className="w-24 px-3 py-2 text-xs bg-gray-100 rounded-lg border border-gray-200 text-center font-bold text-gray-700" dir="ltr">
-                      {dep.toLocaleString()}
+                      {formatNumber(dep)}
                     </div>
                     <div className="w-7"></div>
                   </div>

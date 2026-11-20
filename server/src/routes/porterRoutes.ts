@@ -6,6 +6,7 @@ import { requireWorkspace } from "../middleware/workspaceMiddleware";
 import { attachActor } from "../middleware/actorMiddleware";
 import { requirePermission } from "../middleware/rbacMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
+import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
 
 const router = Router();
 
@@ -13,6 +14,14 @@ const router = Router();
 router.use(authMiddleware);
 router.use(requireWorkspace);
 router.use(attachActor);
+
+const porterGuard = requireToolEnabled("porter");
+router.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return porterGuard(req, res, next);
+  }
+  next();
+});
 
 // الحقول الوصفية المشتركة بين الإنشاء والحفظ
 const metaValidators = [

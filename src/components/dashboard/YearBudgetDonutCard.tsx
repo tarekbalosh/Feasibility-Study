@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Wallet, Calendar } from 'lucide-react';
 import { DonutChart, type DonutSlice } from './DonutChart';
+import { formatNumber, getCurrencySymbol } from '@/utils/formatters';
 
 export interface MonthBudgetDetail {
   monthIndex: number;
@@ -48,7 +49,7 @@ const MONTH_COLORS = [
   '#6d28d9', '#5b21b6', '#9333ea', '#7e22ce'
 ];
 
-const fmt = (n: number) => Math.round(n).toLocaleString('ar-EG');
+const fmt = (n: number) => formatNumber(Math.round(n));
 
 export function YearBudgetDonutCard({
   data,
@@ -63,7 +64,7 @@ export function YearBudgetDonutCard({
 
   const total = currentBudgetData?.total || 0;
   const hasData = total > 0;
-  const currencySymbol = SYMBOLS[selectedCurrency] || selectedCurrency;
+  const currencySymbol = getCurrencySymbol(selectedCurrency);
 
   const handleCurrencySelect = (cur: string) => {
     setInternalCurrency(cur);
@@ -118,7 +119,7 @@ export function YearBudgetDonutCard({
                       : 'text-gray-500 hover:text-gray-800'
                   }`}
                 >
-                  {SYMBOLS[cur] || cur}
+                  {getCurrencySymbol(cur)}
                 </button>
               ))}
             </div>
@@ -138,7 +139,7 @@ export function YearBudgetDonutCard({
                   style={{ backgroundColor: MONTH_COLORS[m.monthIndex % MONTH_COLORS.length] }}
                 />
                 <span>{m.monthName}</span>
-                <span className="text-[11px] font-bold text-violet-600">{m.percentage}%</span>
+                <span className="text-[11px] font-bold text-violet-600">{formatNumber(m.percentage)}%</span>
               </span>
             ))
           ) : (
@@ -168,7 +169,7 @@ export function YearBudgetDonutCard({
           السنة المالية الحالية
         </span>
         <span className="font-semibold text-gray-600">
-          {currentBudgetData?.tasksCount || 0} مهمة بميزانية
+          {formatNumber(currentBudgetData?.tasksCount || 0)} مهمة بميزانية
         </span>
       </div>
     </div>

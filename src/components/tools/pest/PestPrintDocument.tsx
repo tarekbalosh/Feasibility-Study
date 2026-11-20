@@ -8,6 +8,7 @@ import {
   type PestDimension,
   type PestCategory,
 } from "@/types/pest"
+import { formatDate } from "@/utils/formatters"
 
 interface PestPrintDocumentProps {
   analysis: PestAnalysisDetail
@@ -15,14 +16,11 @@ interface PestPrintDocumentProps {
 
 export const PestPrintDocument: React.FC<PestPrintDocumentProps> = ({ analysis }) => {
   const modeMeta = CREATION_MODE_LABELS[analysis.creationMode]
-  const formattedDate = new Date(analysis.updatedAt || analysis.createdAt).toLocaleDateString(
-    "ar-SA",
-    {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }
-  )
+  const formattedDate = formatDate(analysis.updatedAt || analysis.createdAt, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
 
   // عدد السطور الافتراضية لعرض خطوط فارغة إن كان العمود يحتوي بنوداً قليلة
   const MIN_EMPTY_LINES = 3

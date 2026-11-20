@@ -3,6 +3,7 @@ import Head from "next/head"
 import dynamic from "next/dynamic"
 import { Loader2 } from "lucide-react"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
 
 const PestTool = dynamic(() => import("@/components/tools/pest/PestTool"), {
   ssr: false,
@@ -26,7 +27,9 @@ export default function PestPage() {
           content="حلّل البيئة الخارجية لمشروعك عبر الأبعاد السياسية والاقتصادية والاجتماعية والتقنية والقانونية، يدوياً أو بمساعدة الذكاء الاصطناعي."
         />
       </Head>
-      <PestTool />
+      <ToolRouteGuard slug="pest">
+        <PestTool />
+      </ToolRouteGuard>
     </WorkspaceGuard>
   )
 }

@@ -1,5 +1,6 @@
 import React, { useState, useId, useMemo } from 'react';
 import clsx from 'clsx';
+import { formatNumber, formatPercent } from '@/utils/formatters';
 
 export interface DonutSlice {
   key: string;
@@ -184,7 +185,7 @@ export function DonutChart({
         <ul>
           {slices.map((s) => (
             <li key={s.key}>
-              {s.label}: {s.displayValue ?? s.value} ({s.percentage}%)
+              {s.label}: {s.displayValue ?? formatNumber(s.value)} ({formatPercent(s.percentage)})
             </li>
           ))}
         </ul>
@@ -251,7 +252,7 @@ export function DonutChart({
                   className="text-[10px] font-semibold fill-gray-500"
                   style={{ fontFamily: 'inherit' }}
                 >
-                  {c.percentage}%
+                  {formatPercent(c.percentage)}
                 </text>
               </g>
             ))}
@@ -327,8 +328,8 @@ export function DonutChart({
               <div className="flex flex-col">
                 <span className="font-bold text-gray-100">{activeSlice.label}</span>
                 <span className="text-[11px] text-gray-300">
-                  {activeSlice.displayValue ?? activeSlice.value}
-                  {currencySymbol ? ` ${currencySymbol}` : ''} ({activeSlice.percentage}%)
+                  {activeSlice.displayValue ?? formatNumber(activeSlice.value)}
+                  {currencySymbol ? ` ${currencySymbol}` : ''} ({formatPercent(activeSlice.percentage)})
                   {hoverSuffix ? ` • ${hoverSuffix}` : ''}
                 </span>
               </div>

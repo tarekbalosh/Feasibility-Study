@@ -1,6 +1,7 @@
 import React from 'react';
 import { Target, TrendingUp } from 'lucide-react';
 import { DonutChart, type DonutSlice } from './DonutChart';
+import { formatNumber, formatPercent } from '@/utils/formatters';
 
 export interface GoalsProgressData {
   totalGoals: number;
@@ -28,7 +29,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
     key: s.key,
     label: s.label,
     value: s.count,
-    displayValue: `${s.count} أهداف`,
+    displayValue: `${formatNumber(s.count)} أهداف`,
     percentage: s.percentage,
     color: s.color,
   }));
@@ -48,7 +49,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
             </div>
           </div>
           <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100">
-            {totalGoals} هدف
+            {formatNumber(totalGoals)} هدف
           </span>
         </div>
 
@@ -64,7 +65,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
                 style={{ backgroundColor: s.color }}
               />
               <span>{s.label}</span>
-              <span className="text-[11px] font-bold text-gray-400">({s.count})</span>
+              <span className="text-[11px] font-bold text-gray-400">({formatNumber(s.count)})</span>
             </div>
           ))}
         </div>
@@ -74,7 +75,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
       <div className="my-auto">
         <DonutChart
           slices={donutSlices}
-          centerValue={`${overallProgress}%`}
+          centerValue={formatPercent(overallProgress)}
           centerLabel="نسبة الإنجاز الكلية"
           ariaLabel="رسم دائري لإنجاز الأهداف الاستراتيجية"
           emptyTitle="لا توجد أهداف نشطة"
@@ -90,7 +91,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
           متوسط موزون بأوزان المهام
         </span>
         <span className="font-bold text-blue-600">
-          {overallProgress}% إنجاز كلي
+          {formatPercent(overallProgress)} إنجاز كلي
         </span>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"
 import { useRouter } from "next/router"
 import { toast } from "react-hot-toast"
+import { formatDate } from "@/utils/formatters"
 import {
   Globe2,
   Sparkles,
@@ -472,7 +473,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
             <div className="divide-y divide-slate-100">
               {history.map((item) => {
                 const modeMeta = CREATION_MODE_LABELS[item.creationMode]
-                const dateStr = new Date(item.updatedAt || item.createdAt).toLocaleDateString("ar-SA")
+                const dateStr = formatDate(item.updatedAt || item.createdAt)
 
                 return (
                   <div

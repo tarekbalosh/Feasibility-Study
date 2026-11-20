@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import clsx from "clsx"
+import { formatDate } from "@/utils/formatters"
 import {
   Check,
   ChevronDown,
@@ -718,7 +719,7 @@ export const TeamMembersPanel: React.FC = () => {
                   {member.joinedAt && (
                     <span className="text-[10px] text-gray-400 mt-0.5 block">
                       انضم{" "}
-                      {new Date(member.joinedAt).toLocaleDateString("ar-SA", {
+                      {formatDate(member.joinedAt, {
                         year: "numeric",
                         month: "short",
                         day: "numeric",

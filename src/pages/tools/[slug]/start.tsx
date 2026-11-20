@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/router"
 import { Loader2, ShieldAlert } from "lucide-react"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
 import { useWorkspace } from "@/context/WorkspaceContext"
 import { getToolComponent } from "@/config/tools.components"
 import { getToolBySlug, getToolPath, canRoleAccessTool } from "@/config/tools.registry"
@@ -94,7 +95,9 @@ export default function ToolStartPage() {
         {/* شاشات الأدوات نفسها لا تُفهرس — الصفحة المفهرسة هي صفحة التعريف */}
         <meta name="robots" content="noindex" />
       </Head>
-      <ToolComponent />
+      <ToolRouteGuard slug={tool.slug}>
+        <ToolComponent />
+      </ToolRouteGuard>
     </>
   )
 

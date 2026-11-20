@@ -7,6 +7,7 @@ import { getWorkspaces } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { formatDate } from '@/utils/formatters';
 
 export default function AdminWorkspaces() {
   const [page, setPage] = useState(1);
@@ -55,7 +56,7 @@ export default function AdminWorkspaces() {
                       <span className="text-xs text-gray-400">{workspace.owner?.email}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
-                      {new Date(workspace.createdAt).toLocaleDateString('ar-EG')}
+                      {formatDate(workspace.createdAt)}
                     </td>
                     <td className="px-6 py-4">
                       <Badge variant="default">{workspace._count?.members}</Badge>

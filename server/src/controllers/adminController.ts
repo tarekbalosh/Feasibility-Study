@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
+import { getAllToolsFromDb, setToolEnabled } from "../services/toolService";
 
 const getPagination = (req: Request) => {
   const page = parseInt(req.query.page as string) || 1;
@@ -251,17 +252,62 @@ export const getProjects = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-export const getTools = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const getTools = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     // Group tool runs by toolSlug to get aggregate usage statistics
-    const toolStats = await prisma.toolRun.groupBy({
-      by: ["toolSlug"],
-      _count: { id: true },
-      _min: { createdAt: true },
-      _max: { createdAt: true },
+    const [tools, toolStats] = await Promise.all([
+      getAllToolsFromDb(true),
+      prisma.toolRun.groupBy({
+        by: ["toolSlug"],
+        _count: { id: true },
+        _min: { createdAt: true },
+        _max: { createdAt: true },
+      }),
+    ]);
+
+    const statsMap = new Map(toolStats.map((s) => [s.toolSlug, s]));
+    const enrichedTools = tools.map((t) => {
+      const stat = statsMap.get(t.slug);
+      return {
+        ...t,
+        usageCount: stat?._count?.id || 0,
+        firstUsedAt: stat?._min?.createdAt || null,
+        lastUsedAt: stat?._max?.createdAt || null,
+      };
     });
 
-    res.json({ success: true, data: toolStats });
+    res.json({ success: true, data: toolStats, tools: enrichedTools });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateToolStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    const { isEnabled } = req.body;
+
+    if (typeof isEnabled !== "boolean") {
+      throw ApiError.badRequest("قيمة isEnabled يجب أن تكون boolean.");
+    }
+
+    const result = await setToolEnabled(slug, isEnabled, "SYSTEM_ADMIN");
+    if (!result) {
+      throw ApiError.notFound("الأداة غير موجودة.");
+    }
+
+    const { previous, updated } = result;
+    const action = isEnabled ? "TOOL_ENABLED" : "TOOL_DISABLED";
+
+    await createAuditLog("SYSTEM_ADMIN", action, "TOOL", updated.slug, {
+      toolSlug: updated.slug,
+      toolName: updated.name,
+      from: previous.isEnabled ? "مفعّلة" : "معطّلة",
+      to: updated.isEnabled ? "مفعّلة" : "معطّلة",
+      updatedAt: updated.updatedAt.toISOString(),
+    });
+
+    res.json({ success: true, data: updated });
   } catch (error) {
     next(error);
   }

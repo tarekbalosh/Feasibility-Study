@@ -1,11 +1,12 @@
 import React from 'react';
 import { FinancialReport, fmtCurrency, fmtPct } from '@/utils/financialCalculations';
 import { FileText, TrendingUp, Clock, DollarSign, BarChart3 } from 'lucide-react';
+import { formatDate } from '@/utils/formatters';
 
 interface Props { report: FinancialReport }
 
 export default function ReportCover({ report }: Props) {
-  const today = new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+  const today = formatDate(new Date(), { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
     <div className="print:page-break-after">

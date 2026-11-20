@@ -78,11 +78,16 @@ export const useTasks = (planId: string, params?: { goalId?: string }) => {
   });
 };
 
-export const usePlanSheet = (planId: string | null, filters?: planService.SheetFilterParams) => {
+export const usePlanSheet = (
+  planId: string | null,
+  filters?: planService.SheetFilterParams,
+  enabled = true
+) => {
   return useQuery({
     queryKey: ['plans', planId ?? 'all', 'sheet', filters],
     queryFn: () => planService.getPlanSheet(planId, filters),
     placeholderData: (prev) => prev,
+    enabled,
   });
 };
 

@@ -49,8 +49,8 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
   // Filtered options by search query
   const filteredOptions = showSearch && search.trim()
     ? options.filter((opt) =>
-        opt.label.toLowerCase().includes(search.trim().toLowerCase())
-      )
+      opt.label.toLowerCase().includes(search.trim().toLowerCase())
+    )
     : options;
 
   // Total selectable items: "All" option + filteredOptions
@@ -156,21 +156,19 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}
-        className={`h-10 px-3 rounded-xl border text-xs sm:text-sm font-medium transition-all duration-200 flex items-center justify-between gap-2.5 outline-none select-none ${
-          disabled
+        className={`h-10 w-[148px] sm:w-[156px] px-3 rounded-xl border text-xs sm:text-sm font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between gap-2 outline-none select-none ${disabled
             ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
             : hasActiveValue
-            ? 'bg-indigo-50/70 border-indigo-300 text-indigo-700 shadow-xs'
-            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500'
-        }`}
+              ? 'bg-indigo-50/70 border-indigo-300 text-indigo-700 shadow-xs'
+              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500'
+          }`}
       >
         <div className="flex items-center gap-2 truncate">
           {Icon && (
             <Icon
               size={15}
-              className={`shrink-0 transition-colors ${
-                hasActiveValue ? 'text-indigo-600' : 'text-slate-400'
-              }`}
+              className={`shrink-0 transition-colors ${hasActiveValue ? 'text-indigo-600' : 'text-slate-400'
+                }`}
             />
           )}
 
@@ -205,9 +203,8 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
 
         <ChevronDown
           size={14}
-          className={`shrink-0 text-slate-400 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-indigo-600' : ''
-          }`}
+          className={`shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-indigo-600' : ''
+            }`}
         />
       </button>
 
@@ -256,13 +253,12 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
                 onChange('');
                 setIsOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors text-right ${
-                !hasActiveValue
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors text-right ${!hasActiveValue
                   ? 'bg-indigo-50 text-indigo-800 font-semibold'
                   : highlightedIndex === 0
-                  ? 'bg-slate-100 text-slate-900'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
+                    ? 'bg-slate-100 text-slate-900'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
             >
               <span>{isAllOptionLabel}</span>
               {!hasActiveValue && <Check size={14} className="text-indigo-600 shrink-0" />}
@@ -286,13 +282,12 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
                       onChange(opt.value);
                       setIsOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors text-right ${
-                      isSelected
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors text-right ${isSelected
                         ? 'bg-indigo-50 text-indigo-800 font-semibold'
                         : isHighlighted
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
+                          ? 'bg-slate-100 text-slate-900'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       {opt.dotColor && (

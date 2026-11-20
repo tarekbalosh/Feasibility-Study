@@ -42,6 +42,8 @@ export const SEGMENT_LABELS: Record<string, { label: string; href: string }> = {
     href: "/tools/feasibility-study",
   },
   swot: { label: "تحليل SWOT", href: "/tools/swot" },
+  strategies: { label: "الاستراتيجيات", href: "/tools/swot" },
+  goals: { label: "استعراض الأهداف", href: "/tools/swot" },
   pest: { label: "تحليل PEST", href: "/tools/pest" },
   porter: { label: "تحليل قوى بورتر", href: "/tools/porter" },
   "pricing-calculator": {
@@ -64,7 +66,7 @@ export const SEGMENT_LABELS: Record<string, { label: string; href: string }> = {
   Departments: { label: "الأقسام", href: "/dashboard/Departments" },
   departments: { label: "الأقسام", href: "/dashboard/departments" },
   Plans: { label: "الخطط التشغيلية", href: "/dashboard/Plans" },
-  plans: { label: "الخطط التشغيلية", href: "/dashboard/plans" },
+  plans: { label: "الخطط التشغيلية", href: "/dashboard/Plans" },
   Projects: { label: "مشاريعي", href: "/dashboard/Projects" },
   projects: { label: "مشاريعي", href: "/dashboard/projects" },
   Reports: { label: "التقارير", href: "/dashboard/Reports" },

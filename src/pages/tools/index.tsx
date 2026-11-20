@@ -4,11 +4,13 @@ import { Sparkles } from "lucide-react"
 import { PublicLayout } from "@/layouts/PublicLayout"
 import { ToolsGrid } from "@/components/tools/ToolsGrid"
 import { getAllTools, getAvailableTools } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 
 /** كتالوج الأدوات الكامل — كل ما في السجلّ، مع فلترة التصنيفات */
 export default function ToolsCatalog() {
-  const tools = getAllTools()
-  const availableCount = getAvailableTools().length
+  const { filterEnabledTools } = useEnabledTools()
+  const tools = filterEnabledTools(getAllTools())
+  const availableCount = filterEnabledTools(getAvailableTools()).length
 
   return (
     <PublicLayout>

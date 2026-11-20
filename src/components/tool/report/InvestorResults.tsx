@@ -1,6 +1,7 @@
 import React from 'react';
 import { FinancialReport, fmtCurrency, fmtPct } from '@/utils/financialCalculations';
 import { Mail, Trophy, Users } from 'lucide-react';
+import { formatDate } from '@/utils/formatters';
 
 interface Props { report: FinancialReport }
 
@@ -115,7 +116,7 @@ export default function InvestorResults({ report }: Props) {
           </div>
           <div className="hidden sm:block text-left text-sm text-gray-400 font-medium">
             وثيقة رسمية <br/>
-            {new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })}
+            {formatDate(new Date(), { year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
         </div>
         

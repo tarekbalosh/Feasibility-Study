@@ -2,6 +2,7 @@ import React from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { PublicLayout } from "@/layouts/PublicLayout";
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Shield, TrendingUp, Cpu } from "lucide-react";
@@ -29,6 +30,7 @@ export default function FeasibilityStudyLanding() {
         />
       </Head>
 
+      <ToolRouteGuard slug="feasibility-study">
       {/* Hero Section */}
       <section className="relative overflow-hidden py-20 lg:py-32 bg-gradient-to-b from-indigo-50/50 via-white to-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -154,6 +156,7 @@ export default function FeasibilityStudyLanding() {
           </Link>
         </div>
       </section>
+      </ToolRouteGuard>
     </PublicLayout>
   );
 }

@@ -39,7 +39,9 @@ export interface QuadrantAccent {
   text: string
 }
 
-const ar = (value: number): string => value.toLocaleString("ar-EG")
+import { formatNumber } from "@/utils/formatters"
+
+const ar = (value: number): string => formatNumber(value)
 
 /** عروض ثابتة لأشرطة المحتوى المموّه — قيم ثابتة تفادياً لاختلاف الترطيب */
 const BLUR_WIDTHS = ["92%", "78%", "85%", "70%", "88%", "74%"]

@@ -6,6 +6,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { getOverview } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Users, Briefcase, FolderGit2, Activity, CreditCard } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 export default function AdminDashboard() {
   const { data, isLoading, error } = useQuery({
@@ -62,7 +63,7 @@ export default function AdminDashboard() {
                 <stat.icon size={24} />
               </div>
               <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-              <h3 className="text-2xl font-bold text-gray-900 mt-1">{stat.value.toLocaleString()}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mt-1">{formatNumber(stat.value)}</h3>
             </Card>
           ))}
         </div>

@@ -5,11 +5,20 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireWorkspace } from "../middleware/workspaceMiddleware";
 import { requirePermission } from "../middleware/rbacMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
+import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
 
 const router = Router();
 
 router.use(authMiddleware);
 router.use(requireWorkspace);
+
+const swotGuard = requireToolEnabled("swot");
+router.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return swotGuard(req, res, next);
+  }
+  next();
+});
 
 // القراءة متاحة لجميع الأدوار
 router.get(

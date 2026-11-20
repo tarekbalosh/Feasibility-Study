@@ -5,6 +5,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireWorkspace } from "../middleware/workspaceMiddleware";
 import { attachActor } from "../middleware/actorMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
+import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
 
 const router = Router();
 
@@ -28,6 +29,13 @@ router.get(
 // الإنشاء والتعديل تخضع لصلاحيات الفاعل
 router.post(
   "/",
+  (req, res, next) => {
+    const slug = typeof req.body?.toolSlug === "string" ? req.body.toolSlug.trim() : "";
+    if (slug) {
+      return requireToolEnabled(slug)(req, res, next);
+    }
+    next();
+  },
   validateRequest([
     body("id")
       .optional({ values: "falsy" })

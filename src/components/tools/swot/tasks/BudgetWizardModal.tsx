@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { formatNumber } from "@/utils/formatters";
 import {
   X,
   ChevronRight,
@@ -129,7 +130,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
               توزيع الميزانية الشهري
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 mr-7">
-              الإجمالي: <span className="font-bold text-violet-700">{cost.toLocaleString("ar-SA")} {currency}</span>
+              الإجمالي: <span className="font-bold text-violet-700">{formatNumber(cost)} {currency}</span>
             </p>
           </div>
           <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
@@ -175,7 +176,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
           {step === 0 && (
             <div className="space-y-3">
               <p className="text-sm text-slate-600">
-                كيف تريد توزيع <span className="font-bold text-slate-800">{cost.toLocaleString("ar-SA")} {currency}</span> على أشهر السنة؟
+                كيف تريد توزيع <span className="font-bold text-slate-800">{formatNumber(cost)} {currency}</span> على أشهر السنة؟
               </p>
               {[
                 { value: "lump" as BudgetDistributionMode, label: "دفعة واحدة", desc: "يُصرف المبلغ كاملاً في شهر واحد تحدده", icon: <DollarSign className="w-6 h-6" /> },
@@ -227,7 +228,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                   </div>
                   <div className="flex items-center gap-2 px-4 py-3 bg-violet-50 border border-violet-200 rounded-xl text-sm text-violet-700 font-semibold">
                     <DollarSign className="w-4 h-4 shrink-0" />
-                    سيُصرف <span className="font-bold mx-1">{cost.toLocaleString("ar-SA")} {currency}</span> في <span className="font-bold">{MONTH_NAMES[lumpMonth]}</span>
+                    سيُصرف <span className="font-bold mx-1">{formatNumber(cost)} {currency}</span> في <span className="font-bold">{MONTH_NAMES[lumpMonth]}</span>
                   </div>
                 </div>
               )}
@@ -265,7 +266,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                     <Repeat className="w-4 h-4 shrink-0" />
                     <span>
                       {endMonth - startMonth + 1} شهر ·{" "}
-                      <span className="font-bold">{(cost / (endMonth - startMonth + 1)).toLocaleString("ar-SA", { maximumFractionDigits: 2 })} {currency}</span>/شهر
+                      <span className="font-bold">{formatNumber(cost / (endMonth - startMonth + 1), { maximumFractionDigits: 2 })} {currency}</span>/شهر
                       <span className="font-normal opacity-70 mr-1">(من {MONTH_NAMES[startMonth]} إلى {MONTH_NAMES[endMonth]})</span>
                     </span>
                   </div>
@@ -274,7 +275,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
 
               {mode === "custom" && (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600">أدخل المبلغ لكل شهر (المجموع يجب = {cost.toLocaleString("ar-SA")} {currency})</p>
+                  <p className="text-sm text-slate-600">أدخل المبلغ لكل شهر (المجموع يجب = {formatNumber(cost)} {currency})</p>
                   <div className="grid grid-cols-3 gap-2">
                     {MONTH_NAMES.map((name, i) => (
                       <div key={i} className="space-y-1">
@@ -299,15 +300,15 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center text-xs font-bold">
                       <span className={clsx(isBalanced ? "text-emerald-600" : monthlyTotal > cost ? "text-red-600" : "text-amber-600")}>
-                        المُخصَّص: {monthlyTotal.toLocaleString("ar-SA")} {currency}
+                        المُخصَّص: {formatNumber(monthlyTotal)} {currency}
                       </span>
                       {monthlyTotal > 0 && cost - monthlyTotal !== 0 && (
                         <span className={clsx("px-2 py-0.5 rounded-full", cost - monthlyTotal > 0 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700")}>
                           {cost - monthlyTotal > 0 ? "المتبقي: " : "المتجاوز: "}
-                          {Math.abs(cost - monthlyTotal).toLocaleString("ar-SA")} {currency}
+                          {formatNumber(Math.abs(cost - monthlyTotal))} {currency}
                         </span>
                       )}
-                      <span className="text-slate-500">الهدف: {cost.toLocaleString("ar-SA")} {currency}</span>
+                      <span className="text-slate-500">الهدف: {formatNumber(cost)} {currency}</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
@@ -336,8 +337,8 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                   </div>
                   <div className="text-xs text-violet-600">
                     {mode === "monthly"
-                      ? `${(cost / (endMonth - startMonth + 1)).toLocaleString("ar-SA", { maximumFractionDigits: 2 })} ${currency}/شهر`
-                      : `${cost.toLocaleString("ar-SA")} ${currency} إجمالاً`}
+                      ? `${formatNumber(cost / (endMonth - startMonth + 1), { maximumFractionDigits: 2 })} ${currency}/شهر`
+                      : `${formatNumber(cost)} ${currency} إجمالاً`}
                   </div>
                 </div>
               </div>
@@ -349,7 +350,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                     <div key={i} className={clsx("rounded-xl border p-2.5 text-center transition-all", isActive ? "border-violet-300 bg-violet-50 shadow-sm" : "border-slate-100 bg-slate-50/50")}>
                       <div className={clsx("text-[10px] font-bold mb-1", isActive ? "text-violet-600" : "text-slate-400")}>{name}</div>
                       <div className={clsx("text-xs font-bold", isActive ? "text-violet-900" : "text-slate-300")}>
-                        {isActive ? val.toLocaleString("ar-SA", { maximumFractionDigits: 2 }) : "—"}
+                        {isActive ? formatNumber(val, { maximumFractionDigits: 2 }) : "—"}
                       </div>
                     </div>
                   );
@@ -359,8 +360,8 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
                 {isBalanced ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
                 <span>
                   {isBalanced
-                    ? `المجموع = ${cost.toLocaleString("ar-SA")} ${currency} — متوازن ✅`
-                    : `المجموع = ${monthlyTotal.toLocaleString("ar-SA")} ${currency} — الفرق: ${Math.abs(monthlyTotal - cost).toLocaleString("ar-SA", { maximumFractionDigits: 2 })} ${currency}`}
+                    ? `المجموع = ${formatNumber(cost)} ${currency} — متوازن ✅`
+                    : `المجموع = ${formatNumber(monthlyTotal)} ${currency} — الفرق: ${formatNumber(Math.abs(monthlyTotal - cost), { maximumFractionDigits: 2 })} ${currency}`}
                 </span>
               </div>
               {!isBalanced && mode === "custom" && (

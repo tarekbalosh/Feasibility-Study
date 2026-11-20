@@ -15,9 +15,17 @@ export const getAll = asyncHandler(async (req: Request, res: Response) => {
 
 // ——— GET /api/projects/:id ———
 export const getById = asyncHandler(async (req: Request, res: Response) => {
+  const workspaceActor = req.workspace
+    ? {
+        workspaceId: req.workspace.id,
+        isAdmin: req.workspace.role === "owner" || req.workspace.role === "admin",
+      }
+    : undefined;
+
   const project = await projectService.getProjectById(
     (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id),
-    req.user!.userId
+    req.user!.userId,
+    workspaceActor
   );
 
   res.status(200).json({
@@ -38,10 +46,18 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 
 // ——— PUT /api/projects/:id ———
 export const update = asyncHandler(async (req: Request, res: Response) => {
+  const workspaceActor = req.workspace
+    ? {
+        workspaceId: req.workspace.id,
+        isAdmin: req.workspace.role === "owner" || req.workspace.role === "admin",
+      }
+    : undefined;
+
   const project = await projectService.updateProject(
     (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id),
     req.user!.userId,
-    req.body
+    req.body,
+    workspaceActor
   );
 
   res.status(200).json({
@@ -53,9 +69,17 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
 
 // ——— DELETE /api/projects/:id ———
 export const remove = asyncHandler(async (req: Request, res: Response) => {
+  const workspaceActor = req.workspace
+    ? {
+        workspaceId: req.workspace.id,
+        isAdmin: req.workspace.role === "owner" || req.workspace.role === "admin",
+      }
+    : undefined;
+
   const result = await projectService.deleteProject(
     (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id),
-    req.user!.userId
+    req.user!.userId,
+    workspaceActor
   );
 
   res.status(200).json({

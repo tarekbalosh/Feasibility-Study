@@ -10,6 +10,11 @@ const sheetFilters = (q: Request["query"]): sheetService.SheetFilters => ({
   assignee: str(q.assignee),
   status: str(q.status),
   importance: str(q.importance),
+  start: str(q.start),
+  end: str(q.end),
+  tool: str(q.tool),
+  page: typeof q.page === "string" && Number(q.page) > 0 ? Number(q.page) : undefined,
+  limit: typeof q.limit === "string" && Number(q.limit) > 0 ? Number(q.limit) : undefined,
 });
 
 // Sheet — الجدول الشامل للخطة (مفلتر بالصلاحيات في الخدمة)

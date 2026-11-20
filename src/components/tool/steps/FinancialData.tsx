@@ -5,6 +5,7 @@ import { z } from "zod"
 import { TrendingUp, TrendingDown, Clock, DollarSign } from "lucide-react"
 import { NavigationButtons } from "@/components/tool/NavigationButtons"
 import type { FinancialData as FinancialDataType, UseFeasibilityToolReturn } from "@/hooks/useFeasibilityTool"
+import { formatNumber } from "@/utils/formatters"
 
 const schema = z.object({
   initialCapital: z
@@ -22,9 +23,7 @@ interface FinancialDataProps {
   tool: UseFeasibilityToolReturn
 }
 
-function formatNumber(num: number): string {
-  return num.toLocaleString("ar-SA")
-}
+// Uses shared formatNumber from @/utils/formatters
 
 export const FinancialDataStep: React.FC<FinancialDataProps> = ({ tool }) => {
   const {

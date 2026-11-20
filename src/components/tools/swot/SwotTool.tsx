@@ -7,6 +7,8 @@ import { useSwotTool } from "@/hooks/useSwotTool"
 import { SwotForm } from "@/components/tools/swot/SwotForm"
 import { SwotResult } from "@/components/tools/swot/SwotResult"
 import { SwotSelection } from "@/components/tools/swot/SwotSelection"
+import { SwotFlowStepper } from "@/components/tools/swot/SwotFlowStepper"
+import { toast } from "react-hot-toast"
 
 /** رسائل تتابع أثناء التوليد — نفس أسلوب شاشة توليد دراسة الجدوى */
 const GENERATING_MESSAGES = [
@@ -124,8 +126,12 @@ export const SwotTool: React.FC = () => {
     showResult,
     reset,
     saveState,
+    savedRunId,
+    ensureSaved,
     loadSavedRun,
   } = useSwotTool()
+
+  const [isNavigatingToStrategies, setIsNavigatingToStrategies] = useState(false)
 
   // ── فتح تحليل محفوظ قادم من لوحة التحكم (/tools/swot/start?run=...) ──
   const router = useRouter()
@@ -143,6 +149,29 @@ export const SwotTool: React.FC = () => {
     void loadSavedRun(runId)
   }, [router.isReady, router.query.run, loadSavedRun])
 
+  // مزامنة ?run= في الرابط عند حفظ تحليل جديد لضمان عمل إعادة التحميل والرجوع
+  useEffect(() => {
+    if (!router.isReady || phase !== "result" || !savedRunId) return
+    if (router.query.run === savedRunId) return
+    loadedRunRef.current = savedRunId
+    void router.replace(
+      { pathname: router.pathname, query: { ...router.query, run: savedRunId } },
+      undefined,
+      { shallow: true }
+    )
+  }, [router, phase, savedRunId])
+
+  const handleGoToStrategies = async () => {
+    setIsNavigatingToStrategies(true)
+    const id = await ensureSaved()
+    if (!id) {
+      setIsNavigatingToStrategies(false)
+      toast.error("تعذّر حفظ التحليل للانتقال إلى صفحة الاستراتيجيات. يرجى المحاولة مرة أخرى.")
+      return
+    }
+    await router.push(`/tools/swot/${id}/strategies`)
+  }
+
   let currentPhaseLabel = ""
   switch (phase) {
     case "form":
@@ -155,7 +184,7 @@ export const SwotTool: React.FC = () => {
       currentPhaseLabel = "توليد التحليل"
       break
     case "result":
-      currentPhaseLabel = "النتائج والاستراتيجيات"
+      currentPhaseLabel = "النتائج"
       break
   }
 
@@ -196,6 +225,14 @@ export const SwotTool: React.FC = () => {
           </Link>
         </div>
 
+        {phase === "result" && analysis && (
+          <SwotFlowStepper
+            currentStep="results"
+            analysisId={savedRunId}
+            canAccessGoals={Boolean(analysis.strategiesReviewed)}
+          />
+        )}
+
         <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-gray-100 p-4 sm:p-6 md:p-10 print:shadow-none print:border-none print:p-0 print:rounded-none">
           {phase === "generating" ? (
             <GeneratingScreen projectName={input.projectName} />
@@ -227,6 +264,8 @@ export const SwotTool: React.FC = () => {
                 onEditSelection={editSelection}
                 onRegenerate={generate}
                 onReset={reset}
+                onGoToStrategies={handleGoToStrategies}
+                isNavigatingToStrategies={isNavigatingToStrategies}
                 removeItem={removeItem}
                 editItem={editItem}
               />

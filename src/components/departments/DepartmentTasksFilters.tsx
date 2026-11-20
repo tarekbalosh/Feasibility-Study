@@ -4,6 +4,7 @@ import {
   FilterBar,
   FilterItemConfig,
   FilterValues,
+  DateRangeValue,
 } from '@/components/ui/filters';
 
 export interface TaskStatusCounts {
@@ -21,6 +22,8 @@ interface DepartmentTasksFiltersProps {
   onAssigneeChange: (assignees: string[]) => void;
   planIdFilter: string;
   onPlanIdChange: (planId: string) => void;
+  dateRangeFilter?: DateRangeValue;
+  onDateRangeChange?: (range: DateRangeValue) => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onClearAll: () => void;
@@ -80,6 +83,8 @@ export function DepartmentTasksFilters({
   onAssigneeChange,
   planIdFilter = '',
   onPlanIdChange,
+  dateRangeFilter = {},
+  onDateRangeChange,
   searchQuery = '',
   onSearchChange,
   onClearAll,
@@ -137,15 +142,24 @@ export function DepartmentTasksFilters({
       });
     }
 
+    if (onDateRangeChange) {
+      list.push({
+        key: 'dateRange',
+        label: 'نطاق التاريخ',
+        type: 'date-range',
+      });
+    }
+
     return list;
-  }, [availableAssignees, plans]);
+  }, [availableAssignees, plans, onDateRangeChange]);
 
   const currentValues: FilterValues = useMemo(
     () => ({
       assignee: assigneeFilter,
       planId: planIdFilter,
+      ...(onDateRangeChange ? { dateRange: dateRangeFilter } : {}),
     }),
-    [assigneeFilter, planIdFilter]
+    [assigneeFilter, planIdFilter, dateRangeFilter, onDateRangeChange]
   );
 
   const handleFilterChange = (key: string, val: any) => {
@@ -153,6 +167,8 @@ export function DepartmentTasksFilters({
       onAssigneeChange(Array.isArray(val) ? val : val ? [val] : []);
     } else if (key === 'planId') {
       onPlanIdChange(val || '');
+    } else if (key === 'dateRange' && onDateRangeChange) {
+      onDateRangeChange((val as DateRangeValue) || {});
     }
   };
 

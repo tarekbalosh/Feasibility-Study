@@ -25,7 +25,9 @@ import { MAX_PRIORITIES, type SwotAnalysis, type SwotInput } from "@/types/swot"
  * ─────────────────────────────────────────────────────────────
  */
 
-const ar = (value: number): string => value.toLocaleString("ar-EG")
+import { formatNumber } from "@/utils/formatters"
+
+const ar = (value: number): string => formatNumber(value)
 
 export const SwotReportDocument: React.FC<{
   input: SwotInput

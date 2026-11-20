@@ -6,6 +6,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { getAuditLogs } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { formatDateTime } from '@/utils/formatters';
 
 export default function AdminLogs() {
   const [page, setPage] = useState(1);
@@ -64,7 +65,7 @@ export default function AdminLogs() {
                       {log.details ? JSON.stringify(log.details) : '-'}
                     </td>
                     <td className="px-6 py-4 text-gray-500 whitespace-nowrap">
-                      {new Date(log.createdAt).toLocaleString('ar-EG')}
+                      {formatDateTime(log.createdAt)}
                     </td>
                   </tr>
                 ))}

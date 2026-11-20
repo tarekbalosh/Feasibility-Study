@@ -3,6 +3,7 @@ import clsx from "clsx"
 import { SearchX } from "lucide-react"
 import { ToolCard } from "@/components/tools/ToolCard"
 import { TOOL_CATEGORIES, getAllTools } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 import { useRouter } from "next/router"
 import type { ToolCategory, ToolDefinition } from "@/types/tool"
 
@@ -30,7 +31,8 @@ export const ToolsGrid: React.FC<ToolsGridProps> = ({
   const router = useRouter()
   const activePlanId = planId || router.query.planId as string
   const [activeCategory, setActiveCategory] = useState<ToolCategory | "all">("all")
-  const source = useMemo(() => tools ?? getAllTools(), [tools])
+  const { filterEnabledTools } = useEnabledTools()
+  const source = useMemo(() => filterEnabledTools(tools ?? getAllTools()), [tools, filterEnabledTools])
 
   const visibleTools = useMemo(
     () =>

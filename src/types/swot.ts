@@ -153,6 +153,12 @@ export interface SwotAnalysis extends SwotQuadrants {
    * heuristic → مولَّد بقواعد المنصة (عند عدم توفّر مفتاح OpenAI أو تعذّر الاتصال)
    */
   source: "ai" | "heuristic"
+  /** أهداف الاستراتيجيات التقليدية المولّدة أو المضافة يدوياً */
+  traditionalGoals?: Record<string, { text: string; isAi: boolean }[]>
+  /** الأهداف المحوّلة إلى صيغة SMART */
+  smartifiedGoals?: Record<string, string>
+  /** هل مرّ المستخدم بصفحة الاستراتيجيات قبل الانتقال للأهداف */
+  strategiesReviewed?: boolean
 }
 
 /** استجابة POST /api/tools/swot */

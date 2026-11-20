@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useFeasibilityTool } from '@/hooks/useFeasibilityTool';
 import { useFieldArray } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
+import { formatNumber } from '@/utils/formatters';
 
 export const getServerSideProps = async () => ({ props: {} });
 
@@ -46,7 +47,7 @@ export default function PartnersAndShares() {
       <div className="space-y-4 mb-6">
         {fields.map((field, index) => {
           const partnerPercent = Number(partners[index]?.percentage) || 0;
-          const partnerShare = (investmentAmount * (partnerPercent / 100)).toLocaleString('en-US');
+          const partnerShare = formatNumber(investmentAmount * (partnerPercent / 100));
           
           return (
             <div key={field.id} className="p-4 border border-gray-100 bg-gray-50 rounded-xl relative">

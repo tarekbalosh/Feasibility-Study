@@ -88,7 +88,7 @@ function summarizePlan(
     department: { id: string; name: string; color: string; icon: string };
     members: { workspaceMemberId: string; role: string; workspaceMember: Parameters<typeof toMember>[0] }[];
     goals: { id: string; status: string }[];
-    tasks: { weight: number; progress: number; status: string; dueDate: Date | null }[];
+    tasks: { weight: number | null; progress: number; status: string; dueDate: Date | null }[];
     _count: { toolRuns: number };
   }
 ) {
@@ -578,6 +578,24 @@ function normalizeStatusProgress(status: string | undefined, progress: number | 
   return out;
 }
 
+function parseOptionalWeight(raw: unknown): number | null {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 100) {
+    throw ApiError.invalidInput("الوزن النسبي يجب أن يكون بين 0 و 100.");
+  }
+  return Math.round(n);
+}
+
+function parseOptionalCost(raw: unknown): number | null {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const c = Number(raw);
+  if (!Number.isFinite(c) || c < 0) {
+    throw ApiError.invalidInput("التكلفة / الموازنة يجب أن تكون رقماً غير سالب.");
+  }
+  return c;
+}
+
 export async function createTask(actor: Actor, planId: string, input: TaskInput) {
   const { access } = await getPlanWithAccess(actor, planId);
   requireEdit(access);
@@ -609,8 +627,8 @@ export async function createTask(actor: Actor, planId: string, input: TaskInput)
       priority: oneOf(TASK_PRIORITIES, input.priority, "medium"),
       status: sp.status ?? "todo",
       progress: sp.progress ?? 0,
-      weight: Math.min(100, Math.max(1, Number(input.weight) || 1)),
-      cost: Math.max(0, Number(input.cost) || 0),
+      weight: parseOptionalWeight(input.weight),
+      cost: parseOptionalCost(input.cost),
       order: (last?.order ?? -1) + 1,
       createdById: actor.userId,
     },
@@ -662,10 +680,8 @@ export async function updateTask(actor: Actor, planId: string, taskId: string, i
       ...(dueDate !== undefined ? { dueDate } : {}),
       ...(input.priority ? { priority: oneOf(TASK_PRIORITIES, input.priority, "medium") } : {}),
       ...sp,
-      ...(input.weight !== undefined
-        ? { weight: Math.min(100, Math.max(1, Number(input.weight) || 1)) }
-        : {}),
-      ...(input.cost !== undefined ? { cost: Math.max(0, Number(input.cost) || 0) } : {}),
+      ...(input.weight !== undefined ? { weight: parseOptionalWeight(input.weight) } : {}),
+      ...(input.cost !== undefined ? { cost: parseOptionalCost(input.cost) } : {}),
       ...(input.order !== undefined ? { order: Number(input.order) || 0 } : {}),
     },
     select: { id: true },

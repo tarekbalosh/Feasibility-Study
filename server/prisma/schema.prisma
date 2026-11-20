@@ -393,8 +393,8 @@ model PlanTask {
   priority         String    @default("medium")
   status           String    @default("todo")
   progress         Int       @default(0)
-  weight           Int       @default(1)
-  cost             Float     @default(0)
+  weight           Int?
+  cost             Float?
   order            Int       @default(0)
   createdById      String    @map("created_by_id")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -474,10 +474,10 @@ model SwotTask {
   title              String // عنوان المهمة (الوسيلة)
   dueDate            DateTime @map("due_date") // تاريخ الإنجاز
   assignee           String // المسؤول عن التنفيذ
-  follower           String // المعني بالمتابعة
-  weight             Int // الوزن النسبي (1-100)
-  cost               Float    @default(0) // التكلفة / الموازنة
-  currency           String   @default("SAR") // العملة
+  follower           String? // المعني بالمتابعة
+  weight             Int? // الوزن النسبي (0-100)
+  cost               Float? // التكلفة / الموازنة
+  currency           String? // العملة
   priority           String   @default("normal") // normal | medium | high
   status             String   @default("not_started") // not_started | in_progress | overdue | completed
   progress           Int      @default(0) // نسبة الإنجاز (0-100)
@@ -790,5 +790,20 @@ model Call {
   @@index([conversationId, status])
   @@index([workspaceId])
   @@map("calls")
+}
+
+model Tool {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String
+  isEnabled   Boolean  @default(true) @map("is_enabled")
+  accessLevel String   @default("public") @map("access_level")
+  comingSoon  Boolean  @default(false) @map("coming_soon")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   String?  @map("updated_by")
+
+  @@index([isEnabled])
+  @@map("tools")
 }
 

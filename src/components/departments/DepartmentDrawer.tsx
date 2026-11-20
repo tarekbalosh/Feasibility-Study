@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useDepartment } from '@/hooks/useDepartments';
+import { formatCurrency, formatNumber } from '@/utils/formatters';
 import {
   Building2,
   X,
@@ -211,7 +212,7 @@ export function DepartmentDrawer({ departmentId, isOpen, onClose }: DepartmentDr
                       <Coins size={16} className="text-amber-500" />
                     </div>
                     <p className="text-xl font-bold text-gray-900">
-                      {(department.budget || 0).toLocaleString('ar-SA')}
+                      {formatNumber(department.budget || 0)}
                     </p>
                     <span className="text-[11px] text-gray-400">ريال سعودي</span>
                   </div>
@@ -314,7 +315,7 @@ export function DepartmentDrawer({ departmentId, isOpen, onClose }: DepartmentDr
                             <span>المسؤول: {task.assignee || 'غير محدد'}</span>
                             {task.cost > 0 && (
                               <span className="font-mono text-gray-700 font-semibold">
-                                {task.cost.toLocaleString('ar-SA')} ر.س
+                                {formatCurrency(task.cost, 'SAR')}
                               </span>
                             )}
                           </div>

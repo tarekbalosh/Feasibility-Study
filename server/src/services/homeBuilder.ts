@@ -113,7 +113,7 @@ export interface HomeDashboardInput {
     department: { id: string; name: string; color: string | null; icon: string | null } | null;
     members: { workspaceMember: any }[];
     _count: { members: number; goals: number };
-    tasks: { weight: number; progress: number; status: string; dueDate: Date | null }[];
+    tasks: { weight: number | null; progress: number; status: string; dueDate: Date | null }[];
   }[];
   projectsCount: number;
   recentProjects: any[];

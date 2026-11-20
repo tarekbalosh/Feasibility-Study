@@ -7,6 +7,7 @@ import { getProjects } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { formatCurrency, formatDate } from '@/utils/formatters';
 
 export default function AdminProjects() {
   const [page, setPage] = useState(1);
@@ -56,10 +57,10 @@ export default function AdminProjects() {
                       <span className="text-xs text-gray-400">{project.user?.email}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
-                      {new Date(project.createdAt).toLocaleDateString('ar-EG')}
+                      {formatDate(project.createdAt)}
                     </td>
                     <td className="px-6 py-4">
-                      {project.targetCapital ? `${project.targetCapital.toLocaleString()} ${project.currency}` : '-'}
+                      {project.targetCapital ? formatCurrency(project.targetCapital, project.currency) : '-'}
                     </td>
                   </tr>
                 ))}

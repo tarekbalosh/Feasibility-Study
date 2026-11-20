@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { LayoutDashboard, Users, Briefcase, FolderGit2, Wrench, CreditCard, Shield, Activity, LogOut, Menu, X, User as UserIcon } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, FolderGit2, Wrench, CreditCard, Shield, Activity, LogOut, Menu, X, User as UserIcon, ArrowUpLeft } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
@@ -68,7 +68,14 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 mt-auto">
+        <div className="p-4 border-t border-slate-800 mt-auto space-y-1.5">
+          <Link
+            href={user ? '/dashboard' : '/'}
+            className="flex items-center justify-between gap-3 px-4 py-2.5 w-full rounded-lg text-indigo-300 hover:bg-indigo-500/15 hover:text-white transition-colors font-medium text-sm"
+          >
+            <span>الانتقال إلى المنصة</span>
+            <ArrowUpLeft size={18} />
+          </Link>
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-lg text-red-400 hover:bg-red-500/10 transition-colors font-medium"
@@ -98,7 +105,14 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
 
           <div className="flex-1 md:hidden"></div>
 
-          <div className="flex items-center gap-4 justify-end w-full md:w-auto">
+          <div className="flex items-center gap-3 justify-end w-full md:w-auto">
+            <Link
+              href={user ? '/dashboard' : '/'}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs sm:text-sm font-bold transition-colors shrink-0"
+            >
+              <span>الانتقال إلى المنصة</span>
+              <ArrowUpLeft size={16} />
+            </Link>
             <div className="flex items-center gap-3 bg-gray-50 px-3 py-1.5 rounded-full border border-gray-100">
               <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold">
                 <UserIcon size={18} />

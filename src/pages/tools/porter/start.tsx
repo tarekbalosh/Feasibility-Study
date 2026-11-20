@@ -2,7 +2,8 @@ import React from "react";
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
-import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard";
+import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard";
 
 const PorterTool = dynamic(() => import("@/components/tools/porter/PorterTool"), {
   ssr: false,
@@ -23,7 +24,9 @@ export default function PorterStartPage() {
         <title>مشغّل أداة تحليل قوى بورتر | Feasibility Suite</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <PorterTool />
+      <ToolRouteGuard slug="porter">
+        <PorterTool />
+      </ToolRouteGuard>
     </WorkspaceGuard>
   );
 }

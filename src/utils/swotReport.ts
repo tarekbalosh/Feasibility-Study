@@ -78,30 +78,30 @@ export const sortPriorities = (priorities: SwotPriority[]): SwotPriority[] =>
 //  التواريخ
 // ─────────────────────────────────────────────────────────────
 
-/** تاريخ عربي مقروء: ٢٤ أغسطس ٢٠٢٦ — يعود بشرطة إن كان التاريخ تالفاً */
+import { formatDate as formatLatnDate, formatDateTime as formatLatnDateTime } from './formatters';
+
+/** تاريخ عربي مقروء: 24 أغسطس 2026 — يعود بشرطة إن كان التاريخ تالفاً */
 export const formatReportDate = (iso?: string): string => {
   if (!iso) return "—"
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return "—"
-  return new Intl.DateTimeFormat("ar-EG", {
+  const formatted = formatLatnDate(iso, {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(date)
+  })
+  return formatted || "—"
 }
 
 /** التاريخ مع الساعة — لحقل «آخر تعديل» حيث يهمّ الفارق داخل اليوم */
 export const formatReportDateTime = (iso?: string): string => {
   if (!iso) return "—"
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return "—"
-  return new Intl.DateTimeFormat("ar-EG", {
+  const formatted = formatLatnDateTime(iso, {
     day: "numeric",
     month: "long",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(date)
+  })
+  return formatted || "—"
 }
 
 // ─────────────────────────────────────────────────────────────

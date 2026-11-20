@@ -5,11 +5,20 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireWorkspace } from "../middleware/workspaceMiddleware";
 import { requirePermission } from "../middleware/rbacMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
+import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
 
 const router = Router();
 
 router.use(authMiddleware);
 router.use(requireWorkspace);
+
+const swotGuard = requireToolEnabled("swot");
+router.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return swotGuard(req, res, next);
+  }
+  next();
+});
 
 // ——————————————————————————————————————————————
 // القراءة — متاحة لجميع الأدوار
@@ -42,11 +51,12 @@ router.post(
     body("title").trim().isLength({ min: 1 }).withMessage("عنوان المهمة مطلوب."),
     body("dueDate").notEmpty().withMessage("تاريخ الإنجاز مطلوب."),
     body("assignee").trim().isLength({ min: 1 }).withMessage("المسؤول عن التنفيذ مطلوب."),
-    body("follower").trim().isLength({ min: 1 }).withMessage("المعني بالمتابعة مطلوب."),
+    body("follower").optional({ nullable: true, checkFalsy: true }).trim(),
     body("weight")
-      .isInt({ min: 1, max: 100 })
-      .withMessage("الوزن النسبي يجب أن يكون بين 1 و 100."),
-    body("cost").optional().isFloat({ min: 0 }).withMessage("التكلفة يجب أن تكون رقماً غير سالب."),
+      .optional({ nullable: true, checkFalsy: true })
+      .isInt({ min: 0, max: 100 })
+      .withMessage("الوزن النسبي يجب أن يكون بين 0 و 100."),
+    body("cost").optional({ nullable: true, checkFalsy: true }).isFloat({ min: 0 }).withMessage("التكلفة يجب أن تكون رقماً غير سالب."),
     body("goalIndex").isInt({ min: 1 }).withMessage("رقم الهدف غير صالح."),
   ]),
   swotTasksController.createTask
@@ -59,8 +69,9 @@ router.put(
   validateRequest([
     param("taskId").trim().notEmpty().withMessage("معرّف المهمة غير صالح."),
     body("title").optional().trim().isLength({ min: 1 }).withMessage("عنوان المهمة لا يمكن أن يكون فارغاً."),
-    body("weight").optional().isInt({ min: 1, max: 100 }).withMessage("الوزن النسبي يجب أن يكون بين 1 و 100."),
-    body("cost").optional().isFloat({ min: 0 }).withMessage("التكلفة يجب أن تكون رقماً غير سالب."),
+    body("follower").optional({ nullable: true, checkFalsy: true }).trim(),
+    body("weight").optional({ nullable: true, checkFalsy: true }).isInt({ min: 0, max: 100 }).withMessage("الوزن النسبي يجب أن يكون بين 0 و 100."),
+    body("cost").optional({ nullable: true, checkFalsy: true }).isFloat({ min: 0 }).withMessage("التكلفة يجب أن تكون رقماً غير سالب."),
     body("progress").optional().isInt({ min: 0, max: 100 }).withMessage("نسبة الإنجاز يجب أن تكون بين 0 و 100."),
   ]),
   swotTasksController.updateTask

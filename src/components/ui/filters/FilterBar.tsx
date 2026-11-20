@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   FilterBarProps,
@@ -8,8 +8,10 @@ import {
 } from './types';
 import { SearchInput } from './SearchInput';
 import { FilterSelect } from './FilterSelect';
+import { formatNumber } from '@/utils/formatters';
 import { FilterMultiSelect } from './FilterMultiSelect';
 import { DateRangeFilter } from './DateRangeFilter';
+import { formatRangeLabelFromIso } from './dateRangeUtils';
 import { FilterChip } from './FilterChip';
 import { ClearFilters } from './ClearFilters';
 import { FilterBottomSheet } from './FilterBottomSheet';
@@ -82,10 +84,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       } else if (filter.type === 'date-range') {
         const range = val as DateRangeValue;
         if (range.from || range.to) {
-          let text = '';
-          if (range.from && range.to) text = `${range.from} إلى ${range.to}`;
-          else if (range.from) text = `من ${range.from}`;
-          else text = `حتى ${range.to}`;
+          const text = formatRangeLabelFromIso(range.from, range.to);
 
           chips.push({
             key: filter.key,
@@ -99,10 +98,30 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     return chips;
   }, [filters, values]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const focusAfterClear = useCallback(() => {
+    setTimeout(() => {
+      const input = containerRef.current?.querySelector('input');
+      if (input) {
+        input.focus();
+      } else {
+        containerRef.current?.focus();
+      }
+    }, 0);
+  }, []);
+
+  const handleClearAll = useCallback(() => {
+    onClearAll();
+    focusAfterClear();
+  }, [onClearAll, focusAfterClear]);
+
   const handleChipRemove = (key: string) => {
+    const isLast = activeCount <= 1;
     const filter = filters.find((f) => f.key === key);
     if (!filter) {
       onChange(key, undefined);
+      if (isLast) focusAfterClear();
       return;
     }
 
@@ -113,10 +132,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     } else {
       onChange(key, '');
     }
+    if (isLast) focusAfterClear();
   };
 
   return (
-    <div className={`space-y-3 mb-5 ${className}`} dir="rtl">
+    <div ref={containerRef} tabIndex={-1} className={`space-y-3 mb-5 outline-none ${className}`} dir="rtl">
       {/* Main Filter Row */}
       <div className="flex flex-wrap items-center gap-2.5">
         {/* Search Input */}
@@ -190,65 +210,78 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           />
         )}
 
-        {/* Clear Filters Button (Desktop & Mobile) */}
-        <ClearFilters
-          hasActiveFilters={hasActiveFilters}
-          onClear={onClearAll}
-        />
-
         {/* Results Counter & Loading Indicator */}
         {totalResults !== undefined && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 bg-slate-100/70 border border-slate-200/60 px-3 h-10 rounded-xl select-none shrink-0">
+          <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 bg-slate-100/70 border border-slate-200/60 px-3 h-10 min-w-[92px] rounded-xl select-none shrink-0 tabular-nums">
             {isLoading ? (
-              <Loader2 size={14} className="animate-spin text-indigo-600" />
+              <Loader2 size={14} className="animate-spin text-indigo-600 shrink-0" />
             ) : null}
-            <span>
-              {totalResults.toLocaleString('ar-SA')} {resultsLabel}
+            <span className="whitespace-nowrap">
+              {formatNumber(totalResults)} {resultsLabel}
             </span>
           </div>
         )}
 
-        {/* Extra Actions Slot (Export button, Add button, etc.) */}
-        {extraActions && (
-          <div className="mr-auto flex items-center gap-2 shrink-0">
-            {extraActions}
-          </div>
-        )}
+        {/* Clear Filters + Extra Actions Slot (Export button, Add button, etc.) */}
+        <div className="mr-auto flex items-center gap-2.5 min-h-[44px] shrink-0">
+          <ClearFilters
+            hasActiveFilters={hasActiveFilters}
+            activeCount={activeCount}
+            onClear={handleClearAll}
+          />
+          {extraActions}
+        </div>
       </div>
 
-      {/* Active Filter Chips Row */}
-      {showChips && (activeChips.length > 0 || (searchValue && onSearchChange)) && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-[11px] font-bold text-slate-400 ml-1">
+      {/* Active Filter Chips Row — Fixed height & always rendered to prevent layout shift */}
+      {showChips && (
+        <div className="flex flex-nowrap items-center gap-1.5 h-9 min-h-[36px] overflow-x-auto whitespace-nowrap">
+          <span className="text-[11px] font-bold text-slate-400 ml-1 shrink-0">
             الفلاتر المطبقة:
           </span>
 
-          {searchValue && onSearchChange && (
-            <FilterChip
-              label="البحث"
-              valueDisplay={`"${searchValue}"`}
-              onRemove={() => onSearchChange('')}
-            />
+          {!hasActiveFilters ? (
+            <span className="text-[11px] text-slate-400/80 shrink-0">
+              لا توجد فلاتر مطبقة
+            </span>
+          ) : (
+            <>
+              {searchValue && onSearchChange && (
+                <FilterChip
+                  label="البحث"
+                  valueDisplay={`"${searchValue}"`}
+                  onRemove={() => {
+                    const isLast = activeCount <= 1;
+                    onSearchChange('');
+                    if (isLast) focusAfterClear();
+                  }}
+                />
+              )}
+
+              {activeChips.map((chip) => (
+                <FilterChip
+                  key={chip.key}
+                  label={chip.label}
+                  valueDisplay={chip.display}
+                  onRemove={() => handleChipRemove(chip.key)}
+                />
+              ))}
+            </>
           )}
 
-          {activeChips.map((chip) => (
-            <FilterChip
-              key={chip.key}
-              label={chip.label}
-              valueDisplay={chip.display}
-              onRemove={() => handleChipRemove(chip.key)}
-            />
-          ))}
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={onClearAll}
-              className="text-[11px] text-slate-500 hover:text-rose-600 font-semibold mr-1 transition-colors hover:underline"
-            >
-              مسح الكل
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleClearAll}
+            disabled={!hasActiveFilters}
+            aria-disabled={!hasActiveFilters}
+            tabIndex={hasActiveFilters ? 0 : -1}
+            className={`text-[11px] font-semibold mr-1 transition-[color,opacity] duration-150 shrink-0 ${hasActiveFilters
+                ? 'text-slate-500 hover:text-rose-600 hover:underline cursor-pointer opacity-100'
+                : 'text-slate-400 opacity-40 cursor-not-allowed pointer-events-none'
+              }`}
+          >
+            مسح الكل
+          </button>
         </div>
       )}
     </div>

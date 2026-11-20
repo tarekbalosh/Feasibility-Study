@@ -3,7 +3,9 @@ import Head from "next/head"
 import type { GetServerSideProps } from "next"
 import { PublicLayout } from "@/layouts/PublicLayout"
 import { ComingSoon } from "@/components/tools/ComingSoon"
+import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
 import { getAvailableTools, getToolBySlug } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 
 /**
  * صفحة الأداة الاحتياطية.
@@ -21,6 +23,7 @@ interface ToolFallbackPageProps {
 
 export default function ToolFallbackPage({ slug }: ToolFallbackPageProps) {
   const tool = getToolBySlug(slug)
+  const { filterEnabledTools } = useEnabledTools()
 
   // getServerSideProps تضمن وجود الأداة قبل الوصول إلى هنا
   if (!tool) return null
@@ -34,11 +37,13 @@ export default function ToolFallbackPage({ slug }: ToolFallbackPageProps) {
         {tool.status === "soon" && <meta name="robots" content="noindex" />}
       </Head>
 
-      <section className="py-16 bg-slate-50 min-h-[70vh]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ComingSoon tool={tool} suggestions={getAvailableTools().slice(0, 2)} />
-        </div>
-      </section>
+      <ToolRouteGuard slug={tool.slug}>
+        <section className="py-16 bg-slate-50 min-h-[70vh]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <ComingSoon tool={tool} suggestions={filterEnabledTools(getAvailableTools()).slice(0, 2)} />
+          </div>
+        </section>
+      </ToolRouteGuard>
     </PublicLayout>
   )
 }

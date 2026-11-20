@@ -2,6 +2,18 @@ import crypto from "crypto";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { generateFeasibilityAnalysis } from "./openaiService";
+import type { Actor } from "./accessService";
+
+type ProjectActor = Pick<Actor, "workspaceId" | "isAdmin">;
+
+async function canAdminAccessUserProject(actor: ProjectActor | undefined, ownerUserId: string): Promise<boolean> {
+  if (!actor?.isAdmin) return false;
+  const member = await prisma.workspaceMember.findFirst({
+    where: { workspaceId: actor.workspaceId, userId: ownerUserId },
+    select: { id: true },
+  });
+  return Boolean(member);
+}
 
 // ——————————————————————————————————————————————
 // Get All Projects for a User
@@ -73,7 +85,7 @@ export async function getAllProjects(userId: string) {
 // ——————————————————————————————————————————————
 // Get Project by ID
 // ——————————————————————————————————————————————
-export async function getProjectById(projectId: string, userId: string) {
+export async function getProjectById(projectId: string, userId: string, actor?: ProjectActor) {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
   });
@@ -82,7 +94,7 @@ export async function getProjectById(projectId: string, userId: string) {
     throw ApiError.notFound("دراسة الجدوى المطلوبة غير موجودة.");
   }
 
-  if (project.userId !== userId) {
+  if (project.userId !== userId && !(await canAdminAccessUserProject(actor, project.userId))) {
     throw ApiError.accessDenied("ليس لديك صلاحية الوصول لهذه الدراسة.");
   }
 
@@ -193,7 +205,8 @@ export async function updateProject(
     durationYears: number;
     description: string;
     financialInputs: Record<string, any>;
-  }>
+  }>,
+  actor?: ProjectActor
 ) {
   // Verify ownership
   const existing = await prisma.project.findUnique({
@@ -204,7 +217,7 @@ export async function updateProject(
     throw ApiError.notFound("دراسة الجدوى المطلوبة غير موجودة.");
   }
 
-  if (existing.userId !== userId) {
+  if (existing.userId !== userId && !(await canAdminAccessUserProject(actor, existing.userId))) {
     throw ApiError.accessDenied("ليس لديك صلاحية تعديل هذه الدراسة.");
   }
 
@@ -224,7 +237,7 @@ export async function updateProject(
 // ——————————————————————————————————————————————
 // Delete Project
 // ——————————————————————————————————————————————
-export async function deleteProject(projectId: string, userId: string) {
+export async function deleteProject(projectId: string, userId: string, actor?: ProjectActor) {
   const existing = await prisma.project.findUnique({
     where: { id: projectId },
   });
@@ -233,7 +246,7 @@ export async function deleteProject(projectId: string, userId: string) {
     throw ApiError.notFound("دراسة الجدوى المطلوبة غير موجودة.");
   }
 
-  if (existing.userId !== userId) {
+  if (existing.userId !== userId && !(await canAdminAccessUserProject(actor, existing.userId))) {
     throw ApiError.accessDenied("ليس لديك صلاحية حذف هذه الدراسة.");
   }
 

@@ -8,7 +8,13 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { UserProfileDropdown } from '@/components/dashboard/UserProfileDropdown';
 import { SidebarNav } from '@/components/dashboard/SidebarNav';
 
-export const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
+export const DashboardLayout = ({
+  children,
+  breadcrumbOverrides,
+}: {
+  children: React.ReactNode;
+  breadcrumbOverrides?: Record<string, string>;
+}) => {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { logout } = useAuth();
@@ -157,7 +163,7 @@ export const DashboardLayout = ({ children }: { children: React.ReactNode }) => 
         {/* Page Content */}
         <div className="flex-1 p-4 md:p-8 animate-in fade-in duration-500 max-w-7xl mx-auto w-full">
           {/* Breadcrumb Navigation */}
-          <Breadcrumb />
+          <Breadcrumb overrides={breadcrumbOverrides} />
           {children}
         </div>
       </main>

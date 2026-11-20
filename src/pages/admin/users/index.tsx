@@ -7,6 +7,7 @@ import { getUsers, updateUserStatus } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { formatDate } from '@/utils/formatters';
 
 export default function AdminUsers() {
   const [page, setPage] = useState(1);
@@ -75,7 +76,7 @@ export default function AdminUsers() {
                       <Badge variant="default">{user.subscriptionTier}</Badge>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
-                      {new Date(user.createdAt).toLocaleDateString('ar-EG')}
+                      {formatDate(user.createdAt)}
                     </td>
                     <td className="px-6 py-4">
                       <Button 

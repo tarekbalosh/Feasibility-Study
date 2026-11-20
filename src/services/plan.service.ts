@@ -6,7 +6,7 @@ export const listPlans = async (params?: { departmentId?: string; status?: strin
 };
 
 export const getPlan = async (id: string) => {
-  const { data } = await apiClient.get(`/plans/${id}`);
+  const { data } = await apiClient.get(`/plans/${id}`, { skipToast: true } as any);
   return data.data;
 };
 
@@ -16,6 +16,11 @@ export interface SheetFilterParams {
   assignee?: string;
   status?: string;
   importance?: string;
+  start?: string;
+  end?: string;
+  tool?: string;
+  page?: number;
+  limit?: number;
 }
 
 /** الجدول الشامل — الصفوف مفلترة بالصلاحيات في الخادم */

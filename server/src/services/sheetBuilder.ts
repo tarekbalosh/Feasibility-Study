@@ -44,8 +44,8 @@ export interface SheetTaskInput {
   priority: string;
   status: string;
   progress: number;
-  weight: number;
-  cost: number;
+  weight: number | null;
+  cost: number | null;
   need: string | null;
   party: string | null;
   order: number;
@@ -88,7 +88,7 @@ export interface SheetRow {
   need: string | null;
   party: string | null;
   dueDate: string | null;
-  budget: number;
+  budget: number | null;
   /** تعديل كل الحقول */
   canEdit: boolean;
   /** تعديل الحالة والإنجاز فقط (المسؤول عن المهمة) */
@@ -130,15 +130,20 @@ function taskProgress(t: { status: string; progress: number }) {
   return t.status === "done" ? 100 : Math.min(100, Math.max(0, t.progress));
 }
 
-/** إنجاز موزون على الوسائل المرئية فقط */
-export function weightedOf(tasks: { weight: number; status: string; progress: number }[]): number {
+/** إنجاز موزون على الوسائل المرئية فقط؛ وعند غياب الأوزان يُحسب بمتوسط بسيط */
+export function weightedOf(tasks: { weight: number | null; status: string; progress: number }[]): number {
   if (tasks.length === 0) return 0;
   let total = 0;
   let done = 0;
   for (const t of tasks) {
-    const w = Math.max(1, t.weight || 1);
-    total += w;
-    done += w * taskProgress(t);
+    if (t.weight !== null && t.weight > 0) {
+      total += t.weight;
+      done += t.weight * taskProgress(t);
+    }
+  }
+  if (total === 0) {
+    const simpleSum = tasks.reduce((s, t) => s + taskProgress(t), 0);
+    return Math.round(simpleSum / tasks.length);
   }
   return Math.round(done / total);
 }
@@ -202,7 +207,7 @@ export function buildSheet(params: {
       goalTitle: goal?.title ?? null,
       goalProgress: meta.goalProgress,
       meansTitle: t.title,
-      weight: t.weight,
+      weight: t.weight ?? null,
       assignee: t.assignee,
       assigneeName: t.assigneeName || t.assignee?.name || null,
       follower: t.follower,
@@ -213,7 +218,7 @@ export function buildSheet(params: {
       need: t.need,
       party: t.party,
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
-      budget: t.cost || 0,
+      budget: t.cost ?? null,
       canEdit: access.canEditContent,
       canEditProgress: access.canEditContent || isAssignee,
     };
@@ -254,7 +259,7 @@ export function buildSheet(params: {
         need: null,
         party: null,
         dueDate: null,
-        budget: 0,
+        budget: null,
         canEdit: access.canEditContent,
         canEditProgress: false,
       });
@@ -284,7 +289,7 @@ export function buildSheet(params: {
     plan,
     rows,
     totals: {
-      budget: rows.reduce((s, r) => s + r.budget, 0),
+      budget: rows.reduce((s, r) => s + (r.budget ?? 0), 0),
       rows: rows.length,
       goals: new Set(rows.map((r) => r.goalId).filter(Boolean)).size,
     },

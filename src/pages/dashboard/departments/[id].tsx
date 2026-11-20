@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { useDepartment } from '@/hooks/useDepartments';
 import { DEPARTMENT_COLOR_MAP } from '@/components/departments/DepartmentDrawer';
 import { DepartmentTasksFilters } from '@/components/departments/DepartmentTasksFilters';
+import { formatCurrency, formatDate, formatNumber } from '@/utils/formatters';
 import {
   Building2,
   ArrowRight,
@@ -46,6 +47,12 @@ export default function DepartmentDetailsPage() {
   }, [rawAssignee]);
 
   const planIdFilter = typeof router.query.planId === 'string' ? router.query.planId : '';
+  const startFilter = typeof router.query.start === 'string' ? router.query.start : undefined;
+  const endFilter = typeof router.query.end === 'string' ? router.query.end : undefined;
+  const dateRangeFilter = useMemo(
+    () => ({ from: startFilter, to: endFilter }),
+    [startFilter, endFilter]
+  );
   const searchQuery =
     typeof router.query.search === 'string'
       ? router.query.search
@@ -103,8 +110,24 @@ export default function DepartmentDetailsPage() {
   };
 
   const hasActiveFilters = Boolean(
-    statusFilter.length > 0 || assigneeFilter.length > 0 || planIdFilter || searchQuery.trim()
+    statusFilter.length > 0 || assigneeFilter.length > 0 || planIdFilter || searchQuery.trim() || startFilter || endFilter
   );
+
+  const visibleTasks = useMemo(() => {
+    const list = department?.tasks ?? [];
+    if (!startFilter && !endFilter) return list;
+    const startTs = startFilter ? new Date(`${startFilter}T00:00:00.000`).getTime() : null;
+    const endTs = endFilter ? new Date(`${endFilter}T23:59:59.999`).getTime() : null;
+    return list.filter((task: any) => {
+      const rawDate = task.dueDate || task.createdAt;
+      if (!rawDate) return false;
+      const ts = new Date(rawDate).getTime();
+      if (Number.isNaN(ts)) return false;
+      if (startTs !== null && !Number.isNaN(startTs) && ts < startTs) return false;
+      if (endTs !== null && !Number.isNaN(endTs) && ts > endTs) return false;
+      return true;
+    });
+  }, [department?.tasks, startFilter, endFilter]);
 
   return (
     <DashboardLayout>
@@ -241,7 +264,7 @@ export default function DepartmentDetailsPage() {
                   <Coins size={16} className="text-amber-500" />
                 </div>
                 <p className="text-2xl font-bold text-gray-900">
-                  {(department.budget || 0).toLocaleString('ar-SA')}
+                  {formatNumber(department.budget || 0)}
                 </p>
                 <span className="text-[11px] text-gray-400">ريال سعودي</span>
               </div>
@@ -342,6 +365,10 @@ export default function DepartmentDetailsPage() {
                   onAssigneeChange={(assignees) => updateFiltersInUrl({ assignee: assignees })}
                   planIdFilter={planIdFilter}
                   onPlanIdChange={(pId) => updateFiltersInUrl({ planId: pId })}
+                  dateRangeFilter={dateRangeFilter}
+                  onDateRangeChange={(range) =>
+                    updateFiltersInUrl({ start: range?.from, end: range?.to })
+                  }
                   searchQuery={searchQuery}
                   onSearchChange={(q) => updateFiltersInUrl({ search: q })}
                   onClearAll={handleClearAllFilters}
@@ -351,10 +378,10 @@ export default function DepartmentDetailsPage() {
                   plans={department.plans}
                 />
 
-                {department.tasks && department.tasks.length > 0 ? (
+                {visibleTasks.length > 0 ? (
                   <>
                     <div className="divide-y divide-gray-100">
-                      {department.tasks.map((task: any) => (
+                      {visibleTasks.map((task: any) => (
                         <div key={task.id} className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
                           <div className="space-y-1 min-w-0 flex-1">
                             <h4 className="text-sm font-medium text-gray-900 truncate">{task.title}</h4>
@@ -365,7 +392,7 @@ export default function DepartmentDetailsPage() {
                               {task.dueDate && (
                                 <>
                                   <span>•</span>
-                                  <span>تاريخ الإنجاز: {new Date(task.dueDate).toLocaleDateString('ar-SA')}</span>
+                                  <span>تاريخ الإنجاز: {formatDate(task.dueDate)}</span>
                                 </>
                               )}
                             </div>
@@ -374,7 +401,7 @@ export default function DepartmentDetailsPage() {
                           <div className="flex items-center gap-3 shrink-0">
                             {task.cost > 0 && (
                               <span className="text-xs font-mono font-bold text-gray-700">
-                                {task.cost.toLocaleString('ar-SA')} ر.س
+                                {formatCurrency(task.cost, 'SAR')}
                               </span>
                             )}
                             <span

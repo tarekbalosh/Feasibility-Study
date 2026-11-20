@@ -2,10 +2,10 @@ import React from "react"
 import clsx from "clsx"
 import { useRouter } from "next/router"
 import {
-  ArrowLeft,
   Calculator,
   Check,
   ChevronDown,
+  ChevronLeft,
   Compass,
   Copy,
   MoreHorizontal,
@@ -31,7 +31,6 @@ import {
   toPlainText,
 } from "./reportMeta"
 import { MAX_PRIORITIES, type SwotAnalysis, type SwotInput, type SwotQuadrantKey } from "@/types/swot"
-import { SwotStrategiesSection } from "../strategies/SwotStrategiesSection"
 
 /**
  * ─────────────────────────────────────────────────────────────
@@ -43,7 +42,9 @@ import { SwotStrategiesSection } from "../strategies/SwotStrategiesSection"
  * ─────────────────────────────────────────────────────────────
  */
 
-const ar = (value: number): string => value.toLocaleString("ar-EG")
+import { formatNumber } from "@/utils/formatters"
+
+const ar = (value: number): string => formatNumber(value)
 
 interface SwotReportViewProps {
   input: SwotInput
@@ -52,6 +53,8 @@ interface SwotReportViewProps {
   onEditSelection: () => void
   onRegenerate: () => void
   onReset: () => void
+  onGoToStrategies: () => void
+  isNavigatingToStrategies?: boolean
   removeItem: (quadrant: SwotQuadrantKey, index: number) => void
   editItem: (
     quadrant: SwotQuadrantKey,
@@ -67,6 +70,8 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
   onEditSelection,
   onRegenerate,
   onReset,
+  onGoToStrategies,
+  isNavigatingToStrategies = false,
   removeItem,
   editItem,
 }) => {
@@ -77,7 +82,6 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
 
   const [collapsedQuadrants, setCollapsedQuadrants] = React.useState<Set<string>>(new Set())
   const [expandedItems, setExpandedItems] = React.useState<Set<string>>(new Set())
-  const [showGoalsMode, setShowGoalsMode] = React.useState(false)
 
   const toggleQuadrant = (key: string) => {
     setCollapsedQuadrants((prev) => {
@@ -167,8 +171,6 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
 
   return (
     <div className="flex flex-col gap-8 print:hidden" dir="rtl">
-      {!showGoalsMode && (
-        <>
           {/* ── ترويسة التقرير وأدواته ─────────────────────────── */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
@@ -478,15 +480,18 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
           )
         })}
       </div>
-        </>
-      )}
-
-      {/* ── الاستراتيجيات بتبويباتها الجديدة ───────────── */}
-      <SwotStrategiesSection 
-        analysis={analysis} 
-        showGoalsMode={showGoalsMode}
-        setShowGoalsMode={setShowGoalsMode}
-      />
+      {/* ── زر الانتقال إلى صفحة الاستراتيجيات وتوليد الأهداف ── */}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={onGoToStrategies}
+          disabled={isNavigatingToStrategies}
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+        >
+          توليد الأهداف
+          <ChevronLeft className="w-4 h-4 shrink-0" />
+        </button>
+      </div>
 
           {/* ── ج) بيانات التقرير ──────────────────────────────── */}
       <ReportMetaBox

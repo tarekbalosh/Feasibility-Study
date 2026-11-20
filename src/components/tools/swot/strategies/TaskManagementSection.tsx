@@ -1,14 +1,20 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { ListChecks, Sparkles, Loader2 } from "lucide-react";
+import { useRouter } from "next/router";
+import { ChevronLeft, ListChecks, Sparkles, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import api from "@/lib/axios";
-import type { SwotAnalysis, SwotStrategyKey, SwotQuadrantKey } from "@/types/swot";
-import { TasksAccordion, Task } from "../tasks/TasksAccordion";
+import * as toolRunsService from "@/services/toolRuns.service";
+import type { SwotAnalysis, SwotInput, SwotStrategyKey, SwotQuadrantKey } from "@/types/swot";
+import { TasksAccordion, GoalTasksModal, GuidedGoalItem, Task } from "../tasks/TasksAccordion";
 import { TasksDashboard, DashboardFilters } from "../tasks/TasksDashboard";
+import { GenerationOverlay, GenerationOverlayStatus } from "@/components/ui/GenerationOverlay";
 
 interface TaskManagementSectionProps {
   analysis: SwotAnalysis;
+  runId?: string;
+  input?: SwotInput;
+  projectName?: string;
   goals: Record<string, { text: string; isAi: boolean }[]>;
   intersectionStrategies: Record<SwotStrategyKey, string[]>;
   smartifiedGoals: Record<string, string>;
@@ -29,15 +35,35 @@ const STRATEGY_LABELS: Record<SwotStrategyKey, string> = {
   wt: "استراتيجية انكفائية (ضعف × تهديد)",
 };
 
-const ar = (value: number): string => value.toLocaleString("ar-EG");
+import { formatNumber } from "@/utils/formatters";
+
+const ar = (value: number): string => formatNumber(value);
 
 export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
   analysis,
+  runId,
+  input,
+  projectName,
   goals,
   intersectionStrategies,
   smartifiedGoals,
   setSmartifiedGoals,
 }) => {
+  const router = useRouter();
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayStatus, setOverlayStatus] = useState<GenerationOverlayStatus>("generating");
+  const [overlayError, setOverlayError] = useState<string | undefined>(undefined);
+  const [isTransitioningOut, setIsTransitioningOut] = useState(false);
+  const generationInFlightRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   
   // ——————————————————————————————————————————————
   // Tasks State
@@ -162,6 +188,13 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
   // Load Tasks & Members
   // ——————————————————————————————————————————————
 
+  const [tasksLoaded, setTasksLoaded] = useState(false);
+  const [goalsSynced, setGoalsSynced] = useState(false);
+  const [isGuidedModalOpen, setIsGuidedModalOpen] = useState(false);
+  const [currentGoalIndex, setCurrentGoalIndex] = useState(0);
+  const autoOpenedRef = useRef(false);
+  const prevAllCompletedRef = useRef<boolean | null>(null);
+
   const fetchTasks = useCallback(async () => {
     try {
       setIsLoadingTasks(true);
@@ -171,6 +204,7 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
       // silent — tasks are optional
     } finally {
       setIsLoadingTasks(false);
+      setTasksLoaded(true);
     }
   }, [analysis.id]);
 
@@ -252,6 +286,7 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
       // silent — goals will just miss the accordion
     } finally {
       setIsSyncingGoals(false);
+      setGoalsSynced(true);
     }
     })();
     syncInFlightRef.current = run;
@@ -280,6 +315,74 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
       };
     });
   }, [allGoalsList, dbGoals]);
+
+  const tasksByGoalId = useMemo(() => {
+    const map: Record<string, Task[]> = {};
+    allTasks.forEach((t) => {
+      if (!map[t.goalId]) map[t.goalId] = [];
+      map[t.goalId].push(t);
+    });
+    return map;
+  }, [allTasks]);
+
+  const guidedGoals: GuidedGoalItem[] = useMemo(() => {
+    return goalMapping
+      .filter((g): g is typeof g & { dbGoalId: string } => Boolean(g.dbGoalId))
+      .map((g) => ({
+        goalId: g.dbGoalId,
+        goalIndex: g.globalIndex,
+        goalText: g.goal,
+        tasks: tasksByGoalId[g.dbGoalId] || [],
+      }));
+  }, [goalMapping, tasksByGoalId]);
+
+  const emptyGoalsCount = useMemo(() => {
+    return guidedGoals.filter((g) => g.tasks.length === 0).length;
+  }, [guidedGoals]);
+
+  const hasEmptyGoals =
+    guidedGoals.length > 0 && tasksLoaded && goalsSynced && emptyGoalsCount > 0;
+
+  const allGoalsHaveTasks =
+    guidedGoals.length > 0 && tasksLoaded && goalsSynced && emptyGoalsCount === 0;
+
+  // الفتح التلقائي مرة واحدة لكل جلسة عند وجود هدف واحد على الأقل بلا مهام
+  useEffect(() => {
+    if (!tasksLoaded || !goalsSynced || autoOpenedRef.current || guidedGoals.length === 0) {
+      return;
+    }
+    autoOpenedRef.current = true;
+
+    const storageKey = `swot_guided_flow_opened_${analysis.id}`;
+    try {
+      if (sessionStorage.getItem(storageKey) === "1") {
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const firstEmptyIdx = guidedGoals.findIndex((g) => g.tasks.length === 0);
+    if (firstEmptyIdx !== -1) {
+      setCurrentGoalIndex(firstEmptyIdx);
+      setIsGuidedModalOpen(true);
+      try {
+        sessionStorage.setItem(storageKey, "1");
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [tasksLoaded, goalsSynced, guidedGoals, analysis.id]);
+
+  // إشعار عند اكتمال مهام جميع الأهداف
+  useEffect(() => {
+    if (!tasksLoaded || !goalsSynced || guidedGoals.length === 0) return;
+    const allHaveTasks = guidedGoals.every((g) => g.tasks.length > 0);
+    if (prevAllCompletedRef.current === false && allHaveTasks) {
+      toast.success("تمت إضافة مهام لجميع الأهداف");
+    }
+    prevAllCompletedRef.current = allHaveTasks;
+  }, [tasksLoaded, goalsSynced, guidedGoals]);
 
 
 
@@ -436,9 +539,16 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
                             goalIndex={globalIndex + 1}
                             goalText={g.goal}
                             tasks={goalTasks}
-                            onTasksChange={() => { fetchTasks(); syncGoalsToDb(); }}
+                            onTasksChange={async () => { await fetchTasks(); await syncGoalsToDb(); }}
                             members={members}
                             defaultCurrency="SAR"
+                            onOpen={() => {
+                              const idx = guidedGoals.findIndex((gg) => gg.goalId === goalInfo.dbGoalId);
+                              if (idx !== -1) {
+                                setCurrentGoalIndex(idx);
+                                setIsGuidedModalOpen(true);
+                              }
+                            }}
                           />
                         ) : isSyncingGoals ? (
                           <div className="flex items-center justify-center text-[10px] text-slate-400 gap-1.5">
@@ -457,6 +567,94 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
       </div>
     );
   };
+
+  const handleGeneratePlan = useCallback(async () => {
+    if (generationInFlightRef.current || allGoalsList.length === 0) return;
+    generationInFlightRef.current = true;
+    setIsGeneratingPlan(true);
+    setOverlayStatus("generating");
+    setOverlayError(undefined);
+    setIsTransitioningOut(false);
+    setOverlayOpen(true);
+
+    const targetRunId = runId || analysis.id;
+    const targetPlanPath = `/dashboard/plans/${targetRunId}?source=tool`;
+    void router.prefetch(targetPlanPath);
+
+    try {
+      const updatedOutput: SwotAnalysis = {
+        ...analysis,
+        traditionalGoals: goals,
+        strategies: intersectionStrategies,
+        smartifiedGoals,
+        strategiesReviewed: true,
+      };
+
+      const savePromise = toolRunsService.saveToolRun({
+        id: runId || undefined,
+        toolSlug: "swot",
+        title: projectName?.trim() || input?.projectName?.trim() || "تحليل SWOT",
+        summary: analysis.summary?.slice(0, 300) || undefined,
+        input: input ?? {
+          projectName: projectName?.trim() || "تحليل SWOT",
+          sector: "",
+          description: "",
+          stage: "idea",
+        },
+        output: updatedOutput,
+      });
+
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى.")), 30_000)
+      );
+
+      const minDisplayDelay = new Promise<void>((resolve) => setTimeout(resolve, 2500));
+
+      const [saved] = await Promise.all([
+        Promise.race([savePromise, timeoutPromise]),
+        minDisplayDelay,
+      ]);
+
+      if (!isMountedRef.current) return;
+
+      const finalId = saved?.id || targetRunId;
+      const finalPath = `/dashboard/plans/${finalId}?source=tool`;
+      if (finalId !== targetRunId) {
+        void router.prefetch(finalPath);
+      }
+
+      setOverlayStatus("success");
+      await new Promise<void>((resolve) => setTimeout(resolve, 800));
+      if (!isMountedRef.current) return;
+
+      setIsTransitioningOut(true);
+      await new Promise<void>((resolve) => setTimeout(resolve, 200));
+      if (!isMountedRef.current) return;
+
+      toast.success("تم حفظ الخطة في الخطط التشغيلية بنجاح");
+      await router.push(finalPath);
+    } catch (err: any) {
+      if (!isMountedRef.current) return;
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "تعذّر توليد الخطة. يرجى المحاولة مرة أخرى.";
+      setOverlayStatus("error");
+      setOverlayError(errMsg);
+      setIsGeneratingPlan(false);
+      generationInFlightRef.current = false;
+    }
+  }, [
+    allGoalsList.length,
+    analysis,
+    goals,
+    input,
+    intersectionStrategies,
+    projectName,
+    router,
+    runId,
+    smartifiedGoals,
+  ]);
 
   return (
     <>
@@ -493,35 +691,84 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
         {renderGoalsTable(intersectionGoals, "الأهداف التقاطعية", traditionalGoals.length)}
       </div>
 
-      <div className="mt-8 pt-8 border-t border-slate-200">
-        <div className="bg-emerald-50 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border border-emerald-100 shadow-sm relative overflow-hidden">
-          <div className="absolute -left-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl"></div>
-          <div className="absolute right-10 -bottom-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl"></div>
-          
-          <div className="flex items-start gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 shadow-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+      <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="flex items-center">
+          {hasEmptyGoals ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs font-bold">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+              <span>
+                لم تُضف مهام لـ {ar(emptyGoalsCount)} أهداف. يمكنك توليد الخطة الآن وإضافة المهام لاحقًا.
+              </span>
             </div>
-            <div>
-              <h4 className="text-xl font-bold text-emerald-900 mb-1">اكتمل تحليل المشروع بنجاح</h4>
-              <p className="text-emerald-700/80 text-sm leading-relaxed max-w-lg">
-                تم استخراج الاستراتيجيات وصياغة الأهداف وإضافة المهام التنفيذية. المشروع بأكمله محفوظ الآن في لوحة التحكم بشكل آمن. يمكنك المتابعة لإدارة تقدم الخطة.
-              </p>
+          ) : allGoalsHaveTasks ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-bold">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>تمت إضافة مهام لجميع الأهداف</span>
             </div>
-          </div>
-          
-          <div className="shrink-0 w-full sm:w-auto relative z-10">
-            <a 
-              href="/dashboard/Plans" 
-              className="flex items-center justify-center w-full sm:w-auto gap-2 px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02]"
-            >
-              الانتقال إلى لوحة التحكم
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-          </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col sm:items-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handleGeneratePlan()}
+            disabled={isGeneratingPlan || allGoalsList.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+          >
+            {isGeneratingPlan ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                جارٍ توليد الخطة...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4 shrink-0" />
+                توليد الخطة
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+              </>
+            )}
+          </button>
+          {hasEmptyGoals && (
+            <span className="text-[11px] text-slate-500 text-center sm:text-left">
+              يمكنك إضافة المهام لاحقًا من صفحة الخطة.
+            </span>
+          )}
         </div>
       </div>
     </div>
+
+    <GoalTasksModal
+      open={isGuidedModalOpen}
+      onClose={() => setIsGuidedModalOpen(false)}
+      goals={guidedGoals}
+      currentGoalIndex={currentGoalIndex}
+      onChangeGoalIndex={setCurrentGoalIndex}
+      onFinish={async () => {
+        setIsGuidedModalOpen(false);
+        await fetchTasks();
+      }}
+      onTasksChange={async () => {
+        await fetchTasks();
+        await syncGoalsToDb();
+      }}
+      members={members}
+      defaultCurrency="SAR"
+    />
+
+    <GenerationOverlay
+      open={overlayOpen}
+      status={overlayStatus}
+      errorDetail={overlayError}
+      isTransitioningOut={isTransitioningOut}
+      onRetry={() => void handleGeneratePlan()}
+      onBack={() => {
+        setOverlayOpen(false);
+        setOverlayStatus("generating");
+        setOverlayError(undefined);
+        setIsGeneratingPlan(false);
+        generationInFlightRef.current = false;
+      }}
+    />
     </>
   );
 };

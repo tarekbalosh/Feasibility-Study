@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { useOrgOverview } from '@/hooks/useOrg';
+import { formatDate, formatNumber, formatPercent } from '@/utils/formatters';
 import {
   Building2,
   Briefcase,
@@ -103,7 +104,7 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-10 items-stretch">
         <StatCard
           title="إجمالي الأقسام"
-          value={stats.departments}
+          value={formatNumber(stats.departments)}
           icon={Building2}
           color="indigo"
         >
@@ -115,7 +116,7 @@ export default function Overview() {
         </StatCard>
         <StatCard
           title="الخطط النشطة"
-          value={stats.activePlans}
+          value={formatNumber(stats.activePlans)}
           icon={Briefcase}
           color="emerald"
         >
@@ -123,7 +124,7 @@ export default function Overview() {
         </StatCard>
         <StatCard
           title="أعضاء مساحة العمل"
-          value={stats.members}
+          value={formatNumber(stats.members)}
           icon={Users}
           color="amber"
         >
@@ -135,7 +136,7 @@ export default function Overview() {
         </StatCard>
         <StatCard
           title="نسبة الإنجاز"
-          value={`${Math.round(stats.progress || 0)}%`}
+          value={formatPercent(Math.round(stats.progress || 0))}
           icon={TrendingUp}
           color="blue"
         >
@@ -255,7 +256,7 @@ export default function Overview() {
                     <div>
                       <h4 className="font-bold text-sm text-gray-900 group-hover:text-indigo-600 transition-colors line-clamp-1">{proj.title}</h4>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        {proj.department?.name || 'بدون قسم'} • {new Date(proj.updatedAt).toLocaleDateString('ar-SA')}
+                        {proj.department?.name || 'بدون قسم'} • {formatDate(proj.updatedAt)}
                       </p>
                     </div>
                   </div>

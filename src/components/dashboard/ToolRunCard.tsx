@@ -3,27 +3,26 @@ import Link from "next/link"
 import clsx from "clsx"
 import { ArrowLeft, Clock, Trash2, User, Edit2, Globe2, Shield } from "lucide-react"
 import { getToolBySlug, getToolStartPath } from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 import type { ToolRunSummary } from "@/types/toolRun"
 import { useAuth } from "@/context/AuthContext"
 import { useWorkspace } from "@/context/WorkspaceContext"
+import { formatDate as formatLatnDate } from "@/utils/formatters"
 
 interface ToolRunCardProps {
   run: ToolRunSummary
-  onDelete: (id: string) => void
+  onDelete?: (id: string) => void
   index?: number
+  variant?: "project" | "plan"
 }
 
 /** تنسيق التاريخ بالعربية — يوم وشهر وسنة بلا وقت */
 const formatDate = (value: string): string => {
-  try {
-    return new Intl.DateTimeFormat("ar", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(new Date(value))
-  } catch {
-    return ""
-  }
+  return formatLatnDate(value, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
 }
 
 /**
@@ -37,18 +36,25 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
   run,
   onDelete,
   index = 0,
+  variant = "project",
 }) => {
   const { user } = useAuth()
   const { workspace } = useWorkspace()
+  const { isToolEnabled } = useEnabledTools()
   
+  const isPlanVariant = variant === "plan"
+  const isAdmin = workspace?.role === "owner" || workspace?.role === "admin"
   const isCreator = user?.id === run.user?.id
-  const canManage = isCreator
 
   const tool = getToolBySlug(run.toolSlug)
   const resolvedSlug = tool?.slug || (typeof run.toolSlug === "string" ? run.toolSlug.trim().toLowerCase() : undefined)
+  const toolDisabled = Boolean(resolvedSlug && !isToolEnabled(resolvedSlug))
+  const canManage = !isPlanVariant && (isAdmin || isCreator) && !toolDisabled
   const Icon = tool?.icon ?? (resolvedSlug === "pest" ? Globe2 : resolvedSlug === "porter" ? Shield : undefined)
   const toolName = tool?.name ?? (resolvedSlug === "pest" ? "تحليل PEST" : resolvedSlug === "porter" ? "تحليل قوى بورتر" : "أداة غير معروفة")
-  const openHref = resolvedSlug
+  const openHref = isPlanVariant
+    ? `/dashboard/plans/${run.plan?.id || run.id}`
+    : resolvedSlug
     ? `${getToolStartPath(resolvedSlug)}?run=${run.id}`
     : undefined
 
@@ -96,15 +102,17 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
                   <Edit2 size={16} />
                 </Link>
               )}
-              <button
-                type="button"
-                onClick={() => onDelete(run.id)}
-                aria-label={`حذف ${run.title}`}
-                title="حذف"
-                className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-              >
-                <Trash2 size={16} />
-              </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(run.id)}
+                  aria-label={`حذف ${run.title}`}
+                  title="حذف"
+                  className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -116,14 +124,19 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
       </p>
 
       {/* Tags: Plan / Department */}
-      {(run.plan || run.department) && (
+      {(toolDisabled || run.plan || run.department) && (
         <div className="flex flex-wrap gap-2 mb-3">
+          {toolDisabled && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              الأداة معطلة
+            </span>
+          )}
           {run.plan && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-100">
               خطة: {run.plan.name}
             </span>
           )}
-          {!run.plan && run.department && (
+          {!run.plan && run.department?.name && run.department.name.trim() !== "—" && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-600 border border-blue-100">
               قسم: {run.department.name}
             </span>
@@ -143,13 +156,13 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
         </span>
       </div>
 
-      {/* فتح التحليل — الأدوات التي لم تعد في السجل لا رابط لها */}
+      {/* فتح التحليل أو الخطة — الأدوات التي لم تعد في السجل لا رابط لها */}
       {openHref && (
         <Link
           href={openHref}
           className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-50 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
         >
-          فتح التحليل
+          {isPlanVariant ? "فتح الخطة" : "فتح التحليل"}
           <ArrowLeft className="w-4 h-4" />
         </Link>
       )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useFeasibilityTool } from '@/hooks/useFeasibilityTool';
+import { formatNumber } from '@/utils/formatters';
 
 const currencies = ['ر.ع', 'د.إ', 'ر.س', 'د.ك', '$'];
 
@@ -23,7 +24,7 @@ export default function InitialInvestment() {
     }
   };
 
-  const displayAmount = amount ? amount.toLocaleString('en-US') : '';
+  const displayAmount = amount ? formatNumber(amount) : '';
 
   return (
     <div className="max-w-2xl mx-auto py-8">
