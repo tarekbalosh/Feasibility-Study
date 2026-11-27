@@ -4,6 +4,9 @@ export interface SwotCustomGoal {
   id: string
   swotAnalysisId: string
   goalText: string
+  sourceType?: "tool" | "management" | "kpi" | string
+  toolSlug?: string | null
+  referenceDetail?: string | null
   linkedStrengths: string[]
   linkedWeaknesses: string[]
   linkedOpportunities: string[]

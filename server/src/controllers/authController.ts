@@ -154,21 +154,50 @@ export const cleanupUnverified = asyncHandler(
 );
 
 // ——— POST /api/auth/instant-access ———
-// دخول فوري بالبريد واسم الشركة — بلا كلمة مرور وبلا رمز تحقق.
-// يُنشئ الحساب عند أول دخول ببريد جديد، ويفتح الجلسة مباشرة لبريد
-// قائم. هذا المسار هو "تسجيل الدخول" الوحيد على المنصة الآن.
+// دخول فوري بالبريد — بلا كلمة مرور وبلا رمز تحقق.
 export const instantAccess = asyncHandler(async (req: Request, res: Response) => {
-  const { email, name } = req.body;
+  const { email, name, companyName, mode } = req.body;
 
-  const result = await instantAccessService.instantAccess({ email, name });
+  const result = await instantAccessService.instantAccess({
+    email,
+    name,
+    companyName,
+    mode,
+  });
 
-  // بريد جديد بلا اسم شركة بعد: ننتظره قبل إنشاء الحساب
+  if (result.notRegistered) {
+    res.status(200).json({
+      success: true,
+      notRegistered: true,
+      needsName: false,
+      alreadyRegistered: false,
+      email: result.email,
+      message: "لا يوجد حساب بهذا البريد. هل تريد إنشاء حساب جديد؟",
+    });
+    return;
+  }
+
+  if (result.alreadyRegistered) {
+    res.status(200).json({
+      success: true,
+      alreadyRegistered: true,
+      notRegistered: false,
+      needsName: false,
+      email: result.email,
+      message: "هذا البريد مسجل لدينا بالفعل",
+    });
+    return;
+  }
+
+  // بريد جديد بلا اسم بعد: ننتظره قبل إنشاء الحساب
   if (result.needsName) {
     res.status(200).json({
       success: true,
       needsName: true,
+      notRegistered: false,
+      alreadyRegistered: false,
       email: result.email,
-      message: "أدخل اسم شركتك لإكمال إنشاء مساحة عملك.",
+      message: "أدخل اسمك الكامل لإكمال إنشاء حسابك.",
     });
     return;
   }
@@ -181,6 +210,8 @@ export const instantAccess = asyncHandler(async (req: Request, res: Response) =>
   res.status(200).json({
     success: true,
     needsName: false,
+    notRegistered: false,
+    alreadyRegistered: false,
     token,
     refreshToken,
     hasWorkspace: result.hasWorkspace,

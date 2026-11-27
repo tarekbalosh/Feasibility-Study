@@ -14,6 +14,8 @@ export const useOrgOverview = (workspaceId?: string, enabled: boolean = true) =>
     queryKey: ['orgOverview', workspaceId],
     queryFn: getOrgOverview,
     enabled: enabled && Boolean(workspaceId),
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 4000),
   });
 };
 

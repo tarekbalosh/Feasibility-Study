@@ -9,6 +9,7 @@ import { useProjects } from '@/hooks/useProjects';
 import { useAuth } from '@/context/AuthContext';
 import { Briefcase, ArrowRight, AlertCircle } from 'lucide-react';
 import PlanSheet from '@/components/plans/PlanSheet';
+import { formatNumber } from '@/utils/formatters';
 
 export default function PlanDetails() {
   const router = useRouter();
@@ -129,11 +130,11 @@ export default function PlanDetails() {
                       {sheet?.summary && (
                         <>
                           <span>•</span>
-                          <span>{sheet.summary.totalGoals} هدف</span>
+                          <span>{formatNumber(sheet.summary.totalGoals)} هدف</span>
                           <span>•</span>
-                          <span>{sheet.summary.totalTasks} مهمة</span>
+                          <span>{formatNumber(sheet.summary.totalTasks)} مهمة</span>
                           <span>•</span>
-                          <span>الإنجاز: {sheet.summary.avgProgress ?? 0}%</span>
+                          <span>الإنجاز: {formatNumber(sheet.summary.avgProgress ?? 0)}%</span>
                         </>
                       )}
                     </div>

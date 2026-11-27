@@ -5,7 +5,11 @@ import * as toolRunService from "../services/toolRunService";
 // ——— GET /api/tool-runs ———
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const toolSlug =
-    typeof req.query.tool === "string" ? req.query.tool : undefined;
+    typeof req.query.source === "string"
+      ? req.query.source
+      : typeof req.query.tool === "string"
+        ? req.query.tool
+        : undefined;
   const departmentId =
     typeof req.query.departmentId === "string" ? req.query.departmentId : undefined;
   const planId =

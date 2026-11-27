@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import zlib from "zlib";
+import crypto from "crypto";
 import { env } from "./config/env";
 import { rateLimiter } from "./middleware/rateLimiter";
 import { errorHandler } from "./middleware/errorHandler";
@@ -13,6 +15,39 @@ const app = express();
 
 // Trust proxy to ensure correct IP is used for rate limiting when behind a reverse proxy (like Render)
 app.set('trust proxy', 1);
+
+// Request ID + lightweight gzip compression for JSON/text responses (> 1 KB)
+app.use((req, res, next) => {
+  const reqId = (req.headers["x-request-id"] as string) || crypto.randomBytes(6).toString("hex");
+  (req as any).requestId = reqId;
+  res.setHeader("X-Request-Id", reqId);
+
+  const acceptEncoding = String(req.headers["accept-encoding"] || "");
+  if (!acceptEncoding.includes("gzip")) {
+    next();
+    return;
+  }
+
+  const origJson = res.json.bind(res);
+  res.json = ((body: any) => {
+    try {
+      const payload = Buffer.from(JSON.stringify(body), "utf8");
+      if (payload.length < 1024 || res.headersSent) {
+        return origJson(body);
+      }
+      const compressed = zlib.gzipSync(payload, { level: 6 });
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Content-Encoding", "gzip");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Content-Length", String(compressed.length));
+      return res.end(compressed);
+    } catch {
+      return origJson(body);
+    }
+  }) as any;
+
+  next();
+});
 
 // ——————————————————————————————————————————————
 // Root & Health Routes

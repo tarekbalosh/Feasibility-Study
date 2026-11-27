@@ -5,6 +5,8 @@ import {
   LayoutDashboard,
   Building2,
   Briefcase,
+  Target,
+  ListChecks,
   FolderGit2,
   MessageSquare,
   FileText,
@@ -154,6 +156,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
     { name: 'الرئيسية', href: '/dashboard/Overview', icon: LayoutDashboard },
     ...(isAdminOrOwner ? [{ name: 'الأقسام', href: '/dashboard/Departments', icon: Building2 }] : []),
     { name: 'الخطط التشغيلية', href: '/dashboard/Plans', icon: Briefcase },
+    { name: 'إدارة الأهداف', href: '/dashboard/Goals', icon: Target },
+    { name: 'إدارة المهام', href: '/dashboard/Tasks', icon: ListChecks },
   ];
 
   // العناصر التي تلي "التخطيط"
@@ -169,7 +173,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
     icon: LucideIcon;
     badge?: number;
   }) => {
-    const isActive = router.pathname.includes(item.href);
+    const isActive = router.pathname.toLowerCase().includes(item.href.toLowerCase());
     const Icon = item.icon;
 
     return (

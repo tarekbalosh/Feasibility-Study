@@ -50,7 +50,7 @@ export const updateToolStatus = async (slug: string, isEnabled: boolean) => {
   return data;
 };
 
-export const getToolRuns = async (params: { page?: number; limit?: number }) => {
+export const getToolRuns = async (params: { page?: number; limit?: number; source?: string }) => {
   const { data } = await adminApi.get('/tool-runs', { params });
   return data;
 };

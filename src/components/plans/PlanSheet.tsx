@@ -2,58 +2,57 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, Download, Loader2, Building2, User, CheckCircle2, AlertCircle, Plus, ChevronDown } from 'lucide-react';
+import {
+  ExternalLink,
+  Download,
+  Loader2,
+  Building2,
+  Briefcase,
+  User,
+  CheckCircle2,
+  AlertCircle,
+  Plus,
+  Target,
+  CheckSquare,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getToolStartPath } from '@/config/tools.registry';
 import { usePlanSheet } from '@/hooks/usePlans';
 import { useOrgMembers } from '@/hooks/useOrg';
 import api from '@/lib/axios';
 import * as planService from '@/services/plan.service';
-import { FilterBar, FilterItemConfig, FilterValues, DateRangeValue } from '@/components/ui/filters';
-import { TaskModal, TaskFormData } from '@/components/tools/swot/tasks/TaskModal';
+import { FilterBar, FilterItemConfig, FilterValues, DateRangeValue, useSourceFilterConfig } from '@/components/ui/filters';
+import { TaskFormModal, type TaskFormData } from '@/components/tasks/TaskFormModal';
+import { GoalFormModal, GoalFormPayload } from '@/components/plans/GoalFormModal';
+import { formatDate, formatNumber } from '@/utils/formatters';
+import {
+  GROUP_BG,
+  GROUP_ACCENTS,
+  ROW_BATCH_SIZE,
+  normalizeGoalGroups,
+  sliceRowsByGoalBoundary,
+  computeRowsSummary,
+  cleanReferenceDetail,
+} from '@/components/plans/sheetHelpers';
 
 // ——————————————————————————————————————————————
-// PlanSheet — «الجدول الشامل» للخطة بنمط ملف Excel (RTL)
+// PlanSheet — «الجدول الشامل» المسطّح للخطة بنمط ملف Excel (RTL)
 //  الصفوف تأتي مفلترة بالصلاحيات من الخادم؛ هذا المكوّن يعرض ويحفظ فقط.
 // ——————————————————————————————————————————————
 
 interface Member { id: string; name: string }
 
-const GROUP_BG = ['#f3f9d2', '#dff3e4', '#dbeefb', '#fde9d6', '#eee1f7', '#fce6e6'];
-const GROUP_ACCENTS = ['#059669', '#0284c7', '#d97706', '#7c3aed', '#db2777', '#0d9488'];
-const INITIAL_GROUP_LIMIT = 12;
-
-interface RefGroup {
-  key: string;
-  planKey: string;
-  planLabel: string;
-  planDept: string;
-  referenceType: string | null;
-  referenceDetail: string;
-  sourceRun: { id: string; title: string; toolSlug: string } | null;
-  accentColor: string;
-  rows: any[];
-  goalCount: number;
-  taskCount: number;
-  avgProgress: number;
-  totalBudget: number;
-}
-
-interface PlanGroup {
-  key: string;
-  planLabel: string;
-  planDept: string;
-  refGroups: RefGroup[];
-  goalCount: number;
-  taskCount: number;
-  avgProgress: number;
-  totalBudget: number;
-}
-
 const REF: Record<string, { label: string; cls: string }> = {
-  kpi: { label: 'KPIs', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  swot: { label: 'SWOT', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-  need: { label: 'الاحتياج', cls: 'bg-orange-100 text-orange-800 border-orange-200' },
+  kpi: { label: 'KPI', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  management: { label: 'الإدارة', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  custom: { label: 'مخصص', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  swot: { label: 'تحليل SWOT', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  pest: { label: 'تحليل PEST', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  porter: { label: 'تحليل قوى بورتر الخمس', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  'feasibility-study': { label: 'دراسة الجدوى الذكية', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  need: { label: 'الإدارة', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
 };
 
 const STATUS: Record<string, { label: string; cls: string; payload: string }> = {
@@ -69,15 +68,27 @@ const IMPORTANCE: Record<string, { label: string; cls: string; payload: string }
   high: { label: 'عالية', cls: 'bg-red-50 text-red-700 border-red-200', payload: 'high' },
 };
 
-import { formatDate, formatNumber } from '@/utils/formatters';
-
 const num = (n: number) => formatNumber(Math.round(n || 0));
 
 const Badge = ({ cls, children }: { cls: string; children: React.ReactNode }) => (
   <span className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-md text-xs font-semibold border ${cls}`}>{children}</span>
 );
 
-export default function PlanSheet({ planId, members: membersProp = [], planName, departmentName, toolRunsCount, sourceRunId }: { planId: string | null; members?: Member[]; planName?: string; departmentName?: string; toolRunsCount?: number; sourceRunId?: string }) {
+export default function PlanSheet({
+  planId,
+  members: membersProp = [],
+  planName,
+  departmentName,
+  toolRunsCount,
+  sourceRunId,
+}: {
+  planId: string | null;
+  members?: Member[];
+  planName?: string;
+  departmentName?: string;
+  toolRunsCount?: number;
+  sourceRunId?: string;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [savingTask, setSavingTask] = useState(false);
@@ -92,10 +103,31 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     isSwotRunGoal: boolean;
   } | null>(null);
 
+  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
+  const [visibleRowLimit, setVisibleRowLimit] = useState(ROW_BATCH_SIZE);
+
   // Read initial values from router query
-  const [search, setSearch] = useState(() => (typeof router.query.search === 'string' ? router.query.search : typeof router.query.q === 'string' ? router.query.q : ''));
+  const [search, setSearch] = useState(() =>
+    typeof router.query.search === 'string'
+      ? router.query.search
+      : typeof router.query.q === 'string'
+        ? router.query.q
+        : ''
+  );
   const [q, setQ] = useState(search);
-  const [departmentId, setDepartmentId] = useState(() => (typeof router.query.departmentId === 'string' ? router.query.departmentId : ''));
+  const [departmentId, setDepartmentId] = useState(() =>
+    typeof router.query.departmentId === 'string' ? router.query.departmentId : ''
+  );
+  const [selectedPlanFilter, setSelectedPlanFilter] = useState(() =>
+    typeof router.query.planId === 'string' ? router.query.planId : ''
+  );
+  const [sourceFilter, setSourceFilter] = useState(() => {
+    const rawSrc = typeof router.query.source === 'string' ? router.query.source : '';
+    if (rawSrc && rawSrc !== 'tool' && rawSrc !== 'project') return rawSrc;
+    if (typeof router.query.tool === 'string') return router.query.tool;
+    if (typeof router.query.type === 'string') return router.query.type;
+    return '';
+  });
   const [assignee, setAssignee] = useState(() => (typeof router.query.assignee === 'string' ? router.query.assignee : ''));
   const [status, setStatus] = useState(() => (typeof router.query.status === 'string' ? router.query.status : ''));
   const [importance, setImportance] = useState(() => (typeof router.query.importance === 'string' ? router.query.importance : ''));
@@ -113,7 +145,21 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
         prev.from === urlStart && prev.to === urlEnd ? prev : { from: urlStart, to: urlEnd }
       );
     }
-  }, [router.isReady, router.query.start, router.query.end]);
+    const rawSrc =
+      typeof router.query.source === 'string' &&
+      router.query.source !== 'tool' &&
+      router.query.source !== 'project'
+        ? router.query.source
+        : typeof router.query.tool === 'string'
+          ? router.query.tool
+          : typeof router.query.type === 'string'
+            ? router.query.type
+            : undefined;
+    if (rawSrc !== undefined && rawSrc !== sourceFilter) {
+      setSourceFilter(rawSrc);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.start, router.query.end, router.query.source, router.query.tool, router.query.type]);
 
   const [exporting, setExporting] = useState(false);
   const allMode = planId === null;
@@ -123,7 +169,12 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     return () => clearTimeout(t);
   }, [search]);
 
-  // Sync filters to URL query params
+  // Reset visible row batch when plan or filters change
+  useEffect(() => {
+    setVisibleRowLimit(ROW_BATCH_SIZE);
+  }, [planId, q, departmentId, selectedPlanFilter, sourceFilter, assignee, status, importance, dateRange.from, dateRange.to]);
+
+  // Sync filters to URL query params only when changed
   useEffect(() => {
     if (!router.isReady) return;
     const nextQuery: Record<string, any> = { ...router.query };
@@ -133,6 +184,14 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
 
     if (departmentId) nextQuery.departmentId = departmentId;
     else delete nextQuery.departmentId;
+
+    if (allMode && selectedPlanFilter) nextQuery.planId = selectedPlanFilter;
+    else delete nextQuery.planId;
+
+    if (sourceFilter) nextQuery.source = sourceFilter;
+    else if (nextQuery.source !== 'tool' && nextQuery.source !== 'project') delete nextQuery.source;
+    delete nextQuery.tool;
+    delete nextQuery.type;
 
     if (assignee) nextQuery.assignee = assignee;
     else delete nextQuery.assignee;
@@ -151,32 +210,57 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
 
     delete nextQuery.q; // normalize to 'search'
 
-    router.push({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
-  }, [q, departmentId, assignee, status, importance, dateRange.from, dateRange.to]);
+    const currentStr = JSON.stringify(router.query);
+    const nextStr = JSON.stringify(nextQuery);
+    if (currentStr !== nextStr) {
+      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allMode, q, departmentId, selectedPlanFilter, sourceFilter, assignee, status, importance, dateRange.from, dateRange.to]);
 
   const filters = useMemo(
     () => ({
       q: q || undefined,
+      planId: allMode && selectedPlanFilter ? selectedPlanFilter : undefined,
       departmentId: departmentId || undefined,
+      source: sourceFilter || undefined,
       assignee: assignee || undefined,
       status: status || undefined,
       importance: importance || undefined,
       start: dateRange.from || undefined,
       end: dateRange.to || undefined,
     }),
-    [q, departmentId, assignee, status, importance, dateRange.from, dateRange.to]
+    [allMode, q, selectedPlanFilter, departmentId, sourceFilter, assignee, status, importance, dateRange.from, dateRange.to]
   );
 
   const { data: sheet, isLoading, isError } = usePlanSheet(planId, filters);
   const rawRows: any[] = sheet?.rows ?? [];
-  const rows: any[] = useMemo(() => {
+  const filteredRows: any[] = useMemo(() => {
     if (!sourceRunId) return rawRows;
     return rawRows.filter((r) => r.sourceRun?.id === sourceRunId);
   }, [rawRows, sourceRunId]);
-  const totalBudget = useMemo(() => {
-    if (!sourceRunId) return sheet?.totals?.budget ?? 0;
-    return rows.reduce((sum, r) => sum + (r.taskId ? Number(r.budget || 0) : 0), 0);
-  }, [sourceRunId, sheet?.totals?.budget, rows]);
+
+  // الصفوف المسطّحة مرتبة بثبات: الخطة ← رقم الهدف ← المهام، مع دمج رأسي صحيح لكل هدف
+  const rows = useMemo(() => normalizeGoalGroups(filteredRows), [filteredRows]);
+  const visibleRows = useMemo(
+    () => sliceRowsByGoalBoundary(rows, visibleRowLimit),
+    [rows, visibleRowLimit]
+  );
+
+  const summary = useMemo(() => {
+    if (!sourceRunId && sheet?.summary) {
+      return {
+        totalGoals: sheet.summary.totalGoals ?? 0,
+        totalTasks: sheet.summary.totalTasks ?? 0,
+        overdueTasks: sheet.summary.overdueTasks ?? 0,
+        avgProgress: sheet.summary.avgProgress ?? 0,
+        totalBudget: sheet.summary.totalBudget ?? sheet?.totals?.budget ?? 0,
+      };
+    }
+    return computeRowsSummary(rows);
+  }, [sourceRunId, sheet?.summary, sheet?.totals?.budget, rows]);
+
+  const totalBudget = summary.totalBudget;
 
   const members: Member[] = useMemo(() => {
     if (!allMode) return membersProp;
@@ -268,8 +352,9 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
             weight: item.weight,
             cost: item.cost,
             assigneeMemberId: assigneeMember?.id,
+            assigneeName: assigneeMember?.name || item.assignee || undefined,
             followerMemberId: followerMember?.id,
-            followerName: item.follower || undefined,
+            followerName: followerMember?.name || item.follower || undefined,
             goalId: realGoalId,
           });
         }
@@ -279,6 +364,8 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
         queryClient.invalidateQueries({ queryKey: ['plan-sheet'] }),
         queryClient.invalidateQueries({ queryKey: ['plans'] }),
         queryClient.invalidateQueries({ queryKey: ['plan'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspace-goals'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] }),
         queryClient.invalidateQueries({ queryKey: ['orgOverview'] }),
         queryClient.invalidateQueries({ queryKey: ['org-overview'] }),
         queryClient.invalidateQueries({ queryKey: ['tool-runs'] }),
@@ -326,6 +413,24 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     return Array.from(m, ([id, name]) => ({ id, name }));
   }, [allMode, sheet, rows]);
 
+  const planOptions: { id: string; name: string }[] = useMemo(() => {
+    if (!allMode) return [];
+    const list = Array.isArray(sheet?.availablePlans) ? sheet.availablePlans : sheet?.plans ?? [];
+    const m = new Map<string, string>();
+    list.forEach((p: any) => {
+      if (p?.id && p?.name) m.set(p.id, p.name);
+    });
+    return Array.from(m, ([id, name]) => ({ id, name }));
+  }, [allMode, sheet?.availablePlans, sheet?.plans]);
+
+  const planMetaMap = useMemo(() => {
+    const m = new Map<string, any>();
+    (sheet?.plans ?? []).forEach((p: any) => {
+      if (p?.id) m.set(p.id, p);
+    });
+    return m;
+  }, [sheet?.plans]);
+
   const exportXlsx = async () => {
     setExporting(true);
     try {
@@ -344,8 +449,11 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     }
   };
 
-  const th = 'sticky top-0 z-20 bg-emerald-700 text-white text-[11px] font-bold px-3 py-2.5 text-right border border-emerald-800/40 whitespace-nowrap';
+  const th =
+    'sticky top-0 z-20 bg-emerald-700 text-white text-[11px] font-bold px-3 py-2.5 text-right border border-emerald-800/40 whitespace-nowrap';
   const td = 'border border-gray-300/70 px-3 py-2 text-right align-middle text-[11px] leading-snug';
+
+  const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
 
   const filterConfigs: FilterItemConfig[] = useMemo(() => {
     const list: FilterItemConfig[] = [];
@@ -358,6 +466,20 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
         icon: Building2,
         isAllOptionLabel: 'كل الأقسام',
         options: departmentOptions.map((d) => ({ value: d.id, label: d.name })),
+        searchThreshold: 5,
+      });
+    }
+
+    list.push(sourceFilterConfig);
+
+    if (allMode && planOptions.length > 0) {
+      list.push({
+        key: 'planId',
+        label: 'الخطة',
+        type: 'select',
+        icon: Briefcase,
+        isAllOptionLabel: 'جميع الخطط',
+        options: planOptions.map((p) => ({ value: p.id, label: p.name })),
         searchThreshold: 5,
       });
     }
@@ -410,15 +532,25 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     });
 
     return list;
-  }, [allMode, departmentOptions, members]);
+  }, [allMode, departmentOptions, planOptions, sourceFilterConfig, members]);
 
   const currentFilterValues: FilterValues = useMemo(
-    () => ({ departmentId, assignee, status, importance, dateRange }),
-    [departmentId, assignee, status, importance, dateRange]
+    () => ({
+      departmentId,
+      ...(allMode ? { planId: selectedPlanFilter } : {}),
+      source: sourceFilter,
+      assignee,
+      status,
+      importance,
+      dateRange,
+    }),
+    [allMode, departmentId, selectedPlanFilter, sourceFilter, assignee, status, importance, dateRange]
   );
 
   const handleFilterChange = (key: string, val: any) => {
     if (key === 'departmentId') setDepartmentId(val || '');
+    else if (key === 'planId') setSelectedPlanFilter(val || '');
+    else if (key === 'source') setSourceFilter(val || '');
     else if (key === 'assignee') setAssignee(val || '');
     else if (key === 'status') setStatus(val || '');
     else if (key === 'importance') setImportance(val || '');
@@ -429,215 +561,256 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
     setSearch('');
     setQ('');
     setDepartmentId('');
+    setSelectedPlanFilter('');
+    setSourceFilter('');
     setAssignee('');
     setStatus('');
     setImportance('');
     setDateRange({});
   };
 
-  const hasFilters = Boolean(q || departmentId || assignee || status || importance || dateRange.from || dateRange.to);
+  const hasFilters = Boolean(
+    q ||
+      departmentId ||
+      (allMode && selectedPlanFilter) ||
+      sourceFilter ||
+      assignee ||
+      status ||
+      importance ||
+      dateRange.from ||
+      dateRange.to
+  );
 
-  const hasDepartment = useMemo(
-    () =>
+  const handleCreateGoal = async (data: GoalFormPayload) => {
+    if (!planId) return;
+    try {
+      const isSwotStandAlone =
+        sheet?.plan?.id === planId &&
+        rows.some((r) => r.sourceRun?.id === planId && r.sourceRun?.toolSlug === 'swot');
+      if (isSwotStandAlone) {
+        await api.post(`/swot-goals/${planId}`, {
+          goalText: data.title,
+          sourceType: data.sourceType,
+          toolSlug: data.toolSlug,
+          departmentId: data.departmentId || null,
+          referenceDetail: data.referenceDetail,
+        });
+      } else {
+        await planService.createGoal(planId, {
+          title: data.title,
+          source: data.source,
+          sourceType: data.sourceType,
+          toolSlug: data.toolSlug,
+          departmentId: data.departmentId || null,
+          referenceType: data.referenceType,
+          referenceDetail: data.referenceDetail,
+          startDate: data.startDate || null,
+          dueDate: data.dueDate || null,
+        });
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['plans'] }),
+        queryClient.invalidateQueries({ queryKey: ['plan-sheet'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspace-goals'] }),
+        queryClient.invalidateQueries({ queryKey: ['custom-goal-sources'] }),
+        queryClient.invalidateQueries({ queryKey: ['tool-runs'] }),
+      ]);
+      toast.success('تمت إضافة الهدف بنجاح');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'تعذّر إضافة الهدف');
+      throw err;
+    }
+  };
+
+  const hasDepartment = useMemo(() => {
+    const planHasDept =
+      !allMode &&
+      Boolean(
+        (departmentName && departmentName.trim() !== '' && departmentName.trim() !== '—') ||
+          (sheet?.plan?.department?.name &&
+            sheet.plan.department.name.trim() !== '' &&
+            sheet.plan.department.name.trim() !== '—')
+      );
+    return (
+      planHasDept ||
       rows.some((r) =>
         Boolean(r.departmentName && r.departmentName.trim() !== '' && r.departmentName.trim() !== '—')
-      ),
-    [rows]
-  );
+      )
+    );
+  }, [allMode, departmentName, sheet?.plan?.department?.name, rows]);
 
   const columnHeaders: { label: string; minWidth: string }[] = useMemo(
     () => [
-      ...(hasDepartment ? [{ label: 'الإدارة / القسم', minWidth: 'min-w-[110px]' }] : []),
-      { label: 'الهدف', minWidth: 'min-w-[230px]' },
-      { label: 'المهمة', minWidth: 'min-w-[175px]' },
-      { label: 'وزنها النسبي', minWidth: 'min-w-[80px]' },
-      { label: 'المسؤول', minWidth: 'min-w-[110px]' },
-      { label: 'المعني بالمتابعة', minWidth: 'min-w-[110px]' },
-      { label: 'الأهمية', minWidth: 'min-w-[85px]' },
-      { label: 'الحالة', minWidth: 'min-w-[95px]' },
-      { label: 'نسبة الإنجاز', minWidth: 'min-w-[85px]' },
-      { label: 'نسبة إنجاز الهدف', minWidth: 'min-w-[105px]' },
-      { label: 'الموازنة', minWidth: 'min-w-[95px]' },
+      ...(allMode ? [{ label: 'الخطة', minWidth: 'min-w-[150px]' }] : []),
+      ...(hasDepartment ? [{ label: 'الإدارة / القسم', minWidth: 'min-w-[105px]' }] : []),
+      { label: 'الهدف', minWidth: 'min-w-[210px]' },
+      { label: 'مرجع الهدف', minWidth: 'min-w-[130px] max-w-[140px]' },
+      { label: 'المهمة', minWidth: 'min-w-[165px]' },
+      { label: 'وزنها النسبي', minWidth: 'min-w-[75px]' },
+      { label: 'المسؤول', minWidth: 'min-w-[100px]' },
+      { label: 'المعني بالمتابعة', minWidth: 'min-w-[100px]' },
+      { label: 'الأهمية', minWidth: 'min-w-[80px]' },
+      { label: 'الحالة', minWidth: 'min-w-[90px]' },
+      { label: 'نسبة الإنجاز', minWidth: 'min-w-[80px]' },
+      { label: 'نسبة إنجاز الهدف', minWidth: 'min-w-[100px]' },
+      { label: 'الموازنة', minWidth: 'min-w-[90px]' },
     ],
-    [hasDepartment]
+    [allMode, hasDepartment]
   );
 
-  // تجميع الصفوف: الخطة (في عرض جميع الخطط) ← المرجع ← الهدف ← المهام
-  const refGroups: RefGroup[] = useMemo(() => {
-    const map = new Map<string, RefGroup>();
-    rows.forEach((r) => {
-      const pKey = allMode ? (r.planId || 'plan-unknown') : (planId || 'single');
-      const pLabel = r.planName || planName || 'خطة تشغيلية';
-      const pDept = r.departmentName && r.departmentName.trim() !== '' && r.departmentName.trim() !== '—' ? r.departmentName : '';
-      const rDetail = r.referenceDetail || r.sourceRun?.title || 'بدون مرجع';
-      const rKey = `${pKey}::${r.referenceType || 'none'}::${r.sourceRun?.id || rDetail}`;
-      let g = map.get(rKey);
-      if (!g) {
-        const idx = map.size;
-        g = {
-          key: rKey,
-          planKey: pKey,
-          planLabel: pLabel,
-          planDept: pDept,
-          referenceType: r.referenceType || null,
-          referenceDetail: rDetail,
-          sourceRun: r.sourceRun || null,
-          accentColor: GROUP_ACCENTS[idx % GROUP_ACCENTS.length],
-          rows: [],
-          goalCount: 0,
-          taskCount: 0,
-          avgProgress: 0,
-          totalBudget: 0,
-        };
-        map.set(rKey, g);
-      }
-      g.rows.push(r);
-    });
-
-    map.forEach((g) => {
-      const goalIds = new Set<string>();
-      const progressGoalIds = new Set<string>();
-      let progressSum = 0;
-      let progressCount = 0;
-      g.rows.forEach((r) => {
-        if (r.goalId && !goalIds.has(r.goalId)) {
-          goalIds.add(r.goalId);
-        }
-        if (r.taskId) {
-          g.taskCount += 1;
-          g.totalBudget += Number(r.budget || 0);
-          if (r.goalId && !progressGoalIds.has(r.goalId)) {
-            progressGoalIds.add(r.goalId);
-            progressSum += Number(r.goalProgress || 0);
-            progressCount += 1;
-          }
-        }
-      });
-      g.goalCount = goalIds.size || (g.rows.length > 0 ? 1 : 0);
-      g.avgProgress = progressCount > 0 ? Math.round(progressSum / progressCount) : 0;
-    });
-
-    return Array.from(map.values());
-  }, [rows, allMode, planId, planName]);
-
-  const planGroups: PlanGroup[] = useMemo(() => {
-    const map = new Map<string, PlanGroup>();
-    refGroups.forEach((rg) => {
-      let pg = map.get(rg.planKey);
-      if (!pg) {
-        pg = {
-          key: rg.planKey,
-          planLabel: rg.planLabel,
-          planDept: rg.planDept,
-          refGroups: [],
-          goalCount: 0,
-          taskCount: 0,
-          avgProgress: 0,
-          totalBudget: 0,
-        };
-        map.set(rg.planKey, pg);
-      }
-      pg.refGroups.push(rg);
-      pg.goalCount += rg.goalCount;
-      pg.taskCount += rg.taskCount;
-      pg.totalBudget += rg.totalBudget;
-    });
-    map.forEach((pg) => {
-      const activeRefs = pg.refGroups.filter((r) => r.taskCount > 0);
-      const totalGoals = activeRefs.reduce((s, r) => s + r.goalCount, 0);
-      const weightedProg = activeRefs.reduce((s, r) => s + r.avgProgress * r.goalCount, 0);
-      pg.avgProgress = totalGoals > 0 ? Math.round(weightedProg / totalGoals) : 0;
-    });
-    return Array.from(map.values());
-  }, [refGroups]);
-
-  const collapseStorageKey = `plan-sheet-collapse:${planId ?? 'all'}`;
-  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
-  const [collapseReady, setCollapseReady] = useState(false);
-  const [visibleGroupLimit, setVisibleGroupLimit] = useState(INITIAL_GROUP_LIMIT);
-
-  useEffect(() => {
-    setVisibleGroupLimit(INITIAL_GROUP_LIMIT);
-    setCollapseReady(false);
-  }, [planId]);
-
-  useEffect(() => {
-    if (collapseReady || refGroups.length === 0) return;
-    let initial: Record<string, boolean> | null = null;
-    try {
-      const raw = window.localStorage.getItem(collapseStorageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') initial = parsed;
-      }
-    } catch {
-      // تجاهل أخطاء localStorage
+  const renderRowSourceCell = (r: any) => {
+    const isOrphanNoRef = !r.goalId && !r.referenceType && !r.referenceDetail && !r.sourceRun;
+    if (isOrphanNoRef) {
+      return <span className="text-gray-400">—</span>;
     }
-    if (!initial) {
-      initial = {};
-      if (refGroups.length > 3) {
-        refGroups.forEach((g, idx) => {
-          if (idx > 0) initial![g.key] = true;
-        });
-      }
-      if (allMode && planGroups.length > 3) {
-        planGroups.forEach((pg, idx) => {
-          if (idx > 0) initial![`plan:${pg.key}`] = true;
-        });
-      }
+
+    const rType =
+      r.sourceType === 'custom' || r.referenceType === 'custom'
+        ? 'custom'
+        : r.referenceType ||
+          r.source ||
+          (r.sourceType === 'management'
+            ? 'management'
+            : r.sourceType === 'kpi'
+              ? 'kpi'
+              : r.toolSlug || r.sourceRun?.toolSlug) ||
+          null;
+    const refMeta = rType ? REF[rType] : null;
+    const detail = cleanReferenceDetail(
+      r.referenceDetail ||
+        (rType === 'management'
+          ? r.departmentName && r.departmentName !== '—'
+            ? r.departmentName
+            : departmentName || ''
+          : rType === 'kpi' || rType === 'custom'
+            ? ''
+            : r.sourceRun?.title || '')
+    );
+    const openHref =
+      r.sourceType !== 'management' &&
+      r.sourceType !== 'kpi' &&
+      r.sourceType !== 'custom' &&
+      r.sourceRun?.id &&
+      r.sourceRun?.toolSlug
+        ? `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`
+        : null;
+
+    if (!refMeta && !detail) {
+      return <span className="text-gray-400">—</span>;
     }
-    setCollapsedMap(initial);
-    setCollapseReady(true);
-  }, [collapseReady, refGroups, planGroups, allMode, collapseStorageKey]);
 
-  const updateCollapsed = (updater: (prev: Record<string, boolean>) => Record<string, boolean>) => {
-    setCollapsedMap((prev) => {
-      const next = updater(prev);
-      try {
-        window.localStorage.setItem(collapseStorageKey, JSON.stringify(next));
-      } catch {
-        // تجاهل أخطاء localStorage
-      }
-      return next;
-    });
+    return (
+      <div className="flex flex-col items-start gap-1 max-w-[130px]">
+        {refMeta ? (
+          openHref ? (
+            <Link
+              href={openHref}
+              onClick={(e) => e.stopPropagation()}
+              title={`فتح تحليل: ${detail || refMeta.label}`}
+              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border hover:brightness-95 transition-all ${refMeta.cls}`}
+            >
+              <span>{refMeta.label}</span>
+              <ExternalLink size={10} className="shrink-0" />
+            </Link>
+          ) : (
+            <span
+              className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border ${refMeta.cls}`}
+            >
+              {refMeta.label}
+            </span>
+          )
+        ) : null}
+        {detail ? (
+          <span
+            className="text-[10px] text-gray-500 font-medium truncate max-w-[125px] block leading-tight"
+            title={detail}
+          >
+            {detail}
+          </span>
+        ) : null}
+      </div>
+    );
   };
 
-  const toggleGroup = (key: string) => {
-    updateCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const summaryCards = [
+    { label: 'الأهداف', value: formatNumber(summary.totalGoals), icon: Target, cls: 'text-sky-600 bg-sky-50' },
+    { label: 'المهام', value: formatNumber(summary.totalTasks), icon: CheckSquare, cls: 'text-indigo-600 bg-indigo-50' },
+    { label: 'متوسط الإنجاز', value: `${formatNumber(summary.avgProgress)}%`, icon: TrendingUp, cls: 'text-amber-600 bg-amber-50' },
+    { label: 'إجمالي الموازنة', value: num(summary.totalBudget), icon: Wallet, cls: 'text-teal-600 bg-teal-50' },
+  ];
 
-  const isGroupCollapsed = (key: string) => {
-    if (hasFilters) return false;
-    return Boolean(collapsedMap[key]);
-  };
+  const hasMoreRows = visibleRows.length < rows.length;
 
   return (
     <div dir="rtl">
-      {/* شريط الفلاتر الموحد: إضافة + بحث + فلاتر + تصدير */}
-      <FilterBar
-        filters={filterConfigs}
-        values={currentFilterValues}
-        onChange={handleFilterChange}
-        onClearAll={handleClearAll}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="ابحث في الجدول..."
-        totalResults={rows.length}
-        resultsLabel="صف"
-        isLoading={isLoading}
-        extraActions={
-          <div className="flex items-center gap-2">
-            <button
-              id="sheet-export"
-              onClick={exportXlsx}
-              disabled={exporting || rows.length === 0}
-              className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-4 h-10 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
-            >
-              {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} تصدير إلى Excel
-            </button>
-          </div>
-        }
-      />
+      {/* شريط الفلاتر الموحد: إضافة + بحث + فلاتر + تصدير (مثبّت عند التمرير) */}
+      <div className="sticky top-16 z-30 bg-gray-50/95 backdrop-blur-sm pt-2 pb-1 -mx-1 px-1">
+        <FilterBar
+          filters={filterConfigs}
+          values={currentFilterValues}
+          onChange={handleFilterChange}
+          onClearAll={handleClearAll}
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="ابحث في الجدول..."
+          totalResults={rows.length}
+          resultsLabel="صف"
+          isLoading={isLoading}
+          extraActions={
+            <div className="flex items-center gap-2">
+              {canEditPlan && !allMode && planId && (
+                <button
+                  type="button"
+                  onClick={() => setIsGoalModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-3.5 h-10 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition-all shrink-0 shadow-xs"
+                >
+                  <Plus size={16} /> إضافة هدف
+                </button>
+              )}
+              <button
+                id="sheet-export"
+                onClick={exportXlsx}
+                disabled={exporting || rows.length === 0}
+                className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-4 h-10 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
+              >
+                {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} تصدير إلى Excel
+              </button>
+            </div>
+          }
+        />
+      </div>
+
+      {/* بطاقات الملخص أعلى الجدول — محسوبة من كامل البيانات المصفّاة */}
+      {isLoading && !sheet ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-3.5 animate-pulse">
+              <div className="h-3 bg-gray-200 rounded w-16 mb-2" />
+              <div className="h-5 bg-gray-100 rounded w-12" />
+            </div>
+          ))}
+        </div>
+      ) : !isError && (rows.length > 0 || hasFilters) ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          {summaryCards.map((c) => {
+            const Icon = c.icon;
+            return (
+              <div
+                key={c.label}
+                className="bg-white rounded-2xl border border-gray-100 p-3.5 shadow-xs flex items-center gap-3"
+              >
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${c.cls}`}>
+                  <Icon size={17} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-gray-500 font-medium truncate">{c.label}</p>
+                  <p className="text-base font-bold text-gray-900 tabular-nums">{c.value}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       {sheet?.scope === 'assigned' && (
         <p className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -645,14 +818,20 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
         </p>
       )}
 
-      {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="animate-spin text-emerald-500" size={32} /></div>
+      {isLoading && !sheet ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="animate-spin text-emerald-500" size={32} />
+        </div>
       ) : isError ? (
         <div className="text-center py-12 text-red-600 font-medium">تعذّر تحميل الجدول.</div>
       ) : rows.length === 0 ? (
         <div className="bg-white rounded-2xl border-2 border-dashed border-gray-200 p-12 text-center">
-          <h3 className="text-lg font-bold text-gray-900 mb-2">{hasFilters ? 'لا توجد صفوف مطابقة' : 'لا توجد صفوف لعرضها'}</h3>
-          <p className="text-gray-500 text-sm">{hasFilters ? 'جرّب تغيير البحث أو الفلاتر.' : 'ستظهر هنا الأهداف والمهام المصرّح لك برؤيتها.'}</p>
+          <h3 className="text-lg font-bold text-gray-900 mb-2">
+            {hasFilters ? 'لا توجد صفوف مطابقة' : 'لا توجد صفوف لعرضها'}
+          </h3>
+          <p className="text-gray-500 text-sm">
+            {hasFilters ? 'جرّب تغيير البحث أو الفلاتر.' : 'ستظهر هنا الأهداف والمهام المصرّح لك برؤيتها.'}
+          </p>
         </div>
       ) : (
         <>
@@ -661,227 +840,174 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
               <thead>
                 <tr>
                   {columnHeaders.map((col) => (
-                    <th key={col.label} className={`${th} ${col.minWidth}`}>{col.label}</th>
+                    <th key={col.label} className={`${th} ${col.minWidth}`}>
+                      {col.label}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {(() => {
-                  const renderRefGroup = (rg: RefGroup, indentedUnderPlan: boolean) => {
-                    const collapsed = isGroupCollapsed(rg.key);
-                    const ref = rg.referenceType ? REF[rg.referenceType] : null;
-                    const openHref = rg.sourceRun ? `${getToolStartPath(rg.sourceRun.toolSlug)}?run=${rg.sourceRun.id}` : null;
+                {visibleRows.map((r) => {
+                  const bg = { backgroundColor: GROUP_BG[r.groupIndex % GROUP_BG.length] };
+                  const accentColor = GROUP_ACCENTS[r.groupIndex % GROUP_ACCENTS.length];
+                  const stripeStyle = { ...bg, borderInlineStart: `4px solid ${accentColor}` };
+                  const span = r.isGroupStart ? { rowSpan: r.groupSize } : null;
+                  const gs = r.isGroupStart ? 'border-t border-t-gray-300' : '';
+                  const meta = planMetaMap.get(r.planId);
+                  const planHref =
+                    meta?.sourceType === 'tool'
+                      ? `/dashboard/plans/${r.planId}?source=tool`
+                      : `/dashboard/plans/${r.planId}`;
 
-                    return (
-                      <React.Fragment key={rg.key}>
-                        <tr
-                          onClick={() => toggleGroup(rg.key)}
-                          className="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/90 transition-colors border-t-2 border-t-gray-300"
+                  return (
+                    <tr key={r.rowId} style={bg} className={gs}>
+                      {allMode && span && (
+                        <td {...span} style={stripeStyle} className={`${td} font-semibold`}>
+                          {r.planId ? (
+                            <Link href={planHref} className="text-emerald-800 hover:underline">
+                              {r.planName || '—'}
+                            </Link>
+                          ) : (
+                            <span>{r.planName || '—'}</span>
+                          )}
+                        </td>
+                      )}
+
+                      {hasDepartment && span && (
+                        <td
+                          {...span}
+                          style={!allMode ? stripeStyle : bg}
+                          className={`${td} font-semibold`}
                         >
-                          <td
-                            colSpan={columnHeaders.length}
-                            style={{ borderInlineStart: `4px solid ${rg.accentColor}` }}
-                            className={`sticky top-[37px] z-10 bg-slate-50/95 backdrop-blur-sm border-b border-gray-300 px-3 py-2 text-right ${indentedUnderPlan ? 'ps-6' : ''}`}
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <ChevronDown
-                                  size={15}
-                                  className={`text-gray-500 transition-transform duration-200 ${collapsed ? 'rotate-90' : ''}`}
-                                />
-                                {ref && <Badge cls={ref.cls}>{ref.label}</Badge>}
-                                {openHref ? (
-                                  <Link
-                                    href={openHref}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs hover:underline"
-                                    title={`فتح تحليل: ${rg.sourceRun?.title || rg.referenceDetail}`}
-                                  >
-                                    {rg.referenceDetail} <ExternalLink size={12} />
-                                  </Link>
-                                ) : (
-                                  <span className="font-bold text-xs text-gray-800">{rg.referenceDetail}</span>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-gray-600">
-                                <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200">{formatNumber(rg.goalCount)} هدف</span>
-                                <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200">{formatNumber(rg.taskCount)} مهمة</span>
-                                <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200">متوسط الإنجاز: {formatNumber(rg.avgProgress)}%</span>
-                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">الموازنة: {num(rg.totalBudget)}</span>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
+                          <div>
+                            {r.departmentName && r.departmentName.trim() !== '' ? r.departmentName : '—'}
+                          </div>
+                        </td>
+                      )}
 
-                        {!collapsed &&
-                          rg.rows.map((r) => {
-                            const bg = { backgroundColor: GROUP_BG[r.groupIndex % GROUP_BG.length] };
-                            const span = r.isGroupStart ? { rowSpan: r.groupSize } : null;
-                            const gs = r.isGroupStart ? 'border-t border-t-gray-300' : '';
-                            const stripeStyle = { ...bg, borderInlineStart: `4px solid ${rg.accentColor}` };
-                            const indentCls = indentedUnderPlan ? 'ps-5' : 'ps-3';
+                      {span && (
+                        <td
+                          {...span}
+                          style={!allMode && !hasDepartment ? stripeStyle : bg}
+                          className={`${td} font-semibold text-right leading-snug`}
+                        >
+                          <div className="flex items-start justify-between gap-1.5">
+                            <span>{r.goalTitle ?? '—'}</span>
+                            {canEditPlan && r.goalId && r.meansTitle && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddTask(r)}
+                                title="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-300/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 transition-colors"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
 
-                            return (
-                              <tr key={r.rowId} style={bg} className={gs}>
-                                {hasDepartment && span && (
-                                  <td {...span} style={stripeStyle} className={`${td} ${indentCls} font-semibold`}>
-                                    <div>{r.departmentName && r.departmentName.trim() !== '' ? r.departmentName : '—'}</div>
-                                  </td>
-                                )}
-                                {span && (
-                                  <td
-                                    {...span}
-                                    style={!hasDepartment ? stripeStyle : bg}
-                                    className={`${td} ${!hasDepartment ? indentCls : ''} font-semibold text-right leading-snug`}
-                                  >
-                                    <div className="flex items-start justify-between gap-1.5">
-                                      <span>{r.goalTitle ?? '—'}</span>
-                                      {canEditPlan && r.goalId && r.meansTitle && (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleOpenAddTask(r)}
-                                          title="إضافة مهام لهذا الهدف"
-                                          className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-300/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 transition-colors"
-                                        >
-                                          <Plus size={12} />
-                                        </button>
-                                      )}
-                                    </div>
-                                  </td>
-                                )}
-                                <td
-                                  style={!span ? stripeStyle : undefined}
-                                  className={`${td} ${!span ? indentCls : ''} text-right leading-snug`}
-                                  title={r.dueDate ? `الاستحقاق: ${formatDate(r.dueDate)}` : undefined}
-                                >
-                                  {r.meansTitle ? (
-                                    r.meansTitle
-                                  ) : (
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-gray-400 text-xs">— بلا مهام —</span>
-                                      {canEditPlan && r.goalId && (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleOpenAddTask(r)}
-                                          title="إضافة مهام لهذا الهدف"
-                                          aria-label="إضافة مهام لهذا الهدف"
-                                          className="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 rounded border border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 transition-colors"
-                                        >
-                                          <Plus size={13} />
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={td}>{r.taskId ? (r.weight === null || r.weight === undefined ? '—' : `${formatNumber(r.weight)}%`) : ''}</td>
-                                <td className={td}>{r.assigneeName || '—'}</td>
-                                <td className={td}>{r.followerName || '—'}</td>
-                                <td className={td}>
-                                  {r.importance && IMPORTANCE[r.importance] ? (
-                                    <Badge cls={IMPORTANCE[r.importance].cls}>{IMPORTANCE[r.importance].label}</Badge>
-                                  ) : (
-                                    '—'
-                                  )}
-                                </td>
-                                <td className={td}>
-                                  {r.status && STATUS[r.status] ? (
-                                    <Badge cls={STATUS[r.status].cls}>{STATUS[r.status].label}</Badge>
-                                  ) : (
-                                    '—'
-                                  )}
-                                </td>
-                                <td className={td}>
-                                  {r.progress !== null && r.progress !== undefined ? `${formatNumber(r.progress)}%` : '—'}
-                                </td>
-                                {span && (
-                                  <td {...span} style={bg} className={`${td} font-bold`}>
-                                    <div className="flex flex-col items-center gap-0.5">
-                                      <span>{formatNumber(r.goalProgress)}%</span>
-                                      <span className="w-12 h-1 rounded-full bg-white/70 overflow-hidden">
-                                        <span className="block h-full bg-emerald-500" style={{ width: `${r.goalProgress}%` }} />
-                                      </span>
-                                    </div>
-                                  </td>
-                                )}
-                                <td className={`${td} font-semibold`}>
-                                  {r.taskId ? (r.budget === null || r.budget === undefined ? '—' : num(r.budget)) : ''}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </React.Fragment>
-                    );
-                  };
+                      {span && (
+                        <td {...span} style={bg} className={`${td} max-w-[140px] align-middle`}>
+                          {renderRowSourceCell(r)}
+                        </td>
+                      )}
 
-                  if (allMode) {
-                    const visiblePlans = planGroups.slice(0, visibleGroupLimit);
-                    return visiblePlans.map((pg) => {
-                      const planKey = `plan:${pg.key}`;
-                      const planCollapsed = isGroupCollapsed(planKey);
-                      return (
-                        <React.Fragment key={planKey}>
-                          <tr
-                            onClick={() => toggleGroup(planKey)}
-                            className="cursor-pointer select-none bg-emerald-50/90 hover:bg-emerald-100/70 transition-colors border-t-2 border-t-emerald-300"
-                          >
-                            <td
-                              colSpan={columnHeaders.length}
-                              style={{ borderInlineStart: '4px solid #047857' }}
-                              className="border-b border-emerald-200 px-3 py-2 text-right"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <ChevronDown
-                                    size={16}
-                                    className={`text-emerald-700 transition-transform duration-200 ${planCollapsed ? 'rotate-90' : ''}`}
-                                  />
-                                  <span className="font-bold text-xs text-emerald-950">خطة: {pg.planLabel}</span>
-                                  {pg.planDept && (
-                                    <span className="px-2 py-0.5 rounded-md bg-white/90 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
-                                      {pg.planDept}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-emerald-900">
-                                  <span>{formatNumber(pg.refGroups.length)} مرجع</span>
-                                  <span>•</span>
-                                  <span>{formatNumber(pg.goalCount)} هدف</span>
-                                  <span>•</span>
-                                  <span>{formatNumber(pg.taskCount)} مهمة</span>
-                                  <span>•</span>
-                                  <span>متوسط الإنجاز: {formatNumber(pg.avgProgress)}%</span>
-                                  <span>•</span>
-                                  <span className="font-bold">الموازنة: {num(pg.totalBudget)}</span>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                          {!planCollapsed && pg.refGroups.map((rg) => renderRefGroup(rg, true))}
-                        </React.Fragment>
-                      );
-                    });
-                  }
+                      <td
+                        className={`${td} text-right leading-snug`}
+                        title={r.dueDate ? `الاستحقاق: ${formatDate(r.dueDate)}` : undefined}
+                      >
+                        {r.meansTitle ? (
+                          r.meansTitle
+                        ) : (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-gray-400 text-xs">— بلا مهام —</span>
+                            {canEditPlan && r.goalId && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddTask(r)}
+                                title="إضافة مهام لهذا الهدف"
+                                aria-label="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 rounded border border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 transition-colors"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
 
-                  return refGroups.slice(0, visibleGroupLimit).map((rg) => renderRefGroup(rg, false));
-                })()}
+                      <td className={td}>
+                        {r.taskId ? (r.weight === null || r.weight === undefined ? '—' : `${formatNumber(r.weight)}%`) : ''}
+                      </td>
+                      <td className={td}>{r.assigneeName || '—'}</td>
+                      <td className={td}>{r.followerName || '—'}</td>
+                      <td className={td}>
+                        {r.importance && IMPORTANCE[r.importance] ? (
+                          <Badge cls={IMPORTANCE[r.importance].cls}>{IMPORTANCE[r.importance].label}</Badge>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={td}>
+                        {r.status && STATUS[r.status] ? (
+                          <Badge cls={STATUS[r.status].cls}>{STATUS[r.status].label}</Badge>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={td}>
+                        {r.progress !== null && r.progress !== undefined ? `${formatNumber(r.progress)}%` : '—'}
+                      </td>
+
+                      {span && (
+                        <td {...span} style={bg} className={`${td} font-bold`}>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span>{formatNumber(r.goalProgress)}%</span>
+                            <span className="w-12 h-1 rounded-full bg-white/70 overflow-hidden">
+                              <span
+                                className="block h-full bg-emerald-500"
+                                style={{ width: `${Math.min(100, Math.max(0, Number(r.goalProgress || 0)))}%` }}
+                              />
+                            </span>
+                          </div>
+                        </td>
+                      )}
+
+                      <td className={`${td} font-semibold`}>
+                        {r.taskId ? (r.budget === null || r.budget === undefined ? '—' : num(r.budget)) : ''}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={columnHeaders.length - 1} className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center">مجموع الموازنة</td>
-                  <td id="sheet-total" className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-2 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center">{num(totalBudget)}</td>
+                  <td
+                    colSpan={columnHeaders.length - 1}
+                    className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center"
+                  >
+                    مجموع الموازنة
+                  </td>
+                  <td
+                    id="sheet-total"
+                    className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-2 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center tabular-nums"
+                  >
+                    {num(totalBudget)}
+                  </td>
                 </tr>
               </tfoot>
             </table>
           </div>
 
-          {((allMode ? planGroups.length : refGroups.length) > visibleGroupLimit) && (
+          {hasMoreRows && (
             <div className="mt-3 flex justify-center">
               <button
                 type="button"
-                onClick={() => setVisibleGroupLimit((prev) => prev + INITIAL_GROUP_LIMIT)}
-                className="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition-colors"
+                onClick={() => setVisibleRowLimit((prev) => prev + ROW_BATCH_SIZE)}
+                className="px-5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-semibold hover:bg-emerald-100 transition-colors"
               >
-                تحميل المزيد (متبقي {formatNumber((allMode ? planGroups.length : refGroups.length) - visibleGroupLimit)} مجموعة)
+                تحميل المزيد (عرض {formatNumber(visibleRows.length)} من {formatNumber(rows.length)} صف)
               </button>
             </div>
           )}
@@ -889,21 +1015,44 @@ export default function PlanSheet({ planId, members: membersProp = [], planName,
       )}
 
       {typeof toolRunsCount === 'number' && toolRunsCount > 0 && (
-        <p className="mt-3 text-xs text-gray-500">المراجع المرتبطة بتحليلات الأدوات (SWOT وغيرها) تفتح مباشرة بالنقر على «تفصيل المرجع».</p>
+        <p className="mt-3 text-xs text-gray-500">
+          المراجع المرتبطة بتحليلات الأدوات (SWOT وغيرها) تفتح مباشرة بالنقر على «تفصيل المرجع».
+        </p>
       )}
 
       {addTaskTarget && (
-        <TaskModal
+        <TaskFormModal
           open={Boolean(addTaskTarget)}
           onClose={() => {
             if (!savingTask) setAddTaskTarget(null);
           }}
           onSave={handleSaveTask}
+          mode="add"
+          goalId={addTaskTarget.goalId}
           goalIndex={addTaskTarget.goalIndex}
           goalText={addTaskTarget.goalTitle}
           taskIndex={addTaskTarget.taskCount + 1}
           currentWeightSum={addTaskTarget.currentWeightSum}
           members={modalMembers}
+        />
+      )}
+
+      {isGoalModalOpen && (
+        <GoalFormModal
+          open={isGoalModalOpen}
+          onClose={() => setIsGoalModalOpen(false)}
+          onSave={handleCreateGoal}
+          fixedPlan={
+            planId
+              ? {
+                  id: planId,
+                  name: planName || sheet?.plan?.name || 'الخطة التشغيلية',
+                  departmentId: sheet?.plan?.department?.id || null,
+                  departmentName: departmentName || sheet?.plan?.department?.name || null,
+                }
+              : null
+          }
+          defaultDepartmentName={departmentName || sheet?.plan?.department?.name}
         />
       )}
     </div>

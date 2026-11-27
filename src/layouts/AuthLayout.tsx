@@ -3,7 +3,7 @@ import Link from "next/link"
 
 interface AuthLayoutProps {
   children: React.ReactNode
-  title: string
+  title?: string
   subtitle?: string
   /** عنوان اللوحة الجانبية (البراندينق) — بشقّين لسطرين */
   brandHeading?: React.ReactNode
@@ -83,12 +83,14 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         </div>
 
         <div className="w-full max-w-md">
-          <div className="mb-8 text-center">
-            <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-            {subtitle && (
-              <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
-            )}
-          </div>
+          {title && (
+            <div className="mb-8 text-center">
+              <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+              {subtitle && (
+                <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
+              )}
+            </div>
+          )}
 
           {children}
         </div>

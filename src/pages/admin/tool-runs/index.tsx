@@ -7,13 +7,16 @@ import { getToolRuns } from '@/services/admin.service';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { formatDateTime } from '@/utils/formatters';
+import { SourceFilter } from '@/components/ui/filters';
+import { getToolBySlug } from '@/config/tools.registry';
 
 export default function AdminToolRuns() {
   const [page, setPage] = useState(1);
+  const [source, setSource] = useState('');
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-tool-runs', page],
-    queryFn: () => getToolRuns({ page, limit: 10 }),
+    queryKey: ['admin-tool-runs', page, source],
+    queryFn: () => getToolRuns({ page, limit: 10, source: source || undefined }),
   });
 
   return (
@@ -23,11 +26,18 @@ export default function AdminToolRuns() {
       </Head>
 
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">سجل استخدام الأدوات</h1>
             <p className="text-gray-500 mt-1">تتبع عمليات توليد الذكاء الاصطناعي</p>
           </div>
+          <SourceFilter
+            value={source}
+            onChange={(val) => {
+              setPage(1);
+              setSource(val || '');
+            }}
+          />
         </div>
 
         <Card className="overflow-hidden">
@@ -53,7 +63,9 @@ export default function AdminToolRuns() {
                       {run.user?.name} <br/>
                       <span className="text-xs text-gray-500">{run.user?.email}</span>
                     </td>
-                    <td className="px-6 py-4 text-gray-900">{run.tool?.name}</td>
+                    <td className="px-6 py-4 text-gray-900">
+                      {run.tool?.name || getToolBySlug(run.toolSlug)?.name || run.title || run.toolSlug}
+                    </td>
                     <td className="px-6 py-4 text-gray-600">{run.workspace?.name}</td>
                     <td className="px-6 py-4 text-gray-500">
                       {formatDateTime(run.createdAt)}

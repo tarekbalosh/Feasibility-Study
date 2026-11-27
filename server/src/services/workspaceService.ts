@@ -85,6 +85,47 @@ export async function getUserWorkspaces(userId: string) {
  * تُرجع null إن لم يكن عضواً في أي مساحة.
  */
 export async function getPrimaryWorkspace(userId: string, preferredWorkspaceId?: string) {
+  if (typeof (prisma as any).$queryRawUnsafe === "function") {
+    const rows = await prisma.$queryRawUnsafe<
+      Array<{
+        id: string;
+        name: string;
+        industry: string | null;
+        owner_id: string;
+        created_at: Date;
+        role: string;
+      }>
+    >(
+      preferredWorkspaceId
+        ? `SELECT w.id, w.name, w.industry, w.owner_id, w.created_at, wm.role
+           FROM workspace_members wm
+           INNER JOIN workspaces w ON w.id = wm.workspace_id
+           WHERE wm.user_id = $1 AND wm.status = 'active'
+           ORDER BY (w.id = $2) DESC, wm.invited_at DESC
+           LIMIT 1`
+        : `SELECT w.id, w.name, w.industry, w.owner_id, w.created_at, wm.role
+           FROM workspace_members wm
+           INNER JOIN workspaces w ON w.id = wm.workspace_id
+           WHERE wm.user_id = $1 AND wm.status = 'active'
+           ORDER BY wm.invited_at DESC
+           LIMIT 1`,
+      ...(preferredWorkspaceId ? [userId, preferredWorkspaceId] : [userId])
+    );
+
+    const r = rows[0];
+    if (!r) return null;
+    return toWorkspaceSummary(
+      {
+        id: r.id,
+        name: r.name,
+        industry: r.industry,
+        ownerId: r.owner_id,
+        createdAt: r.created_at,
+      },
+      r.role
+    );
+  }
+
   const workspaces = await getUserWorkspaces(userId);
   if (preferredWorkspaceId) {
     const matched = workspaces.find((w) => w.id === preferredWorkspaceId);

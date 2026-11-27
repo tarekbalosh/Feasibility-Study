@@ -1,6 +1,7 @@
 export * from './types';
 export * from './SearchInput';
 export * from './FilterSelect';
+export * from './SourceFilter';
 export * from './FilterMultiSelect';
 export * from './DateRangeFilter';
 export * from './DateRangePicker';

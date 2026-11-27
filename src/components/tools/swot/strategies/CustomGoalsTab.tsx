@@ -13,6 +13,8 @@ import {
   type SwotCustomGoal,
   type SaveSwotCustomGoalPayload
 } from "@/services/swotGoals.service";
+import { SourceSelect } from "@/components/plans/SourceSelect";
+import { cleanCustomSourceText } from "@/components/ui/filters";
 
 interface CustomGoalsTabProps {
   analysis: SwotAnalysis;
@@ -20,6 +22,10 @@ interface CustomGoalsTabProps {
 
 interface GoalFormState {
   goalText: string;
+  source: string;
+  customLabel: string;
+  isCustomInput: boolean;
+  referenceDetail: string;
   linkedStrengths: string[];
   linkedWeaknesses: string[];
   linkedOpportunities: string[];
@@ -28,6 +34,10 @@ interface GoalFormState {
 
 const emptyForm: GoalFormState = {
   goalText: "",
+  source: "swot",
+  customLabel: "",
+  isCustomInput: false,
+  referenceDetail: "",
   linkedStrengths: [],
   linkedWeaknesses: [],
   linkedOpportunities: [],
@@ -79,8 +89,23 @@ export const CustomGoalsTab: React.FC<CustomGoalsTabProps> = ({ analysis }) => {
     }
 
     try {
+      const isCustom = formData.source === "custom" || formData.isCustomInput;
+      const cleanedCustom = isCustom ? cleanCustomSourceText(formData.customLabel) : "";
+      if (isCustom && !cleanedCustom) {
+        toast.error("اسم المرجع المخصص مطلوب.");
+        return;
+      }
+
+      const isManagement = formData.source === "management";
+      const isKpi = formData.source === "kpi";
+      const sourceType = isCustom ? "custom" : isManagement ? "management" : isKpi ? "kpi" : "tool";
+      const toolSlug = sourceType === "tool" ? (formData.source || "swot") : null;
+
       const payload: SaveSwotCustomGoalPayload = {
         goalText: formData.goalText,
+        sourceType,
+        toolSlug,
+        referenceDetail: isCustom ? cleanedCustom : formData.referenceDetail.trim() || null,
         linkedStrengths: formData.linkedStrengths,
         linkedWeaknesses: formData.linkedWeaknesses,
         linkedOpportunities: formData.linkedOpportunities,
@@ -131,8 +156,20 @@ export const CustomGoalsTab: React.FC<CustomGoalsTabProps> = ({ analysis }) => {
   const startEdit = (goal: SwotCustomGoal) => {
     setEditingId(goal.id);
     setIsAdding(true);
+    const isCustom = goal.sourceType === "custom";
+    const goalSource = isCustom
+      ? "custom"
+      : goal.sourceType === "management"
+        ? "management"
+        : goal.sourceType === "kpi"
+          ? "kpi"
+          : goal.toolSlug || "swot";
     setFormData({
       goalText: goal.goalText,
+      source: goalSource,
+      customLabel: isCustom ? cleanCustomSourceText(goal.referenceDetail) : "",
+      isCustomInput: isCustom,
+      referenceDetail: goal.referenceDetail || "",
       linkedStrengths: goal.linkedStrengths,
       linkedWeaknesses: goal.linkedWeaknesses,
       linkedOpportunities: goal.linkedOpportunities,
@@ -236,6 +273,47 @@ export const CustomGoalsTab: React.FC<CustomGoalsTabProps> = ({ analysis }) => {
               onChange={(e) => setFormData({ ...formData, goalText: e.target.value })}
               placeholder="مثال: زيادة قاعدة العملاء بنسبة 30% خلال 6 أشهر"
             />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <SourceSelect
+              source={formData.source}
+              customLabel={formData.customLabel}
+              isCustomInput={formData.isCustomInput}
+              label="مرجع الهدف"
+              required={false}
+              onChange={(next) =>
+                setFormData({
+                  ...formData,
+                  source: next.source,
+                  customLabel: next.customLabel,
+                  isCustomInput: next.isCustomInput,
+                })
+              }
+            />
+
+            {formData.source !== "custom" && !formData.isCustomInput && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-semibold text-slate-700">
+                  {formData.source === "management"
+                    ? "اسم الإدارة / القسم"
+                    : formData.source === "kpi"
+                      ? "اسم المؤشر (KPI)"
+                      : "تفصيل المرجع (اختياري)"}
+                </label>
+                <Input
+                  value={formData.referenceDetail}
+                  onChange={(e) => setFormData({ ...formData, referenceDetail: e.target.value })}
+                  placeholder={
+                    formData.source === "management"
+                      ? "مثال: إدارة التسويق"
+                      : formData.source === "kpi"
+                        ? "مثال: رفع المبيعات إلى 2 مليون"
+                        : "مثال: تحليل SWOT الرئيسي"
+                  }
+                />
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">

@@ -1,8 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  ChevronDown,
   ExternalLink,
   Plus,
   Loader2,
@@ -16,34 +15,41 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '@/lib/axios';
+import { getToolStartPath } from '@/config/tools.registry';
 import { useOrgMembers } from '@/hooks/useOrg';
-import { TaskModal, TaskFormData } from '@/components/tools/swot/tasks/TaskModal';
+import { TaskFormModal, type TaskFormData } from '@/components/tasks/TaskFormModal';
+import { formatDate } from '@/utils/formatters';
+import {
+  GROUP_BG,
+  GROUP_ACCENTS,
+  ROW_BATCH_SIZE,
+  normalizeGoalGroups,
+  sliceRowsByGoalBoundary,
+  computeRowsSummary,
+  cleanReferenceDetail,
+} from '@/components/plans/sheetHelpers';
 
 interface AllPlansSheetProps {
   sheet: any;
   isLoading: boolean;
   isError: boolean;
   searchQuery: string;
+  filterResetKey?: string;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
   onLoadMore: () => void;
   isFetchingMore?: boolean;
 }
 
-const GROUP_BG = ['#f3f9d2', '#dff3e4', '#dbeefb', '#fde9d6', '#eee1f7', '#fce6e6'];
-const GROUP_ACCENTS = ['#059669', '#0284c7', '#d97706', '#7c3aed', '#db2777', '#0d9488'];
-
 const REF_LABEL: Record<string, { text: string; cls: string }> = {
-  kpi: { text: 'KPIs', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-  swot: { text: 'SWOT', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  need: { text: 'الاحتياج', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-};
-
-const TOOL_LABEL: Record<string, string> = {
-  swot: 'تحليل SWOT',
-  pest: 'تحليل PEST',
-  porter: 'قوى بورتر',
-  'feasibility-study': 'دراسة الجدوى',
+  kpi: { text: 'KPI', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  management: { text: 'الإدارة', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  custom: { text: 'مخصص', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  swot: { text: 'تحليل SWOT', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  pest: { text: 'تحليل PEST', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  porter: { text: 'تحليل قوى بورتر الخمس', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  'feasibility-study': { text: 'دراسة الجدوى الذكية', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+  need: { text: 'الإدارة', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
 };
 
 const IMP_LABEL: Record<string, { text: string; cls: string }> = {
@@ -61,54 +67,19 @@ const ST_LABEL: Record<string, { text: string; cls: string }> = {
 
 const formatLatin = (n: number) => Number(n || 0).toLocaleString('en-US');
 
-interface RefGroup {
-  key: string;
-  referenceType: string | null;
-  referenceDetail: string;
-  rows: any[];
-}
-
-interface PlanGroup {
-  planId: string;
-  planName: string;
-  departmentName: string;
-  toolSlug: string | null;
-  sourceType: 'plan' | 'tool';
-  canEditContent: boolean;
-  refGroups: RefGroup[];
-  goalCount: number;
-  taskCount: number;
-  avgProgress: number;
-  totalBudget: number;
-  accentColor: string;
-}
-
-type VirtualItem =
-  | { type: 'plan-header'; key: string; pg: PlanGroup; collapsed: boolean }
-  | { type: 'ref-header'; key: string; rg: RefGroup }
-  | { type: 'row'; key: string; r: any; planHref: string; canEditPlan: boolean };
-
-const ROW_HEIGHT = 48;
-const VIRTUALIZE_THRESHOLD = 60;
-const OVERSCAN = 10;
-
 export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
   sheet,
   isLoading,
   isError,
   searchQuery,
+  filterResetKey,
   hasActiveFilters,
   onClearFilters,
   onLoadMore,
   isFetchingMore = false,
 }) => {
   const queryClient = useQueryClient();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState(560);
-
-  // الحالة الافتراضية: كل الخطط مطوية ما عدا الأولى
-  const [collapsedPlans, setCollapsedPlans] = useState<Record<string, boolean>>({});
+  const [visibleRowLimit, setVisibleRowLimit] = useState(ROW_BATCH_SIZE);
   const [addTaskTarget, setAddTaskTarget] = useState<{
     goalId: string;
     goalTitle: string;
@@ -120,6 +91,11 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     isSwotRunGoal: boolean;
   } | null>(null);
   const [savingTask, setSavingTask] = useState(false);
+
+  // إعادة ضبط عدد الصفوف المرئية عند تغيّر الفلاتر أو البحث فقط (لا عند تحميل صفحة جديدة)
+  useEffect(() => {
+    setVisibleRowLimit(ROW_BATCH_SIZE);
+  }, [filterResetKey, searchQuery]);
 
   const canEditAny = Boolean(sheet?.access?.canEditContent);
   const { data: orgMembersData } = useOrgMembers(canEditAny);
@@ -134,13 +110,20 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     }));
   }, [orgMembersData]);
 
-  const rows: any[] = sheet?.rows ?? [];
+  const rawRows: any[] = sheet?.rows ?? [];
   const planMetas: any[] = sheet?.plans ?? [];
   const metaMap = useMemo(() => {
     const m = new Map<string, any>();
     planMetas.forEach((p) => m.set(p.id, p));
     return m;
   }, [planMetas]);
+
+  // الصفوف المسطّحة مرتبة بثبات: الخطة ← رقم الهدف ← المهام
+  const rows = useMemo(() => normalizeGoalGroups(rawRows), [rawRows]);
+  const visibleRows = useMemo(
+    () => sliceRowsByGoalBoundary(rows, visibleRowLimit),
+    [rows, visibleRowLimit]
+  );
 
   const hasDepartment = useMemo(
     () =>
@@ -150,146 +133,81 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     [rows]
   );
 
-  // تجميع على مستويين: الخطة ← المرجع ← الأهداف والمهام
-  const planGroups: PlanGroup[] = useMemo(() => {
-    const map = new Map<string, PlanGroup>();
-    rows.forEach((r) => {
-      const pKey = r.planId || 'unknown';
-      let pg = map.get(pKey);
-      if (!pg) {
-        const meta = metaMap.get(pKey);
-        const idx = map.size;
-        const rawDept =
-          r.departmentName && r.departmentName.trim() !== '' && r.departmentName.trim() !== '—'
+  const colCount = hasDepartment ? 13 : 12;
+
+  const renderRowSourceCell = (r: any) => {
+    const isOrphanNoRef = !r.goalId && !r.referenceType && !r.referenceDetail && !r.sourceRun;
+    if (isOrphanNoRef) {
+      return <span className="text-gray-400">—</span>;
+    }
+
+    const rType =
+      r.sourceType === 'custom' || r.referenceType === 'custom'
+        ? 'custom'
+        : r.referenceType ||
+          r.source ||
+          (r.sourceType === 'management'
+            ? 'management'
+            : r.sourceType === 'kpi'
+              ? 'kpi'
+              : r.toolSlug || r.sourceRun?.toolSlug) ||
+          null;
+    const refMeta = rType ? REF_LABEL[rType] : null;
+    const detail = cleanReferenceDetail(
+      r.referenceDetail ||
+        (rType === 'management'
+          ? r.departmentName && r.departmentName !== '—'
             ? r.departmentName
-            : '';
-        pg = {
-          planId: pKey,
-          planName: meta?.name || r.planName || 'خطة تشغيلية',
-          departmentName: rawDept,
-          toolSlug: meta?.toolSlug || r.sourceRun?.toolSlug || null,
-          sourceType: meta?.sourceType || 'plan',
-          canEditContent: Boolean(meta?.canEditContent ?? r.canEdit),
-          refGroups: [],
-          goalCount: 0,
-          taskCount: 0,
-          avgProgress: 0,
-          totalBudget: 0,
-          accentColor: GROUP_ACCENTS[idx % GROUP_ACCENTS.length],
-        };
-        map.set(pKey, pg);
-      }
+            : ''
+          : rType === 'kpi' || rType === 'custom'
+            ? ''
+            : r.sourceRun?.title || '')
+    );
+    const openHref =
+      r.sourceType !== 'management' &&
+      r.sourceType !== 'kpi' &&
+      r.sourceType !== 'custom' &&
+      r.sourceRun?.id &&
+      r.sourceRun?.toolSlug
+        ? `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`
+        : null;
 
-      const rDetail = r.referenceDetail || r.sourceRun?.title || 'بدون مرجع';
-      const rKey = `${pKey}::${r.referenceType || 'none'}::${r.sourceRun?.id || rDetail}`;
-      let rg = pg.refGroups.find((x) => x.key === rKey);
-      if (!rg) {
-        rg = {
-          key: rKey,
-          referenceType: r.referenceType || null,
-          referenceDetail: rDetail,
-          rows: [],
-        };
-        pg.refGroups.push(rg);
-      }
-      rg.rows.push(r);
-    });
+    if (!refMeta && !detail) {
+      return <span className="text-gray-400">—</span>;
+    }
 
-    map.forEach((pg) => {
-      const goalIds = new Set<string>();
-      let progressSum = 0;
-      let progressCount = 0;
-      pg.refGroups.forEach((rg) => {
-        rg.rows.forEach((r) => {
-          if (r.goalId && !goalIds.has(r.goalId)) {
-            goalIds.add(r.goalId);
-            progressSum += Number(r.goalProgress || 0);
-            progressCount += 1;
-          }
-          if (r.taskId) {
-            pg.taskCount += 1;
-            pg.totalBudget += Number(r.budget || 0);
-          }
-        });
-      });
-      pg.goalCount = goalIds.size || (pg.refGroups.length > 0 ? 1 : 0);
-      pg.avgProgress = progressCount > 0 ? Math.round(progressSum / progressCount) : 0;
-    });
-
-    return Array.from(map.values());
-  }, [rows, metaMap]);
-
-  const isPlanCollapsed = (planId: string, idx: number) => {
-    // عند البحث: الخطط المطابقة تُفتح تلقائيًا
-    if (searchQuery.trim().length > 0) return false;
-    if (collapsedPlans[planId] !== undefined) return collapsedPlans[planId];
-    return idx > 0;
+    return (
+      <div className="flex flex-col items-start gap-1 max-w-[130px] text-right">
+        {refMeta ? (
+          openHref ? (
+            <Link
+              href={openHref}
+              onClick={(e) => e.stopPropagation()}
+              title={`فتح تحليل: ${detail || refMeta.text}`}
+              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border hover:brightness-95 transition-all ${refMeta.cls}`}
+            >
+              <span>{refMeta.text}</span>
+              <ExternalLink size={10} className="shrink-0" />
+            </Link>
+          ) : (
+            <span
+              className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border ${refMeta.cls}`}
+            >
+              {refMeta.text}
+            </span>
+          )
+        ) : null}
+        {detail ? (
+          <span
+            className="text-[10px] text-gray-500 font-medium truncate max-w-[125px] block leading-tight"
+            title={detail}
+          >
+            {detail}
+          </span>
+        ) : null}
+      </div>
+    );
   };
-
-  const togglePlan = (planId: string, idx: number) => {
-    setCollapsedPlans((prev) => {
-      const current = prev[planId] !== undefined ? prev[planId] : idx > 0;
-      return { ...prev, [planId]: !current };
-    });
-  };
-
-  const virtualItems: VirtualItem[] = useMemo(() => {
-    const items: VirtualItem[] = [];
-    planGroups.forEach((pg, idx) => {
-      const collapsed = isPlanCollapsed(pg.planId, idx);
-      const planHref =
-        pg.sourceType === 'tool'
-          ? `/dashboard/plans/${pg.planId}?source=tool`
-          : `/dashboard/plans/${pg.planId}`;
-
-      items.push({
-        type: 'plan-header',
-        key: `plan:${pg.planId}`,
-        pg,
-        collapsed,
-      });
-
-      if (!collapsed) {
-        pg.refGroups.forEach((rg) => {
-          items.push({
-            type: 'ref-header',
-            key: `ref:${rg.key}`,
-            rg,
-          });
-          rg.rows.forEach((r) => {
-            items.push({
-              type: 'row',
-              key: `row:${pg.planId}:${r.rowId}`,
-              r,
-              planHref,
-              canEditPlan: pg.canEditContent,
-            });
-          });
-        });
-      }
-    });
-    return items;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planGroups, collapsedPlans, searchQuery]);
-
-  const shouldVirtualize = virtualItems.length > VIRTUALIZE_THRESHOLD;
-  const startIndex = shouldVirtualize
-    ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
-    : 0;
-  const endIndex = shouldVirtualize
-    ? Math.min(
-        virtualItems.length,
-        Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN
-      )
-    : virtualItems.length;
-
-  const visibleItems = virtualItems.slice(startIndex, endIndex);
-  const topPadding = shouldVirtualize ? startIndex * ROW_HEIGHT : 0;
-  const bottomPadding = shouldVirtualize
-    ? Math.max(0, (virtualItems.length - endIndex) * ROW_HEIGHT)
-    : 0;
-
-  const colCount = hasDepartment ? 11 : 10;
 
   const handleOpenAddTask = (r: any) => {
     if (!r?.goalId) return;
@@ -368,7 +286,10 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
       }
 
       toast.success(items.length > 1 ? `تمت إضافة ${items.length} مهام بنجاح` : 'تمت إضافة المهمة بنجاح');
+      queryClient.invalidateQueries({ queryKey: ['plan-sheet'] });
       queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-goals'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] });
       if (!addAnother) {
         setAddTaskTarget(null);
       } else {
@@ -421,37 +342,16 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     );
   }
 
+  const fallbackSummary = computeRowsSummary(rows);
+  const distinctPlansCount = new Set(rows.map((r) => r.planId).filter(Boolean)).size;
   const summary = sheet?.summary ?? {
-    totalPlans: planGroups.length,
-    totalGoals: sheet?.totals?.goals ?? 0,
-    totalTasks: rows.filter((r) => Boolean(r.taskId)).length,
-    overdueTasks: rows.filter((r) => r.status === 'overdue').length,
-    avgProgress: 0,
-    totalBudget: sheet?.totals?.budget ?? 0,
+    totalPlans: distinctPlansCount,
+    totalGoals: sheet?.totals?.goals ?? fallbackSummary.totalGoals,
+    totalTasks: fallbackSummary.totalTasks,
+    overdueTasks: fallbackSummary.overdueTasks,
+    avgProgress: fallbackSummary.avgProgress,
+    totalBudget: sheet?.totals?.budget ?? fallbackSummary.totalBudget,
   };
-
-  if (rows.length === 0) {
-    return (
-      <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center flex flex-col items-center justify-center">
-        <Briefcase size={32} className="text-gray-300 mb-3" />
-        <h3 className="text-lg font-bold text-gray-900 mb-1">
-          {hasActiveFilters ? 'لا توجد صفوف مطابقة للفلاتر' : 'لا توجد خطط لعرضها'}
-        </h3>
-        <p className="text-gray-500 text-sm mb-4">
-          {hasActiveFilters ? 'جرّب تغيير البحث أو إزالة بعض الفلاتر.' : 'ستظهر هنا جميع الخطط التشغيلية وأهدافها ومهامها.'}
-        </p>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-          >
-            مسح الفلاتر
-          </button>
-        )}
-      </div>
-    );
-  }
 
   const summaryCards = [
     { label: 'إجمالي الخطط', value: formatLatin(summary.totalPlans), icon: Briefcase, cls: 'text-emerald-600 bg-emerald-50' },
@@ -462,13 +362,27 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     { label: 'إجمالي الموازنة', value: formatLatin(summary.totalBudget), icon: Wallet, cls: 'text-teal-600 bg-teal-50' },
   ];
 
+  const hasMoreLoadedRows = visibleRows.length < rows.length;
+  const hasMoreServerPlans = Boolean(sheet?.pagination?.hasMore);
+
+  const handleLoadMoreClick = () => {
+    if (hasMoreLoadedRows) {
+      setVisibleRowLimit((prev) => prev + ROW_BATCH_SIZE);
+      return;
+    }
+    if (hasMoreServerPlans) {
+      setVisibleRowLimit((prev) => Math.max(prev + ROW_BATCH_SIZE, rows.length + ROW_BATCH_SIZE));
+      onLoadMore();
+    }
+  };
+
   const th =
-    'bg-emerald-800 text-white font-bold text-xs px-3 py-2.5 border border-emerald-900/40 whitespace-nowrap sticky top-0 z-10 text-center';
+    'bg-emerald-800 text-white font-bold text-xs px-3 py-2.5 border border-emerald-900/40 whitespace-nowrap sticky top-0 z-20 text-center';
   const td = 'border border-gray-200 px-3 py-2 text-xs text-gray-800 align-middle text-center';
 
   return (
     <div dir="rtl" className="space-y-4 pb-12">
-      {/* بطاقات الملخص أعلى الجدول */}
+      {/* بطاقات الملخص أعلى الجدول — محسوبة من كامل البيانات المصفّاة */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {summaryCards.map((c) => {
           const Icon = c.icon;
@@ -482,261 +396,259 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
               </div>
               <div className="min-w-0">
                 <p className="text-[11px] text-gray-500 font-medium truncate">{c.label}</p>
-                <p className="text-base font-bold text-gray-900">{c.value}</p>
+                <p className="text-base font-bold text-gray-900 tabular-nums">{c.value}</p>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* الجدول الشامل المجمّع */}
-      <div
-        ref={scrollContainerRef}
-        onScroll={(e) => {
-          const target = e.currentTarget;
-          setScrollTop(target.scrollTop);
-          setViewportHeight(target.clientHeight);
-        }}
-        className="overflow-auto max-h-[68vh] rounded-xl border border-gray-300 bg-white shadow-sm"
-      >
-        <table className="w-full border-collapse min-w-[1100px]">
-          <thead>
-            <tr>
-              <th className={`${th} min-w-[160px]`}>الخطة</th>
-              {hasDepartment && <th className={`${th} min-w-[115px]`}>الإدارة / القسم</th>}
-              <th className={`${th} min-w-[220px]`}>الهدف</th>
-              <th className={`${th} min-w-[175px]`}>المهمة</th>
-              <th className={`${th} min-w-[80px]`}>وزنها النسبي</th>
-              <th className={`${th} min-w-[110px]`}>المسؤول</th>
-              <th className={`${th} min-w-[110px]`}>المعني بالمتابعة</th>
-              <th className={`${th} min-w-[85px]`}>الأهمية</th>
-              <th className={`${th} min-w-[95px]`}>الحالة</th>
-              <th className={`${th} min-w-[90px]`}>نسبة الإنجاز</th>
-              <th className={`${th} min-w-[95px]`}>الموازنة</th>
-            </tr>
-          </thead>
+      {rows.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center flex flex-col items-center justify-center">
+          <Briefcase size={32} className="text-gray-300 mb-3" />
+          <h3 className="text-lg font-bold text-gray-900 mb-1">
+            {hasActiveFilters ? 'لا توجد صفوف مطابقة للفلاتر' : 'لا توجد خطط لعرضها'}
+          </h3>
+          <p className="text-gray-500 text-sm mb-4">
+            {hasActiveFilters
+              ? 'جرّب تغيير البحث أو إزالة بعض الفلاتر.'
+              : 'ستظهر هنا جميع الخطط التشغيلية وأهدافها ومهامها.'}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+            >
+              مسح الفلاتر
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* الجدول المسطّح لجميع الخطط */}
+          <div className="overflow-auto max-h-[68vh] rounded-xl border border-gray-300 bg-white shadow-sm">
+            <table className="w-full border-collapse min-w-[1180px]">
+              <thead>
+                <tr>
+                  <th className={`${th} min-w-[150px]`}>الخطة</th>
+                  {hasDepartment && <th className={`${th} min-w-[105px]`}>الإدارة / القسم</th>}
+                  <th className={`${th} min-w-[200px]`}>الهدف</th>
+                  <th className={`${th} min-w-[130px] max-w-[140px]`}>مرجع الهدف</th>
+                  <th className={`${th} min-w-[165px]`}>المهمة</th>
+                  <th className={`${th} min-w-[75px]`}>وزنها النسبي</th>
+                  <th className={`${th} min-w-[100px]`}>المسؤول</th>
+                  <th className={`${th} min-w-[100px]`}>المعني بالمتابعة</th>
+                  <th className={`${th} min-w-[80px]`}>الأهمية</th>
+                  <th className={`${th} min-w-[90px]`}>الحالة</th>
+                  <th className={`${th} min-w-[85px]`}>نسبة الإنجاز</th>
+                  <th className={`${th} min-w-[100px]`}>نسبة إنجاز الهدف</th>
+                  <th className={`${th} min-w-[90px]`}>الموازنة</th>
+                </tr>
+              </thead>
 
-          <tbody>
-            {topPadding > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={colCount} style={{ height: `${topPadding}px`, padding: 0, border: 0 }} />
-              </tr>
-            )}
+              <tbody>
+                {visibleRows.map((r) => {
+                  const bg = GROUP_BG[r.groupIndex % GROUP_BG.length];
+                  const accentColor = GROUP_ACCENTS[r.groupIndex % GROUP_ACCENTS.length];
+                  const imp = r.importance ? IMP_LABEL[r.importance] : null;
+                  const st = r.status ? ST_LABEL[r.status] : null;
+                  const span = r.isGroupStart ? { rowSpan: r.groupSize } : null;
+                  const gs = r.isGroupStart ? 'border-t border-t-gray-300' : '';
+                  const meta = metaMap.get(r.planId);
+                  const planHref =
+                    meta?.sourceType === 'tool'
+                      ? `/dashboard/plans/${r.planId}?source=tool`
+                      : `/dashboard/plans/${r.planId}`;
+                  const canEditPlan = Boolean(meta?.canEditContent ?? r.canEdit);
 
-            {visibleItems.map((item) => {
-              if (item.type === 'plan-header') {
-                const { pg, collapsed } = item;
-                const planHref =
-                  pg.sourceType === 'tool'
-                    ? `/dashboard/plans/${pg.planId}?source=tool`
-                    : `/dashboard/plans/${pg.planId}`;
-                const idx = planGroups.findIndex((x) => x.planId === pg.planId);
-
-                return (
-                  <tr
-                    key={item.key}
-                    onClick={() => togglePlan(pg.planId, idx)}
-                    className="bg-slate-50 hover:bg-slate-100/80 border-b border-gray-300 cursor-pointer select-none transition-colors"
-                  >
-                    <td
-                      colSpan={colCount}
-                      className="px-4 py-2.5 text-right"
-                      style={{ borderRight: `4px solid ${pg.accentColor}` }}
+                  return (
+                    <tr
+                      key={`${r.planId}:${r.rowId}`}
+                      style={{ backgroundColor: bg }}
+                      className={`${gs} hover:brightness-98 transition-all`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <ChevronDown
-                            size={16}
-                            className={`text-slate-500 transition-transform duration-150 ${
-                              collapsed ? 'rotate-90' : ''
-                            }`}
-                          />
-                          <Link
-                            href={planHref}
-                            onClick={(e) => e.stopPropagation()}
-                            className="font-bold text-sm text-gray-900 hover:text-emerald-700 hover:underline transition-colors"
-                          >
-                            {pg.planName}
-                          </Link>
-                          {pg.toolSlug && (
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              {TOOL_LABEL[pg.toolSlug] || pg.toolSlug}
-                            </span>
+                      {span && (
+                        <td
+                          {...span}
+                          style={{ backgroundColor: bg, borderInlineStart: `4px solid ${accentColor}` }}
+                          className={`${td} text-right font-semibold`}
+                        >
+                          {r.planId ? (
+                            <Link href={planHref} className="text-emerald-800 hover:underline">
+                              {r.planName || '—'}
+                            </Link>
+                          ) : (
+                            <span>{r.planName || '—'}</span>
                           )}
-                          {pg.departmentName && (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white text-gray-600 border border-gray-200">
-                              {pg.departmentName}
-                            </span>
-                          )}
-                        </div>
+                        </td>
+                      )}
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-600 font-medium">
-                            {formatLatin(pg.goalCount)} هدف
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-600 font-medium">
-                            {formatLatin(pg.taskCount)} مهمة
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-700 font-semibold">
-                            متوسط الإنجاز: {formatLatin(pg.avgProgress)}%
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
-                            الموازنة: {formatLatin(pg.totalBudget)}
-                          </span>
-                          <Link
-                            href={planHref}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-50 font-semibold transition-colors"
+                      {hasDepartment && span && (
+                        <td {...span} style={{ backgroundColor: bg }} className={`${td} font-semibold`}>
+                          {r.departmentName && r.departmentName.trim() !== '' ? r.departmentName : '—'}
+                        </td>
+                      )}
+
+                      {span && (
+                        <td
+                          {...span}
+                          style={{ backgroundColor: bg }}
+                          className={`${td} text-right font-semibold text-gray-900`}
+                        >
+                          <div className="flex items-start justify-between gap-1.5">
+                            <span>{r.goalTitle || '—'}</span>
+                            {canEditPlan && r.goalId && r.taskId && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddTask(r)}
+                                title="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-300/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 transition-colors"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+
+                      {span && (
+                        <td
+                          {...span}
+                          style={{ backgroundColor: bg }}
+                          className={`${td} max-w-[140px] text-right align-middle`}
+                        >
+                          {renderRowSourceCell(r)}
+                        </td>
+                      )}
+
+                      <td
+                        className={`${td} text-right`}
+                        title={r.dueDate ? `الاستحقاق: ${formatDate(r.dueDate)}` : undefined}
+                      >
+                        {r.taskId ? (
+                          <span>{r.meansTitle || '—'}</span>
+                        ) : (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-gray-400 text-xs">— بلا مهام —</span>
+                            {canEditPlan && r.goalId && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddTask(r)}
+                                title="إضافة مهام لهذا الهدف"
+                                aria-label="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 rounded border border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 transition-colors"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className={td}>
+                        {r.taskId && r.weight !== null && r.weight !== undefined ? `${formatLatin(r.weight)}%` : '—'}
+                      </td>
+                      <td className={td}>{r.assigneeName || '—'}</td>
+                      <td className={td}>{r.followerName || '—'}</td>
+                      <td className={td}>
+                        {imp ? (
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${imp.cls}`}
                           >
-                            <span>فتح الخطة</span>
-                            <ExternalLink size={11} />
-                          </Link>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              }
-
-              if (item.type === 'ref-header') {
-                const { rg } = item;
-                const ref = rg.referenceType ? REF_LABEL[rg.referenceType] : null;
-                return (
-                  <tr key={item.key} className="bg-emerald-50/40 border-b border-gray-200">
-                    <td colSpan={colCount} className="px-6 py-1.5 text-right">
-                      <div className="flex items-center gap-2 text-xs">
-                        {ref ? (
-                          <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${ref.cls}`}>
-                            {ref.text}
+                            {imp.text}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded border text-[10px] font-semibold bg-gray-100 text-gray-600 border-gray-200">
-                            المرجع
-                          </span>
+                          '—'
                         )}
-                        <span className="font-semibold text-gray-700 truncate max-w-xl">
-                          {rg.referenceDetail}
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              }
+                      </td>
+                      <td className={td}>
+                        {st ? (
+                          <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${st.cls}`}>
+                            {st.text}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={td}>
+                        {r.progress !== null && r.progress !== undefined ? `${formatLatin(r.progress)}%` : '—'}
+                      </td>
 
-              const { r, planHref, canEditPlan } = item;
-              const bg = GROUP_BG[r.groupIndex % GROUP_BG.length];
-              const imp = r.importance ? IMP_LABEL[r.importance] : null;
-              const st = r.status ? ST_LABEL[r.status] : null;
+                      {span && (
+                        <td {...span} style={{ backgroundColor: bg }} className={`${td} font-bold`}>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span>{formatLatin(r.goalProgress ?? 0)}%</span>
+                            <span className="w-12 h-1 rounded-full bg-white/70 overflow-hidden">
+                              <span
+                                className="block h-full bg-emerald-500"
+                                style={{ width: `${Math.min(100, Math.max(0, Number(r.goalProgress || 0)))}%` }}
+                              />
+                            </span>
+                          </div>
+                        </td>
+                      )}
 
-              return (
-                <tr key={item.key} style={{ backgroundColor: bg }} className="hover:brightness-98 transition-all">
-                  <td className={`${td} text-right font-semibold`}>
-                    <Link href={planHref} className="text-emerald-800 hover:underline">
-                      {r.planName || '—'}
-                    </Link>
+                      <td className={`${td} font-semibold`}>
+                        {r.taskId && r.budget !== null && r.budget !== undefined ? formatLatin(r.budget) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+
+              <tfoot>
+                <tr className="bg-emerald-100 font-bold text-emerald-950 border-t-2 border-emerald-300">
+                  <td
+                    colSpan={colCount - 1}
+                    className="sticky bottom-0 z-10 bg-emerald-100 px-4 py-3 text-sm text-center border-t-2 border-emerald-300"
+                  >
+                    مجموع الموازنة
                   </td>
-                  {hasDepartment && (
-                    <td className={td}>
-                      {r.departmentName && r.departmentName.trim() !== '' ? r.departmentName : '—'}
-                    </td>
-                  )}
-                  <td className={`${td} text-right font-semibold text-gray-900`}>
-                    {r.goalTitle || '—'}
-                  </td>
-                  <td className={`${td} text-right`}>
-                    {r.taskId ? (
-                      <span>{r.meansTitle || '—'}</span>
-                    ) : canEditPlan && r.goalId ? (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenAddTask(r)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 border border-emerald-300 text-emerald-700 hover:bg-emerald-600 hover:text-white text-[11px] font-semibold transition-colors"
-                      >
-                        <Plus size={12} /> إضافة مهام
-                      </button>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className={td}>
-                    {r.weight !== null && r.weight !== undefined ? `${formatLatin(r.weight)}%` : '—'}
-                  </td>
-                  <td className={td}>{r.assigneeName || '—'}</td>
-                  <td className={td}>{r.followerName || '—'}</td>
-                  <td className={td}>
-                    {imp ? (
-                      <span className={`inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${imp.cls}`}>
-                        {imp.text}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className={td}>
-                    {st ? (
-                      <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${st.cls}`}>
-                        {st.text}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className={td}>
-                    {r.progress !== null && r.progress !== undefined ? `${formatLatin(r.progress)}%` : '—'}
-                  </td>
-                  <td className={`${td} font-semibold`}>
-                    {r.budget !== null && r.budget !== undefined ? formatLatin(r.budget) : '—'}
+                  <td className="sticky bottom-0 z-10 bg-emerald-100 px-3 py-3 text-sm text-center border-t-2 border-emerald-300 tabular-nums">
+                    {formatLatin(summary.totalBudget)}
                   </td>
                 </tr>
-              );
-            })}
+              </tfoot>
+            </table>
+          </div>
 
-            {bottomPadding > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={colCount} style={{ height: `${bottomPadding}px`, padding: 0, border: 0 }} />
-              </tr>
-            )}
-          </tbody>
-
-          <tfoot>
-            <tr className="bg-emerald-100 font-bold text-emerald-950 border-t-2 border-emerald-300">
-              <td colSpan={colCount - 1} className="px-4 py-3 text-sm text-center">
-                مجموع الموازنة
-              </td>
-              <td className="px-3 py-3 text-sm text-center">
-                {formatLatin(summary.totalBudget)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      {/* تحميل المزيد من الخطط */}
-      {sheet?.pagination?.hasMore && (
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            disabled={isFetchingMore}
-            onClick={onLoadMore}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold transition-colors shadow-xs disabled:opacity-60"
-          >
-            {isFetchingMore && <Loader2 size={15} className="animate-spin" />}
-            <span>
-              تحميل المزيد ({formatLatin(sheet.plans?.length ?? 0)} من {formatLatin(sheet.pagination.totalPlans)} خطة)
-            </span>
-          </button>
-        </div>
+          {/* تحميل المزيد من الصفوف أو الخطط */}
+          {(hasMoreLoadedRows || hasMoreServerPlans) && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                disabled={isFetchingMore}
+                onClick={handleLoadMoreClick}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold transition-colors shadow-xs disabled:opacity-60"
+              >
+                {isFetchingMore && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {hasMoreLoadedRows
+                    ? `تحميل المزيد (عرض ${formatLatin(visibleRows.length)} من ${formatLatin(rows.length)} صف${
+                        hasMoreServerPlans
+                          ? ` • ${formatLatin(sheet.plans?.length ?? 0)} من ${formatLatin(sheet.pagination.totalPlans)} خطة`
+                          : ''
+                      })`
+                    : `تحميل المزيد (${formatLatin(sheet.plans?.length ?? 0)} من ${formatLatin(sheet.pagination.totalPlans)} خطة)`}
+                </span>
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* نافذة إضافة مهمة للأهداف الفارغة */}
       {addTaskTarget && (
-        <TaskModal
+        <TaskFormModal
           open={true}
           onClose={() => {
             if (!savingTask) setAddTaskTarget(null);
           }}
           onSave={handleSaveTask}
+          mode="add"
           initialData={null}
+          goalId={addTaskTarget.goalId}
           goalText={addTaskTarget.goalTitle}
           goalIndex={addTaskTarget.goalIndex}
           taskIndex={addTaskTarget.taskCount + 1}

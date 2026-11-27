@@ -22,7 +22,7 @@ import {
 import axios from '@/lib/axios';
 import { toast } from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { FilterBar, FilterItemConfig, FilterValues } from '@/components/ui/filters';
+import { FilterBar, FilterItemConfig, FilterValues, useSourceFilterConfig } from '@/components/ui/filters';
 
 // ProjectCard and ProjectCardSkeleton are imported from @/components/dashboard/ProjectCard
 
@@ -46,7 +46,28 @@ export default function Projects() {
   const [search, setSearch] = useState(() => (typeof router.query.search === 'string' ? router.query.search : ''));
   const [statusFilter, setStatusFilter] = useState(() => (typeof router.query.status === 'string' ? router.query.status : ''));
   const [deptFilter, setDeptFilter] = useState(() => (typeof router.query.department === 'string' ? router.query.department : ''));
-  const [toolSlugFilter, setToolSlugFilter] = useState(() => (typeof router.query.tool === 'string' ? router.query.tool : ''));
+  const [sourceFilter, setSourceFilter] = useState(() => {
+    if (typeof router.query.source === 'string') return router.query.source;
+    if (typeof router.query.tool === 'string') return router.query.tool;
+    if (typeof router.query.type === 'string') return router.query.type;
+    return '';
+  });
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const urlSource =
+      typeof router.query.source === 'string'
+        ? router.query.source
+        : typeof router.query.tool === 'string'
+          ? router.query.tool
+          : typeof router.query.type === 'string'
+            ? router.query.type
+            : undefined;
+    if (urlSource !== undefined && urlSource !== sourceFilter) {
+      setSourceFilter(urlSource);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.source, router.query.tool, router.query.type]);
 
   // Sync to URL
   useEffect(() => {
@@ -62,16 +83,15 @@ export default function Projects() {
     if (deptFilter) nextQuery.department = deptFilter;
     else delete nextQuery.department;
 
-    if (toolSlugFilter) nextQuery.tool = toolSlugFilter;
-    else delete nextQuery.tool;
+    if (sourceFilter) nextQuery.source = sourceFilter;
+    else delete nextQuery.source;
+    delete nextQuery.tool;
+    delete nextQuery.type;
 
     router.push({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
-  }, [search, statusFilter, deptFilter, toolSlugFilter]);
+  }, [search, statusFilter, deptFilter, sourceFilter]);
 
-  const { filterEnabledTools } = useEnabledTools();
-  const availableTools = React.useMemo(() => {
-    return filterEnabledTools(getAvailableTools());
-  }, [filterEnabledTools]);
+  const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
 
   const filterConfigs: FilterItemConfig[] = useMemo(() => {
     const list: FilterItemConfig[] = [
@@ -101,50 +121,44 @@ export default function Projects() {
       });
     }
 
-    list.push({
-      key: 'toolSlug',
-      label: 'نوع الأداة',
-      type: 'select',
-      icon: BarChart3,
-      isAllOptionLabel: 'جميع الأدوات',
-      options: availableTools.map((t: any) => ({
-        value: t.slug,
-        label: t.name,
-      })),
-      searchThreshold: 5,
-    });
+    list.push(sourceFilterConfig);
 
     return list;
-  }, [departments, availableTools]);
+  }, [departments, sourceFilterConfig]);
 
   const currentFilterValues: FilterValues = useMemo(
     () => ({
       status: statusFilter,
       departmentId: deptFilter,
-      toolSlug: toolSlugFilter,
+      source: sourceFilter,
     }),
-    [statusFilter, deptFilter, toolSlugFilter]
+    [statusFilter, deptFilter, sourceFilter]
   );
 
   const handleFilterChange = (key: string, val: any) => {
     if (key === 'status') setStatusFilter(val || '');
     else if (key === 'departmentId') setDeptFilter(val || '');
-    else if (key === 'toolSlug') setToolSlugFilter(val || '');
+    else if (key === 'source' || key === 'toolSlug') setSourceFilter(val || '');
   };
 
   const handleClearAll = () => {
     setSearch('');
     setStatusFilter('');
     setDeptFilter('');
-    setToolSlugFilter('');
+    setSourceFilter('');
   };
 
   const filteredToolRuns = React.useMemo(() => {
     if (!toolRuns) return [];
     
     return toolRuns.filter((run) => {
-      if (toolSlugFilter && run.toolSlug !== toolSlugFilter) {
-        return false;
+      if (sourceFilter) {
+        const runGoalSources: string[] = Array.isArray((run as any).goalSources)
+          ? (run as any).goalSources
+          : [run.toolSlug];
+        if (run.toolSlug !== sourceFilter && !runGoalSources.includes(sourceFilter)) {
+          return false;
+        }
       }
       if (deptFilter && run.department?.id !== deptFilter && (run as any).departmentId !== deptFilter && (run.plan as any)?.departmentId !== deptFilter) {
         return false;
@@ -158,11 +172,11 @@ export default function Projects() {
       }
       return true;
     });
-  }, [toolRuns, toolSlugFilter, deptFilter, search]);
+  }, [toolRuns, sourceFilter, deptFilter, search]);
 
   const filteredProjects = React.useMemo(() => {
     if (!projects) return [];
-    if (toolSlugFilter && toolSlugFilter !== 'feasibility-study') {
+    if (sourceFilter && sourceFilter !== 'feasibility-study') {
       return [];
     }
     
@@ -182,7 +196,7 @@ export default function Projects() {
       }
       return true;
     });
-  }, [projects, toolSlugFilter, statusFilter, search]);
+  }, [projects, sourceFilter, statusFilter, search]);
 
   // Unsaved project handling
   const [unsavedData, setUnsavedData] = useState<any>(null);
@@ -201,7 +215,7 @@ export default function Projects() {
     }
   }, []);
 
-  const showUnsaved = (!toolSlugFilter || toolSlugFilter === 'feasibility-study') && !deptFilter && !!unsavedData;
+  const showUnsaved = (!sourceFilter || sourceFilter === 'feasibility-study') && !deptFilter && !!unsavedData;
 
   const handleSaveUnsaved = async () => {
     try {

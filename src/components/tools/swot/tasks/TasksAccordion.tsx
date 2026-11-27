@@ -21,7 +21,7 @@ import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import api from "@/lib/axios";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { TaskModal, TaskFormData } from "./TaskModal";
+import { TaskFormModal, type TaskFormData } from "@/components/tasks/TaskFormModal";
 
 // ——————————————————————————————————————————————
 // Types
@@ -841,13 +841,15 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
 
       {/* Modals */}
       {showModal && (
-        <TaskModal
+        <TaskFormModal
           open={showModal}
           onClose={() => {
             setShowModal(false);
             setEditingTask(null);
           }}
           onSave={handleSaveTask}
+          isEdit={Boolean(editingTask)}
+          mode={editingTask ? "edit" : "add"}
           currentWeightSum={currentWeightForModal}
           initialData={editingTask || undefined}
           members={members}

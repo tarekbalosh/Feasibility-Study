@@ -332,15 +332,149 @@ export interface GoalInput {
   title?: string;
   description?: string | null;
   weight?: number;
+  departmentId?: string | null;
+  startDate?: string | null;
   dueDate?: string | null;
   status?: string;
   order?: number;
   sourceRunId?: string | null;
+  sourceType?: "tool" | "management" | "kpi" | "custom" | string | null;
+  toolSlug?: string | null;
+  source?: string | null;
   referenceType?: string | null;
   referenceDetail?: string | null;
 }
 
-export const REFERENCE_TYPES = ["kpi", "swot", "need"] as const;
+export const REFERENCE_TYPES = [
+  "kpi",
+  "management",
+  "custom",
+  "swot",
+  "pest",
+  "porter",
+  "feasibility-study",
+  "need",
+] as const;
+
+export const GOAL_SOURCE_TYPES = ["tool", "management", "kpi", "custom"] as const;
+
+export const CUSTOM_SOURCE_MAX_LENGTH = 60;
+
+/** تنظيف اسم المرجع المخصص: حذف المسافات الزائدة وتوحيد الفراغات الداخلية وقصّه لـ 60 حرفاً */
+export function cleanCustomSourceLabel(raw?: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const cleaned = raw.trim().replace(/\s+/g, " ").slice(0, CUSTOM_SOURCE_MAX_LENGTH).trim();
+  return cleaned || null;
+}
+
+/**
+ * يعيد التسمية المعتمدة للمرجع المخصص داخل مساحة العمل لمنع التكرار غير الحساس لحالة الأحرف.
+ */
+export async function resolveCanonicalCustomLabel(
+  workspaceId: string,
+  rawLabel: string
+): Promise<string> {
+  const cleaned = cleanCustomSourceLabel(rawLabel);
+  if (!cleaned) {
+    throw ApiError.invalidInput("اسم المرجع المخصص مطلوب.");
+  }
+
+  if (typeof (prisma as any).$queryRawUnsafe === "function") {
+    try {
+      const rows = await prisma.$queryRawUnsafe<Array<{ label: string }>>(
+        `SELECT label FROM (
+           SELECT TRIM(pg.reference_detail) AS label
+           FROM plan_goals pg
+           INNER JOIN plans p ON p.id = pg.plan_id
+           WHERE p.workspace_id = $1
+             AND LOWER(COALESCE(pg.source_type, '')) = 'custom'
+             AND pg.reference_detail IS NOT NULL
+             AND TRIM(pg.reference_detail) <> ''
+           UNION ALL
+           SELECT TRIM(scg.reference_detail) AS label
+           FROM swot_custom_goals scg
+           INNER JOIN tool_runs tr ON tr.id = scg.swot_analysis_id
+           WHERE tr.workspace_id = $1
+             AND LOWER(COALESCE(scg.source_type, '')) = 'custom'
+             AND scg.reference_detail IS NOT NULL
+             AND TRIM(scg.reference_detail) <> ''
+         ) existing
+         WHERE LOWER(regexp_replace(label, '\\s+', ' ', 'g')) = LOWER($2)
+         LIMIT 1`,
+        workspaceId,
+        cleaned
+      );
+      if (rows[0]?.label) {
+        return cleanCustomSourceLabel(rows[0].label) || cleaned;
+      }
+    } catch {
+      // fallback to cleaned value if DB query unavailable in unit tests
+    }
+  }
+
+  return cleaned;
+}
+
+export function normalizeGoalSource(input: {
+  sourceType?: string | null;
+  toolSlug?: string | null;
+  source?: string | null;
+  referenceType?: string | null;
+  sourceRunId?: string | null;
+  runToolSlug?: string | null;
+}): {
+  sourceType: "tool" | "management" | "kpi" | "custom";
+  toolSlug: string | null;
+  referenceType: string | null;
+} {
+  const rawSource = (input.source || input.toolSlug || input.referenceType || "").trim().toLowerCase();
+  const rawType = (input.sourceType || "").trim().toLowerCase();
+
+  if (
+    rawType === "custom" ||
+    rawSource === "custom" ||
+    rawSource.startsWith("custom:") ||
+    (input.referenceType || "").trim().toLowerCase() === "custom"
+  ) {
+    return {
+      sourceType: "custom",
+      toolSlug: null,
+      referenceType: "custom",
+    };
+  }
+  if (rawType === "management" || rawSource === "management" || rawSource === "need") {
+    return {
+      sourceType: "management",
+      toolSlug: null,
+      referenceType: "management",
+    };
+  }
+  if (rawType === "kpi" || rawSource === "kpi") {
+    return {
+      sourceType: "kpi",
+      toolSlug: null,
+      referenceType: "kpi",
+    };
+  }
+
+  const slug =
+    input.toolSlug?.trim().toLowerCase() ||
+    input.runToolSlug?.trim().toLowerCase() ||
+    (rawSource && !["tool", "management", "kpi", "custom", "need"].includes(rawSource) ? rawSource : "") ||
+    "swot";
+
+  const refType = (REFERENCE_TYPES as readonly string[]).includes(
+    input.referenceType?.trim().toLowerCase() ?? ""
+  )
+    ? (input.referenceType!.trim().toLowerCase() as string)
+    : slug;
+
+  return {
+    sourceType: "tool",
+    toolSlug: slug,
+    referenceType: refType,
+  };
+}
 
 const taskSelectForGoal = {
   id: true,
@@ -379,6 +513,8 @@ export async function listGoals(actor: Actor, planId: string) {
     status: g.status,
     order: g.order,
     sourceRun: g.sourceRun,
+    sourceType: (g as any).sourceType ?? "tool",
+    toolSlug: (g as any).toolSlug ?? g.sourceRun?.toolSlug ?? null,
     referenceType: g.referenceType,
     referenceDetail: g.referenceDetail,
     createdAt: g.createdAt,
@@ -390,16 +526,22 @@ export async function listGoals(actor: Actor, planId: string) {
 
 async function assertRunInPlanScope(actor: Actor, runId: string | null | undefined) {
   if (!runId) return null;
-  await getRunWithAccess(actor, runId, "view");
-  return runId;
+  const { run } = await getRunWithAccess(actor, runId, "view");
+  return { id: run.id, toolSlug: run.toolSlug, title: run.title };
 }
 
 export async function createGoal(actor: Actor, planId: string, input: GoalInput) {
-  const { access } = await getPlanWithAccess(actor, planId);
+  const { plan, access } = await getPlanWithAccess(actor, planId);
   requireEdit(access);
 
   const title = input.title?.trim();
   if (!title) throw ApiError.invalidInput("عنوان الهدف مطلوب.");
+
+  const startDate = parseDate(input.startDate) ?? null;
+  const dueDate = parseDate(input.dueDate) ?? null;
+  if (startDate && dueDate && dueDate.getTime() < startDate.getTime()) {
+    throw ApiError.invalidInput("تاريخ النهاية يجب أن يكون بعد تاريخ البداية أو مساوياً له.");
+  }
 
   const last = await prisma.planGoal.findFirst({
     where: { planId },
@@ -407,28 +549,96 @@ export async function createGoal(actor: Actor, planId: string, input: GoalInput)
     select: { order: true },
   });
 
+  const validatedRun = await assertRunInPlanScope(actor, input.sourceRunId);
+  const srcMeta = normalizeGoalSource({
+    sourceType: input.sourceType,
+    toolSlug: input.toolSlug,
+    source: input.source,
+    referenceType: input.referenceType,
+    sourceRunId: validatedRun?.id,
+    runToolSlug: validatedRun?.toolSlug,
+  });
+
+  // توحيد حقل الإدارة / القسم: التحقق من departmentId واشتقاق تفصيل المرجع تلقائياً عند مرجع "الإدارة"
+  let resolvedDeptId: string | null = input.departmentId?.trim() || null;
+  let resolvedDeptName: string | null = null;
+  if (resolvedDeptId) {
+    const dept = await prisma.department.findFirst({
+      where: { id: resolvedDeptId, workspaceId: actor.workspaceId },
+      select: { id: true, name: true },
+    });
+    if (!dept) throw ApiError.notFound("القسم المختار غير موجود.");
+    resolvedDeptId = dept.id;
+    resolvedDeptName = dept.name;
+  } else if (srcMeta.sourceType === "management" && plan.departmentId) {
+    const dept = await prisma.department.findUnique({
+      where: { id: plan.departmentId },
+      select: { id: true, name: true },
+    });
+    if (dept) {
+      resolvedDeptId = dept.id;
+      resolvedDeptName = dept.name;
+    }
+  }
+
+  let detail: string | null = null;
+  if (srcMeta.sourceType === "custom") {
+    const rawCustom =
+      input.referenceDetail ||
+      (input.source?.startsWith("custom:") ? input.source.slice("custom:".length) : null);
+    if (!cleanCustomSourceLabel(rawCustom)) {
+      throw ApiError.invalidInput("اسم المرجع المخصص مطلوب.");
+    }
+    detail = await resolveCanonicalCustomLabel(actor.workspaceId, rawCustom!);
+  } else if (srcMeta.sourceType === "management") {
+    detail = resolvedDeptName || input.referenceDetail?.trim().slice(0, 300) || "الإدارة";
+  } else {
+    detail = input.referenceDetail?.trim().slice(0, 300) || null;
+    if (!detail) {
+      if (srcMeta.sourceType === "kpi") {
+        detail = title.slice(0, 200);
+      } else if (validatedRun?.title) {
+        detail = validatedRun.title;
+      }
+    }
+  }
+
   const goal = await prisma.planGoal.create({
     data: {
       planId,
+      departmentId: resolvedDeptId,
       title: title.slice(0, 200),
       description: input.description?.trim().slice(0, 1000) || null,
       weight: Math.min(100, Math.max(1, Number(input.weight) || 1)),
-      referenceType: oneOf(REFERENCE_TYPES, input.referenceType, null as never) ?? null,
-      referenceDetail: input.referenceDetail?.trim().slice(0, 300) || null,
-      dueDate: parseDate(input.dueDate) ?? null,
+      sourceType: srcMeta.sourceType,
+      toolSlug: srcMeta.toolSlug,
+      referenceType: srcMeta.referenceType,
+      referenceDetail: detail,
+      startDate,
+      dueDate,
       status: oneOf(GOAL_STATUSES, input.status, "not_started"),
       order: (last?.order ?? -1) + 1,
-      sourceRunId: await assertRunInPlanScope(actor, input.sourceRunId),
+      sourceRunId: srcMeta.sourceType === "tool" ? (validatedRun?.id ?? null) : null,
       createdById: actor.userId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      departmentId: true,
+      sourceType: true,
+      toolSlug: true,
+      referenceType: true,
+      referenceDetail: true,
+    },
   });
 
   return goal;
 }
 
 async function getGoalInPlan(planId: string, goalId: string) {
-  const goal = await prisma.planGoal.findFirst({ where: { id: goalId, planId }, select: { id: true } });
+  const goal = await prisma.planGoal.findFirst({
+    where: { id: goalId, planId },
+    select: { id: true, startDate: true, dueDate: true, sourceType: true, departmentId: true },
+  });
   if (!goal) throw ApiError.notFound("الهدف المطلوب غير موجود.");
   return goal;
 }
@@ -436,10 +646,79 @@ async function getGoalInPlan(planId: string, goalId: string) {
 export async function updateGoal(actor: Actor, planId: string, goalId: string, input: GoalInput) {
   const { access } = await getPlanWithAccess(actor, planId);
   requireEdit(access);
-  await getGoalInPlan(planId, goalId);
+  const existing = await getGoalInPlan(planId, goalId);
 
   const title = input.title?.trim();
+  const startDate = parseDate(input.startDate);
   const dueDate = parseDate(input.dueDate);
+  const effectiveStart = startDate === undefined ? existing.startDate : startDate;
+  const effectiveDue = dueDate === undefined ? existing.dueDate : dueDate;
+  if (effectiveStart && effectiveDue && effectiveDue.getTime() < effectiveStart.getTime()) {
+    throw ApiError.invalidInput("تاريخ النهاية يجب أن يكون بعد تاريخ البداية أو مساوياً له.");
+  }
+
+  const hasSourceChange =
+    input.sourceType !== undefined ||
+    input.toolSlug !== undefined ||
+    input.source !== undefined ||
+    input.referenceType !== undefined;
+
+  const validatedRun =
+    input.sourceRunId !== undefined ? await assertRunInPlanScope(actor, input.sourceRunId) : undefined;
+
+  const srcMeta = hasSourceChange
+    ? normalizeGoalSource({
+        sourceType: input.sourceType,
+        toolSlug: input.toolSlug,
+        source: input.source,
+        referenceType: input.referenceType,
+        sourceRunId: validatedRun?.id,
+        runToolSlug: validatedRun?.toolSlug,
+      })
+    : null;
+
+  const effectiveSourceType = srcMeta?.sourceType ?? existing.sourceType;
+
+  let resolvedDeptId: string | null | undefined = undefined;
+  let resolvedDeptName: string | null = null;
+  if (input.departmentId !== undefined) {
+    if (input.departmentId && input.departmentId.trim()) {
+      const dept = await prisma.department.findFirst({
+        where: { id: input.departmentId.trim(), workspaceId: actor.workspaceId },
+        select: { id: true, name: true },
+      });
+      if (!dept) throw ApiError.notFound("القسم المختار غير موجود.");
+      resolvedDeptId = dept.id;
+      resolvedDeptName = dept.name;
+    } else {
+      resolvedDeptId = null;
+    }
+  } else if (effectiveSourceType === "management" && existing.departmentId) {
+    const dept = await prisma.department.findUnique({
+      where: { id: existing.departmentId },
+      select: { name: true },
+    });
+    resolvedDeptName = dept?.name ?? null;
+  }
+
+  let nextReferenceDetail: string | null | undefined =
+    input.referenceDetail !== undefined ? input.referenceDetail?.trim().slice(0, 300) || null : undefined;
+
+  if (effectiveSourceType === "custom") {
+    const rawCustom =
+      input.referenceDetail ??
+      (input.source?.startsWith("custom:") ? input.source.slice("custom:".length) : undefined);
+    if (rawCustom !== undefined || srcMeta?.sourceType === "custom") {
+      if (!cleanCustomSourceLabel(rawCustom)) {
+        throw ApiError.invalidInput("اسم المرجع المخصص مطلوب.");
+      }
+      nextReferenceDetail = await resolveCanonicalCustomLabel(actor.workspaceId, rawCustom!);
+    }
+  } else if (effectiveSourceType === "management") {
+    if (resolvedDeptName) {
+      nextReferenceDetail = resolvedDeptName;
+    }
+  }
 
   return prisma.planGoal.update({
     where: { id: goalId },
@@ -451,20 +730,24 @@ export async function updateGoal(actor: Actor, planId: string, goalId: string, i
       ...(input.weight !== undefined
         ? { weight: Math.min(100, Math.max(1, Number(input.weight) || 1)) }
         : {}),
+      ...(resolvedDeptId !== undefined ? { departmentId: resolvedDeptId } : {}),
+      ...(startDate !== undefined ? { startDate } : {}),
       ...(dueDate !== undefined ? { dueDate } : {}),
       ...(input.status ? { status: oneOf(GOAL_STATUSES, input.status, "not_started") } : {}),
       ...(input.order !== undefined ? { order: Number(input.order) || 0 } : {}),
-      ...(input.referenceType !== undefined
-        ? { referenceType: oneOf(REFERENCE_TYPES, input.referenceType, null as never) ?? null }
+      ...(srcMeta
+        ? {
+            sourceType: srcMeta.sourceType,
+            toolSlug: srcMeta.toolSlug,
+            referenceType: srcMeta.referenceType,
+          }
         : {}),
-      ...(input.referenceDetail !== undefined
-        ? { referenceDetail: input.referenceDetail?.trim().slice(0, 300) || null }
-        : {}),
-      ...(input.sourceRunId !== undefined
-        ? { sourceRunId: await assertRunInPlanScope(actor, input.sourceRunId) }
+      ...(nextReferenceDetail !== undefined ? { referenceDetail: nextReferenceDetail } : {}),
+      ...(validatedRun !== undefined
+        ? { sourceRunId: validatedRun?.id ?? null }
         : {}),
     },
-    select: { id: true },
+    select: { id: true, sourceType: true, toolSlug: true, referenceType: true, referenceDetail: true },
   });
 }
 
@@ -487,6 +770,7 @@ export interface TaskInput {
   title?: string;
   description?: string | null;
   assigneeMemberId?: string | null;
+  assigneeName?: string | null;
   dueDate?: string | null;
   priority?: string;
   status?: string;
@@ -612,6 +896,24 @@ export async function createTask(actor: Actor, planId: string, input: TaskInput)
 
   const sp = normalizeStatusProgress(input.status ?? "todo", input.progress ?? 0);
 
+  let resolvedAssigneeName = input.assigneeName?.trim().slice(0, 120) || null;
+  if (!resolvedAssigneeName && input.assigneeMemberId) {
+    const member = await prisma.workspaceMember.findUnique({
+      where: { id: input.assigneeMemberId },
+      select: memberSelect,
+    });
+    if (member) resolvedAssigneeName = toMember(member).name;
+  }
+
+  let resolvedFollowerName = input.followerName?.trim().slice(0, 120) || null;
+  if (!resolvedFollowerName && input.followerMemberId) {
+    const member = await prisma.workspaceMember.findUnique({
+      where: { id: input.followerMemberId },
+      select: memberSelect,
+    });
+    if (member) resolvedFollowerName = toMember(member).name;
+  }
+
   return prisma.planTask.create({
     data: {
       planId,
@@ -619,8 +921,9 @@ export async function createTask(actor: Actor, planId: string, input: TaskInput)
       title: title.slice(0, 200),
       description: input.description?.trim().slice(0, 2000) || null,
       assigneeMemberId: input.assigneeMemberId || null,
+      assigneeName: resolvedAssigneeName,
       followerMemberId: input.followerMemberId || null,
-      followerName: input.followerName?.trim().slice(0, 120) || null,
+      followerName: resolvedFollowerName,
       need: input.need?.trim().slice(0, 300) || null,
       party: input.party?.trim().slice(0, 300) || null,
       dueDate: parseDate(input.dueDate) ?? null,
@@ -658,6 +961,20 @@ export async function updateTask(actor: Actor, planId: string, taskId: string, i
   const dueDate = parseDate(input.dueDate);
   const sp = normalizeStatusProgress(input.status, input.progress);
 
+  let nextAssigneeName: string | null | undefined =
+    input.assigneeName !== undefined ? input.assigneeName?.trim().slice(0, 120) || null : undefined;
+  if (input.assigneeMemberId !== undefined) {
+    if (input.assigneeMemberId) {
+      const member = await prisma.workspaceMember.findUnique({
+        where: { id: input.assigneeMemberId },
+        select: memberSelect,
+      });
+      if (member) nextAssigneeName = toMember(member).name;
+    } else if (nextAssigneeName === undefined) {
+      nextAssigneeName = null;
+    }
+  }
+
   return prisma.planTask.update({
     where: { id: taskId },
     data: {
@@ -669,6 +986,7 @@ export async function updateTask(actor: Actor, planId: string, taskId: string, i
       ...(input.assigneeMemberId !== undefined
         ? { assigneeMemberId: input.assigneeMemberId || null }
         : {}),
+      ...(nextAssigneeName !== undefined ? { assigneeName: nextAssigneeName } : {}),
       ...(input.followerMemberId !== undefined
         ? { followerMemberId: input.followerMemberId || null }
         : {}),
@@ -765,7 +1083,7 @@ export async function importGoals(
   const { access } = await getPlanWithAccess(actor, planId);
   requireEdit(access);
 
-  const sourceRunId = await assertRunInPlanScope(actor, input.sourceRunId);
+  const validatedRun = await assertRunInPlanScope(actor, input.sourceRunId);
   const goals = (input.goals ?? []).filter((g) => g?.title?.trim()).slice(0, 30);
   if (goals.length === 0) throw ApiError.invalidInput("اختر هدفاً واحداً على الأقل للاستيراد.");
 
@@ -784,7 +1102,11 @@ export async function importGoals(
           title: g.title.trim().slice(0, 200),
           description: g.description?.trim().slice(0, 1000) || null,
           order: goalOrder++,
-          sourceRunId,
+          sourceRunId: validatedRun?.id ?? null,
+          sourceType: "tool",
+          toolSlug: validatedRun?.toolSlug ?? "swot",
+          referenceType: validatedRun?.toolSlug ?? "swot",
+          referenceDetail: validatedRun?.title ?? null,
           createdById: actor.userId,
           tasks: {
             create: (g.tasks ?? [])

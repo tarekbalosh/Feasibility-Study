@@ -133,7 +133,9 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
   // Scroll highlighted item into view
   useEffect(() => {
     if (isOpen && highlightedIndex >= 0 && optionsListRef.current) {
-      const activeEl = optionsListRef.current.children[highlightedIndex] as HTMLElement;
+      const activeEl = optionsListRef.current.querySelector(
+        `[data-option-index="${highlightedIndex}"]`
+      ) as HTMLElement | null;
       if (activeEl) {
         activeEl.scrollIntoView({ block: 'nearest' });
       }
@@ -156,6 +158,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}
+        aria-label={`${label}: ${hasActiveValue ? selectedOption?.label || value : isAllOptionLabel}`}
         className={`h-10 w-[148px] sm:w-[156px] px-3 rounded-xl border text-xs sm:text-sm font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between gap-2 outline-none select-none ${disabled
             ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
             : hasActiveValue
@@ -248,6 +251,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
             <button
               type="button"
               role="option"
+              data-option-index={0}
               aria-selected={!hasActiveValue}
               onClick={() => {
                 onChange('');
@@ -277,6 +281,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
                     key={opt.value}
                     type="button"
                     role="option"
+                    data-option-index={idx + 1}
                     aria-selected={isSelected}
                     onClick={() => {
                       onChange(opt.value);

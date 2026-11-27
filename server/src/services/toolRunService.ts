@@ -46,6 +46,7 @@ const listSelect = {
   department: { select: { id: true, name: true, color: true, icon: true } },
   plan: { select: { id: true, name: true, members: { select: { workspaceMemberId: true } } } },
   permissions: { select: { workspaceMemberId: true, level: true } },
+  swotCustomGoals: { select: { sourceType: true, toolSlug: true } },
 } as const;
 
 type ListRow = {
@@ -64,14 +65,22 @@ type ListRow = {
   department: { id: string; name: string; color: string; icon: string } | null;
   plan: { id: string; name: string; members: { workspaceMemberId: string }[] } | null;
   permissions: { workspaceMemberId: string; level: string }[];
+  swotCustomGoals?: { sourceType: string; toolSlug: string | null }[];
 };
 
-/** يُخفي تفاصيل الوصول الداخلية ويُرفق مستوى الفاعل */
+/** يُخفي تفاصيل الوصول الداخلية ويُرفق مستوى الفاعل ومراجع الأهداف داخل التحليل */
 function present(actor: Actor, row: ListRow) {
   const access = computeProjectLevel(actor, row);
+  const sourcesSet = new Set<string>([row.toolSlug]);
+  for (const g of row.swotCustomGoals ?? []) {
+    if (g.sourceType === "management") sourcesSet.add("management");
+    else if (g.sourceType === "kpi") sourcesSet.add("kpi");
+    else if (g.toolSlug) sourcesSet.add(g.toolSlug);
+  }
   return {
     id: row.id,
     toolSlug: row.toolSlug,
+    goalSources: Array.from(sourcesSet),
     title: row.title,
     summary: row.summary,
     createdAt: row.createdAt,
@@ -169,11 +178,24 @@ export async function listToolRuns(
     limit?: number;
   } = {}
 ) {
+  const sourceFilter = options.toolSlug?.trim().toLowerCase();
+  const sourceCondition =
+    !sourceFilter || sourceFilter === "all"
+      ? {}
+      : sourceFilter === "management" || sourceFilter === "kpi"
+        ? { swotCustomGoals: { some: { sourceType: sourceFilter } } }
+        : {
+            OR: [
+              { toolSlug: sourceFilter },
+              { swotCustomGoals: { some: { sourceType: "tool", toolSlug: sourceFilter } } },
+            ],
+          };
+
   const runs = await prisma.toolRun.findMany({
     where: {
       AND: [
         projectListWhere(actor),
-        options.toolSlug ? { toolSlug: options.toolSlug } : {},
+        sourceCondition,
         options.departmentId ? { departmentId: options.departmentId } : {},
         options.planId ? { planId: options.planId } : {},
         options.mine ? { userId: actor.userId } : {},

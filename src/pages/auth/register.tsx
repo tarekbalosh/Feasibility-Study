@@ -1,19 +1,16 @@
-import React from "react"
+import React, { useState } from "react"
 import Head from "next/head"
-import Link from "next/link"
 import { useRouter } from "next/router"
 import { AuthLayout } from "@/layouts/AuthLayout"
-import { PasswordlessForm } from "@/components/auth/PasswordlessForm"
+import { AuthCard, type AuthMode } from "@/components/auth/AuthCard"
 
 /**
- * بوّابة إنشاء مساحة العمل — بالبريد فقط، بلا كلمة مرور وبلا رمز تحقق.
- *
- * البريد وحده يدخلك فوراً إن كان لك حساب قائم؛ إن كان بريداً جديداً
- * تُطلب منك بعده اسم شركتك خطوة أخيرة قبل إنشاء الحساب. هذه الصفحة
- * نفسها هي "تسجيل الدخول" الوحيد على المنصة الآن — لا صفحة دخول منفصلة.
+ * بوّابة المصادقة الموحّدة — تشمل تبويبَي "تسجيل الدخول" و"إنشاء حساب جديد"
+ * بالبريد فقط، بلا كلمة مرور وبلا رمز تحقق.
  */
 export default function RegisterPage() {
   const router = useRouter()
+  const [activeMode, setActiveMode] = useState<AuthMode>("login")
 
   const returnToRaw = router.query.returnTo
   const returnTo = Array.isArray(returnToRaw) ? returnToRaw[0] : returnToRaw
@@ -26,27 +23,23 @@ export default function RegisterPage() {
 
   const isJoiningWorkspace = Boolean(safeReturnTo?.startsWith("/invite/accept"))
 
-  const title = isJoiningWorkspace
+  const pageTitle = isJoiningWorkspace
     ? "انضم إلى مساحة العمل"
-    : "إنشاء حسابك"
-
-  const subtitle = isJoiningWorkspace
-    ? "أدخل بريدك المدعو، وستدخل مباشرةً"
-    : "أنشئ حسابك، أو إذا كان لديك حساب مسبقاً، قم بالدخول إليه."
+    : activeMode === "signup"
+      ? "إنشاء حسابك"
+      : "تسجيل الدخول"
 
   return (
     <>
       <Head>
-        <title>{title} — Feasibility Suite</title>
+        <title>{pageTitle} — Feasibility Suite</title>
         <meta
           name="description"
-          content="أنشئ مساحة عملك المجانية على Feasibility Suite بالبريد الإلكتروني فقط — بلا كلمة مرور، وابدأ بإعداد دراسات الجدوى وتحليلاتك الاستراتيجية."
+          content="سجّل دخولك أو أنشئ مساحة عملك المجانية على Feasibility Suite بالبريد الإلكتروني فقط — بلا كلمة مرور، وابدأ بإعداد دراسات الجدوى وتحليلاتك الاستراتيجية."
         />
       </Head>
 
       <AuthLayout
-        title={title}
-        subtitle={subtitle}
         brandHeading={
           <>
             أنشئ مساحة عملك
@@ -56,21 +49,11 @@ export default function RegisterPage() {
         }
         brandSubtitle="بيت واحد لأدواتك ودراساتك وفريقك — أنشئها بلا كلمة مرور، وابدأ استخدام أدوات دراسة الجدوى والتحليل فوراً."
       >
-        <PasswordlessForm mode="login" redirectTo={safeReturnTo} />
-
-        <div className="mt-8 space-y-3 border-t border-slate-200 pt-6 text-center text-sm">
-          <p className="text-xs leading-relaxed text-slate-400">
-            بمتابعتك فإنك توافق على{" "}
-            <Link href="/terms" className="text-slate-500 underline hover:text-slate-700">
-              شروط الخدمة
-            </Link>{" "}
-            و{" "}
-            <Link href="/privacy" className="text-slate-500 underline hover:text-slate-700">
-              سياسة الخصوصية
-            </Link>
-            .
-          </p>
-        </div>
+        <AuthCard
+          redirectTo={safeReturnTo}
+          isJoiningWorkspace={isJoiningWorkspace}
+          onModeChange={setActiveMode}
+        />
       </AuthLayout>
     </>
   )

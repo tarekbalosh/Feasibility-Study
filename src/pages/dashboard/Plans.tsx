@@ -15,7 +15,7 @@ import { ProjectCard, ProjectCardSkeleton } from '@/components/dashboard/Project
 import { useAuth } from '@/context/AuthContext';
 import { getAvailableTools } from '@/config/tools.registry';
 import { useEnabledTools } from '@/hooks/useEnabledTools';
-import { FilterBar, FilterItemConfig, FilterValues, DateRangeValue } from '@/components/ui/filters';
+import { FilterBar, FilterItemConfig, FilterValues, DateRangeValue, useSourceFilterConfig } from '@/components/ui/filters';
 import { toast } from 'react-hot-toast';
 import {
   Briefcase,
@@ -49,13 +49,40 @@ export default function Plans() {
   const [search, setSearch] = useState(() => (typeof router.query.search === 'string' ? router.query.search : ''));
   const [statusFilter, setStatusFilter] = useState(() => (typeof router.query.status === 'string' ? router.query.status : ''));
   const [deptFilter, setDeptFilter] = useState(() => (typeof router.query.department === 'string' ? router.query.department : ''));
-  const [toolSlugFilter, setToolSlugFilter] = useState(() => (typeof router.query.tool === 'string' ? router.query.tool : ''));
+  const [planFilter, setPlanFilter] = useState(() => (typeof router.query.planId === 'string' ? router.query.planId : ''));
+  const [sourceFilter, setSourceFilter] = useState(() => {
+    if (typeof router.query.source === 'string') return router.query.source;
+    if (typeof router.query.tool === 'string') return router.query.tool;
+    if (typeof router.query.type === 'string') return router.query.type;
+    return '';
+  });
   const [assigneeFilter, setAssigneeFilter] = useState(() => (typeof router.query.assignee === 'string' ? router.query.assignee : ''));
   const [importanceFilter, setImportanceFilter] = useState(() => (typeof router.query.importance === 'string' ? router.query.importance : ''));
   const [dateRange, setDateRange] = useState<DateRangeValue>(() => ({
     from: typeof router.query.start === 'string' ? router.query.start : undefined,
     to: typeof router.query.end === 'string' ? router.query.end : undefined,
   }));
+
+  // دعم قراءة المعاملات القديمة (tool/type) من الرابط وتحويلها تلقائياً إلى source
+  useEffect(() => {
+    if (!router.isReady) return;
+    const urlSource =
+      typeof router.query.source === 'string'
+        ? router.query.source
+        : typeof router.query.tool === 'string'
+          ? router.query.tool
+          : typeof router.query.type === 'string'
+            ? router.query.type
+            : undefined;
+    if (urlSource !== undefined && urlSource !== sourceFilter) {
+      setSourceFilter(urlSource);
+    }
+    const urlPlanId = typeof router.query.planId === 'string' ? router.query.planId : undefined;
+    if (urlPlanId !== undefined && urlPlanId !== planFilter) {
+      setPlanFilter(urlPlanId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.source, router.query.tool, router.query.type, router.query.planId]);
 
   // استعادة وضع العرض من الرابط (?view=all) أو localStorage داخل try/catch
   useEffect(() => {
@@ -104,8 +131,13 @@ export default function Plans() {
     if (deptFilter) nextQuery.department = deptFilter;
     else delete nextQuery.department;
 
-    if (toolSlugFilter) nextQuery.tool = toolSlugFilter;
-    else delete nextQuery.tool;
+    if (viewMode === 'all' && planFilter) nextQuery.planId = planFilter;
+    else delete nextQuery.planId;
+
+    if (sourceFilter) nextQuery.source = sourceFilter;
+    else delete nextQuery.source;
+    delete nextQuery.tool;
+    delete nextQuery.type;
 
     if (assigneeFilter) nextQuery.assignee = assigneeFilter;
     else delete nextQuery.assignee;
@@ -119,18 +151,23 @@ export default function Plans() {
     if (dateRange.to) nextQuery.end = dateRange.to;
     else delete nextQuery.end;
 
-    router.push({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
-  }, [viewMode, viewHydrated, search, statusFilter, deptFilter, toolSlugFilter, assigneeFilter, importanceFilter, dateRange.from, dateRange.to]);
+    const currentStr = JSON.stringify(router.query);
+    const nextStr = JSON.stringify(nextQuery);
+    if (currentStr !== nextStr) {
+      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, viewHydrated, search, statusFilter, deptFilter, planFilter, sourceFilter, assigneeFilter, importanceFilter, dateRange.from, dateRange.to]);
 
-  const { filterEnabledTools } = useEnabledTools();
-  const availableTools = useMemo(() => filterEnabledTools(getAvailableTools()), [filterEnabledTools]);
+  const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
 
   const taskStatusValues = new Set(['completed', 'in_progress', 'not_started', 'overdue']);
   const sheetFilters: planService.SheetFilterParams = useMemo(
     () => ({
       q: search.trim() || undefined,
+      planId: planFilter || undefined,
       departmentId: deptFilter || undefined,
-      tool: toolSlugFilter || undefined,
+      source: sourceFilter || undefined,
       assignee: assigneeFilter || undefined,
       importance: importanceFilter || undefined,
       status: statusFilter && taskStatusValues.has(statusFilter) ? statusFilter : undefined,
@@ -140,7 +177,7 @@ export default function Plans() {
       limit: 6,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [search, deptFilter, toolSlugFilter, assigneeFilter, importanceFilter, statusFilter, dateRange.from, dateRange.to, sheetPage]
+    [search, planFilter, deptFilter, sourceFilter, assigneeFilter, importanceFilter, statusFilter, dateRange.from, dateRange.to, sheetPage]
   );
 
   const {
@@ -148,7 +185,11 @@ export default function Plans() {
     isLoading: isLoadingSheet,
     isFetching: isFetchingSheet,
     isError: isErrorSheet,
-  } = usePlanSheet(null, sheetFilters, isAuthenticated && viewMode === 'all');
+  } = usePlanSheet(
+    null,
+    sheetFilters,
+    isAuthenticated && (viewMode === 'all' || Boolean(sourceFilter) || Boolean(statusFilter))
+  );
 
   const memberOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -167,9 +208,80 @@ export default function Plans() {
     }));
   }, [orgMembers, workspaceSheet?.rows]);
 
+  const departmentOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    (Array.isArray(departments) ? departments : []).forEach((d: any) => {
+      if (d?.id && d?.name && d.name.trim() !== '' && d.name.trim() !== '—') {
+        map.set(d.id, d.name);
+      }
+    });
+    (workspaceSheet?.plans ?? []).forEach((p: any) => {
+      if (p?.departmentId && p?.departmentName && p.departmentName.trim() !== '' && p.departmentName.trim() !== '—') {
+        map.set(p.departmentId, p.departmentName);
+      }
+    });
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [departments, workspaceSheet?.plans]);
+
+  const planOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    const available = Array.isArray(workspaceSheet?.availablePlans)
+      ? workspaceSheet.availablePlans
+      : workspaceSheet?.plans ?? [];
+    available.forEach((p: any) => {
+      if (p?.id && p?.name) map.set(p.id, p.name);
+    });
+    if (map.size === 0) {
+      (toolRuns ?? []).forEach((run: any) => {
+        const id = run.plan?.id || run.id;
+        const name = run.plan?.name || run.title;
+        if (id && name) map.set(id, name);
+      });
+    }
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [workspaceSheet?.availablePlans, workspaceSheet?.plans, toolRuns]);
+
   const filterConfigs: FilterItemConfig[] = useMemo(() => {
-    const list: FilterItemConfig[] = [
-      {
+    const list: FilterItemConfig[] = [];
+
+    if (viewMode === 'all') {
+      if (departmentOptions.length > 0) {
+        list.push({
+          key: 'departmentId',
+          label: 'القسم',
+          type: 'select',
+          icon: Building2,
+          isAllOptionLabel: 'كل الأقسام',
+          options: departmentOptions,
+          searchThreshold: 5,
+        });
+      }
+
+      list.push(sourceFilterConfig);
+
+      if (planOptions.length > 0) {
+        list.push({
+          key: 'planId',
+          label: 'الخطة',
+          type: 'select',
+          icon: Briefcase,
+          isAllOptionLabel: 'جميع الخطط',
+          options: planOptions,
+          searchThreshold: 5,
+        });
+      }
+
+      list.push({
+        key: 'assignee',
+        label: 'المسؤول',
+        type: 'select',
+        icon: User,
+        isAllOptionLabel: 'كل المسؤولين',
+        options: memberOptions,
+        searchThreshold: 5,
+      });
+
+      list.push({
         key: 'status',
         label: 'الحالة',
         type: 'select',
@@ -181,43 +293,6 @@ export default function Plans() {
           { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
           { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
         ],
-      },
-    ];
-
-    if (departments && departments.length > 0) {
-      list.push({
-        key: 'departmentId',
-        label: 'القسم',
-        type: 'select',
-        icon: Building2,
-        isAllOptionLabel: 'كل الأقسام',
-        options: departments.map((d: any) => ({ value: d.id, label: d.name })),
-        searchThreshold: 5,
-      });
-    }
-
-    list.push({
-      key: 'toolSlug',
-      label: 'نوع الأداة',
-      type: 'select',
-      icon: BarChart3,
-      isAllOptionLabel: 'جميع الأدوات',
-      options: availableTools.map((t) => ({
-        value: t.slug,
-        label: t.name,
-      })),
-      searchThreshold: 5,
-    });
-
-    if (viewMode === 'all') {
-      list.push({
-        key: 'assignee',
-        label: 'المسؤول',
-        type: 'select',
-        icon: User,
-        isAllOptionLabel: 'كل المسؤولين',
-        options: memberOptions,
-        searchThreshold: 5,
       });
 
       list.push({
@@ -232,7 +307,43 @@ export default function Plans() {
           { value: 'normal', label: 'عادية', dotColor: '#10B981' },
         ],
       });
+
+      list.push({
+        key: 'dateRange',
+        label: 'نطاق التاريخ',
+        type: 'date-range',
+      });
+
+      return list;
     }
+
+    list.push({
+      key: 'status',
+      label: 'الحالة',
+      type: 'select',
+      icon: CheckCircle2,
+      isAllOptionLabel: 'كل الحالات',
+      options: [
+        { value: 'completed', label: 'أنجزت', dotColor: '#10B981' },
+        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6' },
+        { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
+        { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
+      ],
+    });
+
+    if (departmentOptions.length > 0) {
+      list.push({
+        key: 'departmentId',
+        label: 'القسم',
+        type: 'select',
+        icon: Building2,
+        isAllOptionLabel: 'كل الأقسام',
+        options: departmentOptions,
+        searchThreshold: 5,
+      });
+    }
+
+    list.push(sourceFilterConfig);
 
     list.push({
       key: 'dateRange',
@@ -241,24 +352,25 @@ export default function Plans() {
     });
 
     return list;
-  }, [departments, availableTools, viewMode, memberOptions]);
+  }, [departmentOptions, planOptions, sourceFilterConfig, viewMode, memberOptions]);
 
   const currentFilterValues: FilterValues = useMemo(
     () => ({
       status: statusFilter,
       departmentId: deptFilter,
-      toolSlug: toolSlugFilter,
+      source: sourceFilter,
       dateRange,
-      ...(viewMode === 'all' ? { assignee: assigneeFilter, importance: importanceFilter } : {}),
+      ...(viewMode === 'all' ? { planId: planFilter, assignee: assigneeFilter, importance: importanceFilter } : {}),
     }),
-    [statusFilter, deptFilter, toolSlugFilter, dateRange, assigneeFilter, importanceFilter, viewMode]
+    [statusFilter, deptFilter, planFilter, sourceFilter, dateRange, assigneeFilter, importanceFilter, viewMode]
   );
 
   const handleFilterChange = (key: string, val: any) => {
     setSheetPage(1);
     if (key === 'status') setStatusFilter(val || '');
     else if (key === 'departmentId') setDeptFilter(val || '');
-    else if (key === 'toolSlug') setToolSlugFilter(val || '');
+    else if (key === 'planId') setPlanFilter(val || '');
+    else if (key === 'source' || key === 'toolSlug') setSourceFilter(val || '');
     else if (key === 'assignee') setAssigneeFilter(val || '');
     else if (key === 'importance') setImportanceFilter(val || '');
     else if (key === 'dateRange') setDateRange((val as DateRangeValue) || {});
@@ -269,7 +381,8 @@ export default function Plans() {
     setSearch('');
     setStatusFilter('');
     setDeptFilter('');
-    setToolSlugFilter('');
+    setPlanFilter('');
+    setSourceFilter('');
     setAssigneeFilter('');
     setImportanceFilter('');
     setDateRange({});
@@ -322,6 +435,25 @@ export default function Plans() {
     return map;
   }, [workspaceSheet?.rows]);
 
+  const planSourcesById = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    (workspaceSheet?.rows || []).forEach((r: any) => {
+      const keys = [r.planId, r.sourceRun?.id, r.sourceRunId, r.projectId].filter(Boolean);
+      const src = (r.sourceType === 'custom' ? 'custom' : r.source || r.toolSlug || r.referenceType || '').toLowerCase();
+      if (!src) return;
+      const customKey =
+        src === 'custom' && r.referenceDetail
+          ? `custom:${String(r.referenceDetail).trim().replace(/\s+/g, ' ').toLowerCase()}`
+          : null;
+      keys.forEach((k: string) => {
+        if (!map.has(k)) map.set(k, new Set());
+        map.get(k)!.add(src);
+        if (customKey) map.get(k)!.add(customKey);
+      });
+    });
+    return map;
+  }, [workspaceSheet?.rows]);
+
   const filteredToolRuns = useMemo(() => {
     if (!toolRuns) return [];
 
@@ -333,8 +465,19 @@ export default function Plans() {
           return false;
         }
       }
-      if (toolSlugFilter && run.toolSlug !== toolSlugFilter) {
-        return false;
+      if (sourceFilter) {
+        const targetId = run.plan?.id || run.id;
+        const sheetSources = planSourcesById.get(targetId) || planSourcesById.get(run.id);
+        const runGoalSources: string[] = Array.isArray((run as any).goalSources)
+          ? (run as any).goalSources
+          : [run.toolSlug];
+        const matchesSource =
+          run.toolSlug === sourceFilter ||
+          runGoalSources.includes(sourceFilter) ||
+          Boolean(sheetSources && sheetSources.has(sourceFilter.toLowerCase()));
+        if (!matchesSource) {
+          return false;
+        }
       }
       if (deptFilter && run.department?.id !== deptFilter && (run as any).departmentId !== deptFilter && (run.plan as any)?.departmentId !== deptFilter) {
         return false;
@@ -352,11 +495,11 @@ export default function Plans() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolRuns, statusFilter, planStatusesById, workspaceSheet?.rows, toolSlugFilter, deptFilter, search, dateRange.from, dateRange.to]);
+  }, [toolRuns, statusFilter, planStatusesById, planSourcesById, workspaceSheet?.rows, sourceFilter, deptFilter, search, dateRange.from, dateRange.to]);
 
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
-    if (toolSlugFilter && toolSlugFilter !== 'feasibility-study') {
+    if (sourceFilter && sourceFilter !== 'feasibility-study') {
       return [];
     }
 
@@ -379,7 +522,7 @@ export default function Plans() {
       }
       return true;
     });
-  }, [projects, toolSlugFilter, statusFilter, planStatusesById, workspaceSheet?.rows, search]);
+  }, [projects, sourceFilter, statusFilter, planStatusesById, workspaceSheet?.rows, search]);
 
   const totalCount = (projects?.length ?? 0) + (toolRuns?.length ?? 0);
   const totalFilteredCount = filteredProjects.length + filteredToolRuns.length;
@@ -507,8 +650,27 @@ export default function Plans() {
           isLoading={isLoadingSheet}
           isError={isErrorSheet}
           searchQuery={search}
+          filterResetKey={[
+            search,
+            statusFilter,
+            deptFilter,
+            planFilter,
+            sourceFilter,
+            assigneeFilter,
+            importanceFilter,
+            dateRange.from || '',
+            dateRange.to || '',
+          ].join('|')}
           hasActiveFilters={Boolean(
-            search.trim() || statusFilter || deptFilter || toolSlugFilter || assigneeFilter || importanceFilter || dateRange.from || dateRange.to
+            search.trim() ||
+              statusFilter ||
+              deptFilter ||
+              planFilter ||
+              sourceFilter ||
+              assigneeFilter ||
+              importanceFilter ||
+              dateRange.from ||
+              dateRange.to
           )}
           onClearFilters={handleClearAll}
           onLoadMore={() => setSheetPage((p) => p + 1)}

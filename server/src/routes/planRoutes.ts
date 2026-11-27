@@ -15,12 +15,15 @@ router.use(attachActor);
 
 // الجدول المجمّع لكل الخطط — يُعرّف قبل /:id حتى لا تُفسّر «sheet» معرّفاً
 const workspaceSheetQuery = [
+  query("planId").optional({ values: "falsy" }).isUUID(),
   query("departmentId").optional({ values: "falsy" }).isUUID(),
   query("status").optional({ values: "falsy" }).isIn(["completed", "overdue", "in_progress", "not_started"]),
   query("importance").optional({ values: "falsy" }).isIn(["normal", "medium", "high"]),
   query("start").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
   query("end").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
+  query("source").optional({ values: "falsy" }).isString(),
   query("tool").optional({ values: "falsy" }).isString(),
+  query("type").optional({ values: "falsy" }).isString(),
   query("page").optional({ values: "falsy" }).isInt({ min: 1 }),
   query("limit").optional({ values: "falsy" }).isInt({ min: 1, max: 100 }),
 ];
@@ -44,6 +47,9 @@ const sheetQuery = [
   query("importance").optional({ values: "falsy" }).isIn(["normal", "medium", "high"]),
   query("start").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
   query("end").optional({ values: "falsy" }).matches(/^\d{4}-\d{2}-\d{2}$/),
+  query("source").optional({ values: "falsy" }).isString(),
+  query("tool").optional({ values: "falsy" }).isString(),
+  query("type").optional({ values: "falsy" }).isString(),
 ];
 router.get("/:id/sheet", validateRequest(sheetQuery), planController.getPlanSheet);
 router.get("/:id/sheet/export", validateRequest(sheetQuery), planController.exportPlanSheet);
@@ -98,10 +104,17 @@ router.post(
     body("title").trim().isLength({ min: 1, max: 200 }),
     body("description").optional({ values: "falsy" }).isLength({ max: 1000 }),
     body("weight").optional().isNumeric(),
+    body("departmentId").optional({ values: "falsy" }).isUUID(),
+    body("startDate").optional({ values: "falsy" }).isISO8601(),
     body("dueDate").optional({ values: "falsy" }).isISO8601(),
     body("status").optional().isIn(GOAL_STATUSES),
     body("sourceRunId").optional({ values: "falsy" }).isUUID(),
-    body("referenceType").optional({ values: "falsy" }).isIn(["kpi", "swot", "need"]),
+    body("sourceType").optional({ values: "falsy" }).isIn(["tool", "management", "kpi", "custom"]),
+    body("toolSlug").optional({ values: "falsy" }).isString(),
+    body("source").optional({ values: "falsy" }).isString(),
+    body("referenceType")
+      .optional({ values: "falsy" })
+      .isIn(["kpi", "management", "custom", "swot", "pest", "porter", "feasibility-study", "need"]),
     body("referenceDetail").optional({ values: "falsy" }).isLength({ max: 300 }),
   ]),
   planController.createGoal
@@ -115,10 +128,17 @@ router.put(
     body("title").optional().trim().isLength({ min: 1, max: 200 }),
     body("description").optional({ values: "null" }).isLength({ max: 1000 }),
     body("weight").optional().isNumeric(),
+    body("departmentId").optional({ values: "null" }).isUUID(),
+    body("startDate").optional({ values: "null" }).isISO8601(),
     body("dueDate").optional({ values: "null" }).isISO8601(),
     body("status").optional().isIn(GOAL_STATUSES),
     body("order").optional().isNumeric(),
-    body("referenceType").optional({ values: "null" }).isIn(["kpi", "swot", "need"]),
+    body("sourceType").optional({ values: "null" }).isIn(["tool", "management", "kpi", "custom"]),
+    body("toolSlug").optional({ values: "null" }).isString(),
+    body("source").optional({ values: "null" }).isString(),
+    body("referenceType")
+      .optional({ values: "null" })
+      .isIn(["kpi", "management", "custom", "swot", "pest", "porter", "feasibility-study", "need"]),
     body("referenceDetail").optional({ values: "null" }).isLength({ max: 300 }),
   ]),
   planController.updateGoal
@@ -162,7 +182,9 @@ router.post(
     body("title").trim().isLength({ min: 1, max: 200 }),
     body("description").optional({ values: "falsy" }).isLength({ max: 2000 }),
     body("assigneeMemberId").optional({ values: "falsy" }).isUUID(),
+    body("assigneeName").optional({ values: "falsy" }).isLength({ max: 120 }),
     body("followerMemberId").optional({ values: "falsy" }).isUUID(),
+    body("followerName").optional({ values: "falsy" }).isLength({ max: 120 }),
     body("need").optional({ values: "falsy" }).isLength({ max: 300 }),
     body("party").optional({ values: "falsy" }).isLength({ max: 300 }),
     body("dueDate").optional({ values: "falsy" }).isISO8601(),
@@ -184,7 +206,9 @@ router.put(
     body("title").optional().trim().isLength({ min: 1, max: 200 }),
     body("description").optional({ values: "null" }).isLength({ max: 2000 }),
     body("assigneeMemberId").optional({ values: "null" }).isUUID(),
+    body("assigneeName").optional({ values: "null" }).isLength({ max: 120 }),
     body("followerMemberId").optional({ values: "null" }).isUUID(),
+    body("followerName").optional({ values: "null" }).isLength({ max: 120 }),
     body("need").optional({ values: "null" }).isLength({ max: 300 }),
     body("party").optional({ values: "null" }).isLength({ max: 300 }),
     body("dueDate").optional({ values: "null" }).isISO8601(),

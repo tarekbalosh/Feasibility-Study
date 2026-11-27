@@ -103,7 +103,7 @@ export const DashboardLayout = ({
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 md:mr-64 pb-20 md:pb-0 min-h-screen flex flex-col">
+      <main className="flex-1 min-w-0 w-full overflow-x-clip md:mr-64 pb-20 md:pb-0 min-h-screen flex flex-col">
         {/* Header */}
         <header className="bg-white border-b border-gray-200 sticky top-0 z-40 px-4 md:px-8 h-16 flex items-center justify-between">
           <div className="md:hidden flex items-center gap-2">

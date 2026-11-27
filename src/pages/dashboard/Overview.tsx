@@ -39,7 +39,7 @@ export default function Overview() {
   };
 
   // يتم جلب البيانات لجميع أعضاء مساحة العمل بحسب صلاحياتهم المحسوبة في الخادم
-  const { data: overview, isLoading, isError } = useOrgOverview(workspace?.id, isAuthenticated);
+  const { data: overview, isLoading, isError, refetch, isFetching } = useOrgOverview(workspace?.id, isAuthenticated);
 
   if (isLoading || isWorkspaceLoading) {
     return (
@@ -61,8 +61,18 @@ export default function Overview() {
   if (isError || !overview) {
     return (
       <DashboardLayout>
-        <div className="flex h-[70vh] items-center justify-center text-red-500">
-          حدث خطأ أثناء تحميل البيانات
+        <div className="flex h-[70vh] flex-col items-center justify-center gap-4 text-center px-4">
+          <p className="text-sm font-medium text-red-600">
+            حدث خطأ أثناء تحميل البيانات (قد تكون قاعدة البيانات في طور الاستيقاظ).
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+          >
+            {isFetching ? 'جارٍ إعادة المحاولة...' : 'إعادة المحاولة'}
+          </button>
         </div>
       </DashboardLayout>
     );

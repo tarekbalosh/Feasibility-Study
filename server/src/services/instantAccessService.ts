@@ -7,36 +7,64 @@ import { validateEmail } from "../utils/emailValidator";
 // الدخول الفوري — بلا كلمة مرور وبلا رمز تحقق بالبريد
 // ——————————————————————————————————————————————
 
+export interface InstantAccessPayload {
+  email: string;
+  name?: string;
+  companyName?: string;
+  mode?: "login" | "signup";
+}
+
 /**
- * يفتح جلسة فوراً من البريد واسم الشركة، دون إرسال أي رمز تحقق.
+ * يفتح جلسة فوراً من البريد (واسم المستخدم/الشركة عند التسجيل)، دون إرسال أي رمز تحقق.
  *
- * بريد جديد + اسم شركة ⇐ يُنشئ الحساب مباشرة. بريد حساب قائم ⇐
- * يفتح جلسته مباشرة — فهذا المسار نفسه هو "تسجيل الدخول" الوحيد
- * على المنصة الآن، ولا صفحة دخول منفصلة تستدعيه لاحقاً.
- *
- * تنبيه أمني: هذا المسار لا يثبت ملكية صندوق البريد بأي شكل — من
- * يعرف بريد أحدهم يدخل حسابه بمجرد كتابته. كان رمز البريد إثبات
- * الملكية الوحيد في هذا المسار؛ إزالته هنا تنفيذ لقرار عمل صريح
- * طُلب صراحة، لا سهو تقني — ويستحق مراجعة أمنية قبل أي إطلاق فعلي.
+ * - عند mode === "login": إذا لم يكن البريد مسجلاً ولا يملك دعوة معلقة، يعيد { notRegistered: true } دون إنشاء حساب تلقائي.
+ * - عند mode === "signup": إذا كان البريد مسجلاً ومفعلاً بالفعل، يعيد { alreadyRegistered: true }.
+ * - التوافق الخلفي (بدون mode): بريد جديد بلا اسم يعيد { needsName: true }، ومع الاسم ينشئ الحساب.
  */
-export async function instantAccess(data: { email: string; name?: string }) {
+export async function instantAccess(data: InstantAccessPayload) {
   const email = await validateEmail(data.email);
+  const mode = data.mode;
+  const providedName = data.name?.trim() || "";
+  const providedCompany = data.companyName?.trim() || "";
 
   let user = await prisma.user.findUnique({ where: { email } });
 
+  // في وضع إنشاء حساب جديد: إذا كان البريد مسجلاً مسبقاً، نُعلم الواجهة ولا نسجّل الدخول تلقائياً
+  if (mode === "signup" && user && user.isVerified) {
+    return {
+      alreadyRegistered: true as const,
+      needsName: false as const,
+      notRegistered: false as const,
+      email,
+    };
+  }
+
   if (!user) {
-    const providedName = data.name?.trim() || "";
-    
     // هل يملك هذا البريد دعوة معلّقة؟
     const pendingInvitesCount = await prisma.workspaceInvite.count({
       where: { email, accepted: false },
     });
-    
+
     const isInvited = pendingInvitesCount > 0;
 
-    // بريد جديد بلا اسم شركة بعد وليس مدعواً: نطلبه قبل إنشاء الحساب
+    // في وضع تسجيل الدخول: لا نُنشئ حساباً تلقائياً لبريد غير مسجّل (ما لم يكن مدعواً لدعوة معلّقة)
+    if (mode === "login" && !isInvited) {
+      return {
+        notRegistered: true as const,
+        alreadyRegistered: false as const,
+        needsName: false as const,
+        email,
+      };
+    }
+
+    // بريد جديد بلا اسم بعد وليس مدعواً: نطلبه قبل إنشاء الحساب
     if (!isInvited && providedName.length < 2) {
-      return { needsName: true as const, email };
+      return {
+        needsName: true as const,
+        notRegistered: false as const,
+        alreadyRegistered: false as const,
+        email,
+      };
     }
 
     user = await prisma.user.create({
@@ -54,7 +82,12 @@ export async function instantAccess(data: { email: string; name?: string }) {
     // حساب قديم لم يوثَّق عبر مسار كلمة المرور: هذا المسار لا يشترط توثيقاً أصلاً
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { isVerified: true, verificationToken: null, verificationTokenExpiry: null },
+      data: {
+        ...(providedName.length >= 2 ? { name: providedName.slice(0, 100) } : {}),
+        isVerified: true,
+        verificationToken: null,
+        verificationTokenExpiry: null,
+      },
     });
   }
 
@@ -63,7 +96,10 @@ export async function instantAccess(data: { email: string; name?: string }) {
 
   // Auto-create workspace if it doesn't exist to bypass the Stepper page
   if (!workspaceExists) {
-    const wsName = user.name?.trim() || email.split("@")[0];
+    const wsName =
+      (providedCompany.length >= 2 ? providedCompany.slice(0, 100) : "") ||
+      user.name?.trim() ||
+      email.split("@")[0];
     const newWorkspace = await prisma.workspace.create({
       data: {
         name: wsName,
@@ -85,6 +121,8 @@ export async function instantAccess(data: { email: string; name?: string }) {
 
   return {
     needsName: false as const,
+    notRegistered: false as const,
+    alreadyRegistered: false as const,
     id: user.id,
     email: user.email,
     name: user.name,

@@ -157,4 +157,27 @@ describe("صلاحيات الجدول الشامل", () => {
     expect(s.rows.length).toBeGreaterThan(0);
     expect(s.rows.every((r) => r.planId === "p1" && r.planName === "website")).toBe(true);
   });
+
+  it("يحسب الملخص (الأهداف والمهام ومتوسط الإنجاز والموازنة) من كامل البيانات المصفّاة", () => {
+    const full = run(admin);
+    expect(full.summary).toMatchObject({
+      totalGoals: 3,
+      totalTasks: 4,
+      totalBudget: 1000 + 2000 + 500 + 99999,
+    });
+
+    const filtered = applyFilters(full, { status: "completed" });
+    expect(filtered.summary).toMatchObject({
+      totalGoals: 1,
+      totalTasks: 1,
+      totalBudget: 1000,
+    });
+  });
+
+  it("يدعم الفلترة حسب معرّف الخطة (planId) لعرض جميع الخطط", () => {
+    const s = run(admin);
+    expect(applyFilters(s, { planId: "p1" }).rows).toHaveLength(4);
+    expect(applyFilters(s, { planId: "other-plan" }).rows).toHaveLength(0);
+    expect(applyFilters(s, { planId: "other-plan" }).summary.totalBudget).toBe(0);
+  });
 });

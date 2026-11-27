@@ -59,6 +59,6 @@ export const requireWorkspace = async (
 
     next();
   } catch (error) {
-    next(error instanceof ApiError ? error : ApiError.internal());
+    next(error);
   }
 };

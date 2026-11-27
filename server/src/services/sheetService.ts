@@ -5,6 +5,7 @@ import { type Actor, type PlanAccess, computePlanAccess, getPlanWithAccess, getR
 import { memberSelect, toMember } from "./orgHelpers";
 import {
   buildSheet,
+  computeSheetSummary,
   type SheetGoalInput,
   type SheetResult,
   type SheetRow,
@@ -17,12 +18,16 @@ import {
 
 export interface SheetFilters {
   q?: string;
+  planId?: string;
   departmentId?: string;
   assignee?: string;
   status?: string;
   importance?: string;
   start?: string;
   end?: string;
+  /** مرجع الهدف (source=swot|pest|porter|management|kpi) */
+  source?: string;
+  /** معامل توافقي للروابط المحفوظة قديماً */
   tool?: string;
   page?: number;
   limit?: number;
@@ -56,6 +61,8 @@ export async function getPlanSheet(
 
 export interface WorkspaceSheet {
   plan: null;
+  /** قائمة بجميع الخطط المتاحة في مساحة العمل لاستخدامها في فلتر «الخطة» */
+  availablePlans: { id: string; name: string }[];
   plans: {
     id: string;
     name: string;
@@ -63,6 +70,8 @@ export interface WorkspaceSheet {
     departmentName: string;
     toolSlug?: string | null;
     sourceType?: "plan" | "tool";
+    /** مراجع الأهداف الموجودة داخل هذه الخطة (مثل swot, management, kpi) */
+    goalSources?: string[];
     canEditContent: boolean;
     members: { id: string; name: string }[];
   }[];
@@ -94,6 +103,10 @@ function buildToolRunGoalsAndTasks(run: {
 }, customGoals: Array<{
   id: string;
   goalText: string;
+  sourceType?: string | null;
+  toolSlug?: string | null;
+  referenceDetail?: string | null;
+  department?: { id: string; name: string } | null;
   tasks: Array<{
     id: string;
     title: string;
@@ -111,7 +124,7 @@ function buildToolRunGoalsAndTasks(run: {
   const goals: SheetGoalInput[] = [];
   const tasks: SheetTaskInput[] = [];
   const sourceRunRef = { id: run.id, title: run.title, toolSlug: run.toolSlug };
-  const refType = run.toolSlug === "swot" ? "swot" : null;
+  const refType = run.toolSlug || "swot";
   let order = 0;
   let taskOrder = 0;
 
@@ -119,15 +132,32 @@ function buildToolRunGoalsAndTasks(run: {
     const normalized = g.goalText.trim();
     if (!normalized) continue;
     seenGoalTexts.add(normalized);
+    const goalSrcType = g.sourceType || "tool";
+    const goalToolSlug = goalSrcType === "tool" ? (g.toolSlug || run.toolSlug || "swot") : null;
+    const goalRefType =
+      goalSrcType === "custom"
+        ? "custom"
+        : goalSrcType === "management"
+          ? "management"
+          : goalSrcType === "kpi"
+            ? "kpi"
+            : goalToolSlug || refType;
+    const goalRefDetail =
+      g.referenceDetail ||
+      (goalSrcType === "tool" ? run.title : goalSrcType === "kpi" ? normalized : null);
+
     goals.push({
       id: g.id,
       title: normalized,
       weight: 1,
       order: order++,
       status: "not_started",
-      referenceType: refType,
-      referenceDetail: run.title,
-      sourceRun: sourceRunRef,
+      department: g.department ?? null,
+      sourceType: goalSrcType,
+      toolSlug: goalToolSlug,
+      referenceType: goalRefType,
+      referenceDetail: goalRefDetail,
+      sourceRun: goalSrcType === "tool" ? sourceRunRef : null,
     });
 
     for (const t of g.tasks) {
@@ -171,6 +201,8 @@ function buildToolRunGoalsAndTasks(run: {
               weight: 1,
               order: order++,
               status: "not_started",
+              sourceType: "tool",
+              toolSlug: run.toolSlug || "swot",
               referenceType: refType,
               referenceDetail: run.title,
               sourceRun: sourceRunRef,
@@ -205,7 +237,18 @@ export async function getWorkspaceSheet(
     }),
     prisma.toolRun.findMany({
       where: projectListWhere(actor),
-      include: {
+      select: {
+        id: true,
+        workspaceId: true,
+        userId: true,
+        departmentId: true,
+        planId: true,
+        toolSlug: true,
+        title: true,
+        output: true,
+        visibility: true,
+        createdAt: true,
+        updatedAt: true,
         department: { select: { id: true, name: true } },
       },
       orderBy: { updatedAt: "desc" },
@@ -228,7 +271,10 @@ export async function getWorkspaceSheet(
     planIds.length > 0
       ? prisma.planGoal.findMany({
           where: { planId: { in: planIds } },
-          include: { sourceRun: { select: { id: true, title: true, toolSlug: true } } },
+          include: {
+            sourceRun: { select: { id: true, title: true, toolSlug: true } },
+            department: { select: { id: true, name: true } },
+          },
         })
       : Promise.resolve([]),
     planIds.length > 0
@@ -241,13 +287,17 @@ export async function getWorkspaceSheet(
       ? prisma.swotCustomGoal.findMany({
           where: { swotAnalysisId: { in: standaloneRunIds } },
           orderBy: { createdAt: "asc" },
-          include: { tasks: { orderBy: [{ taskIndex: "asc" }] } },
+          include: {
+            department: { select: { id: true, name: true } },
+            tasks: { orderBy: [{ taskIndex: "asc" }] },
+          },
         })
       : Promise.resolve([]),
   ]);
 
   const tasksByPlan = new Map<string, typeof allPlanTasks>();
   for (const t of allPlanTasks) {
+    if (!t.planId) continue; // المهام المستقلة لا تتبع خطة
     const arr = tasksByPlan.get(t.planId) ?? [];
     arr.push(t);
     tasksByPlan.set(t.planId, arr);
@@ -272,6 +322,7 @@ export async function getWorkspaceSheet(
   }
 
   let seesAll = false;
+  const availablePlans: { id: string; name: string }[] = [];
   const planEntries: Array<{
     meta: WorkspaceSheet["plans"][number];
     rows: SheetRow[];
@@ -295,6 +346,9 @@ export async function getWorkspaceSheet(
       weight: g.weight,
       order: g.order,
       status: g.status,
+      department: g.department ?? null,
+      sourceType: (g as any).sourceType ?? null,
+      toolSlug: (g as any).toolSlug ?? null,
       referenceType: g.referenceType,
       referenceDetail: g.referenceDetail,
       sourceRun: g.sourceRun,
@@ -335,9 +389,13 @@ export async function getWorkspaceSheet(
     });
     if (built.rows.length === 0) continue;
     if (access.canManage) seesAll = true;
+    availablePlans.push({ id: plan.id, name: plan.name });
 
-    const toolSlug = goals.find((g) => g.sourceRun?.toolSlug)?.sourceRun?.toolSlug ?? null;
-    if (filters.tool && toolSlug !== filters.tool) continue;
+    const toolSlug =
+      goals.find((g) => g.sourceRun?.toolSlug || g.toolSlug)?.sourceRun?.toolSlug ??
+      goals.find((g) => g.toolSlug)?.toolSlug ??
+      null;
+    const goalSources = Array.from(new Set(built.rows.map((r) => r.source).filter(Boolean)));
 
     const filteredPlan = applyFilters(built, filters);
     if (filteredPlan.rows.length === 0) continue;
@@ -357,6 +415,7 @@ export async function getWorkspaceSheet(
         departmentName: plan.department?.name ?? "—",
         toolSlug,
         sourceType: "plan",
+        goalSources,
         canEditContent: access.canEditContent,
         members,
       },
@@ -365,8 +424,6 @@ export async function getWorkspaceSheet(
   }
 
   for (const run of standaloneRuns) {
-    if (filters.tool && run.toolSlug !== filters.tool) continue;
-
     const { goals, tasks } = buildToolRunGoalsAndTasks(run, customGoalsByRun.get(run.id) ?? []);
     const canEdit = actor.isAdmin || run.userId === actor.userId || actor.canWrite;
     const toolRunAccess: PlanAccess = {
@@ -389,6 +446,9 @@ export async function getWorkspaceSheet(
       tasks,
     });
     if (built.rows.length === 0) continue;
+    availablePlans.push({ id: run.id, name: run.title });
+
+    const goalSources = Array.from(new Set(built.rows.map((r) => r.source).filter(Boolean)));
 
     const filteredRun = applyFilters(built, filters);
     if (filteredRun.rows.length === 0) continue;
@@ -402,6 +462,7 @@ export async function getWorkspaceSheet(
         departmentName: run.department?.name ?? "—",
         toolSlug: run.toolSlug,
         sourceType: "tool",
+        goalSources,
         canEditContent: canEdit,
         members: [],
       },
@@ -457,6 +518,7 @@ export async function getWorkspaceSheet(
 
   return {
     plan: null,
+    availablePlans,
     plans: planMetas,
     rows: paginatedRows,
     totals: {
@@ -525,7 +587,10 @@ async function loadPlanSheet(
       planId,
       ...(access.canManage ? {} : { id: { in: visibleGoalIds } }),
     },
-    include: { sourceRun: { select: { id: true, title: true, toolSlug: true } } },
+    include: {
+      sourceRun: { select: { id: true, title: true, toolSlug: true } },
+      department: { select: { id: true, name: true } },
+    },
   });
 
   const goals: SheetGoalInput[] = rawGoals.map((g) => ({
@@ -534,6 +599,9 @@ async function loadPlanSheet(
     weight: g.weight,
     order: g.order,
     status: g.status,
+    department: g.department ?? null,
+    sourceType: (g as any).sourceType ?? null,
+    toolSlug: (g as any).toolSlug ?? null,
     referenceType: g.referenceType,
     referenceDetail: g.referenceDetail,
     sourceRun: g.sourceRun,
@@ -584,86 +652,13 @@ async function loadToolRunSheet(
   const customGoals = await prisma.swotCustomGoal.findMany({
     where: { swotAnalysisId: run.id },
     orderBy: { createdAt: "asc" },
-    include: { tasks: { orderBy: [{ taskIndex: "asc" }] } },
+    include: {
+      department: { select: { id: true, name: true } },
+      tasks: { orderBy: [{ taskIndex: "asc" }] },
+    },
   });
 
-  const seenGoalTexts = new Set<string>();
-  const goals: SheetGoalInput[] = [];
-  const tasks: SheetTaskInput[] = [];
-  const sourceRunRef = { id: run.id, title: run.title, toolSlug: run.toolSlug };
-  const refType = run.toolSlug === "swot" ? "swot" : null;
-
-  let order = 0;
-  let taskOrder = 0;
-
-  for (const g of customGoals) {
-    const normalized = g.goalText.trim();
-    if (!normalized) continue;
-    seenGoalTexts.add(normalized);
-    goals.push({
-      id: g.id,
-      title: normalized,
-      weight: 1,
-      order: order++,
-      status: "not_started",
-      referenceType: refType,
-      referenceDetail: run.title,
-      sourceRun: sourceRunRef,
-    });
-
-    for (const t of g.tasks) {
-      tasks.push({
-        id: t.id,
-        goalId: g.id,
-        title: t.title,
-        assigneeMemberId: null,
-        assigneeName: t.assignee || null,
-        followerMemberId: null,
-        followerName: t.follower || null,
-        assignee: t.assignee ? { id: t.assignee, name: t.assignee } : null,
-        follower: t.follower ? { id: t.follower, name: t.follower } : null,
-        dueDate: t.dueDate ?? null,
-        priority: t.priority || "normal",
-        status: t.status === "completed" ? "done" : t.status || "not_started",
-        progress: t.progress ?? 0,
-        weight: t.weight ?? null,
-        cost: t.cost ?? null,
-        need: null,
-        party: null,
-        order: taskOrder++,
-      });
-    }
-  }
-
-  // استكمال أي أهداف/استراتيجيات تقاطعية من مخرجات SWOT لم تُحفظ بعد في swot_custom_goals
-  if (run.toolSlug === "swot" && run.output) {
-    try {
-      const parsed = JSON.parse(run.output);
-      const strategies = parsed?.strategies as Record<string, string[]> | undefined;
-      if (strategies && typeof strategies === "object") {
-        for (const key of ["so", "wo", "st", "wt"]) {
-          const list = Array.isArray(strategies[key]) ? strategies[key] : [];
-          list.forEach((rawText, idx) => {
-            const text = typeof rawText === "string" ? rawText.trim() : "";
-            if (!text || seenGoalTexts.has(text)) return;
-            seenGoalTexts.add(text);
-            goals.push({
-              id: `strategy-${key}-${idx}`,
-              title: text,
-              weight: 1,
-              order: order++,
-              status: "not_started",
-              referenceType: refType,
-              referenceDetail: run.title,
-              sourceRun: sourceRunRef,
-            });
-          });
-        }
-      }
-    } catch {
-      // تجاهل أخطاء تحليل JSON
-    }
-  }
+  const { goals, tasks } = buildToolRunGoalsAndTasks(run, customGoals);
 
   const canEdit = level === "edit" || level === "manage";
   const toolRunAccess: PlanAccess = {
@@ -691,14 +686,45 @@ export function applyFilters<T extends { rows: SheetRow[]; totals: SheetResult["
   f: SheetFilters
 ): T {
   const q = f.q?.trim().toLowerCase();
+  const sourceFilter = (f.source || f.tool)?.trim().toLowerCase();
   const startBoundary = f.start ? new Date(`${f.start}T00:00:00.000`).getTime() : null;
   const endBoundary = f.end ? new Date(`${f.end}T23:59:59.999`).getTime() : null;
 
   const rows = sheet.rows.filter((r) => {
+    if (f.planId && r.planId !== f.planId) return false;
     if (f.departmentId && r.departmentId !== f.departmentId) return false;
     if (f.status && r.status !== f.status) return false;
     if (f.importance && r.importance !== f.importance) return false;
     if (f.assignee && r.assignee?.id !== f.assignee && r.assigneeName !== f.assignee) return false;
+    if (sourceFilter && sourceFilter !== "all") {
+      const rowSrc = (r.source || r.toolSlug || r.referenceType || "").toLowerCase();
+      if (sourceFilter === "custom") {
+        if (r.sourceType !== "custom" && rowSrc !== "custom" && r.referenceType !== "custom") {
+          return false;
+        }
+      } else if (sourceFilter.startsWith("custom:")) {
+        const targetCustom = sourceFilter.slice("custom:".length).trim().replace(/\s+/g, " ");
+        const rowCustom = (r.referenceDetail || "").trim().replace(/\s+/g, " ").toLowerCase();
+        if (
+          (r.sourceType !== "custom" && rowSrc !== "custom" && r.referenceType !== "custom") ||
+          rowCustom !== targetCustom
+        ) {
+          return false;
+        }
+      } else if (sourceFilter === "management") {
+        if (r.sourceType !== "management" && rowSrc !== "management" && r.referenceType !== "need") {
+          return false;
+        }
+      } else if (sourceFilter === "kpi") {
+        if (r.sourceType !== "kpi" && rowSrc !== "kpi" && r.referenceType !== "kpi") {
+          return false;
+        }
+      } else {
+        if (r.sourceType !== "tool" || (r.toolSlug?.toLowerCase() !== sourceFilter && rowSrc !== sourceFilter)) {
+          return false;
+        }
+      }
+    }
     if (startBoundary !== null || endBoundary !== null) {
       if (!r.dueDate) return false;
       const dueTs = new Date(r.dueDate).getTime();
@@ -707,7 +733,26 @@ export function applyFilters<T extends { rows: SheetRow[]; totals: SheetResult["
       if (endBoundary !== null && !Number.isNaN(endBoundary) && dueTs > endBoundary) return false;
     }
     if (q) {
-      const hay = [r.goalTitle, r.meansTitle, r.referenceDetail, r.assigneeName, r.followerName]
+      const refLabel =
+        (r.referenceType && REF_LABEL[r.referenceType]) ||
+        (r.source && REF_LABEL[r.source]) ||
+        (r.sourceType === "management"
+          ? "الإدارة"
+          : r.sourceType === "kpi"
+            ? "KPI"
+            : r.sourceType === "custom"
+              ? "أخرى / مخصص"
+              : "");
+      const hay = [
+        r.goalTitle,
+        r.meansTitle,
+        refLabel,
+        r.source,
+        r.referenceType,
+        r.referenceDetail,
+        r.assigneeName,
+        r.followerName,
+      ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -726,18 +771,30 @@ export function applyFilters<T extends { rows: SheetRow[]; totals: SheetResult["
     return { ...r, isGroupStart: start, groupSize: sizes.get(r.groupIndex) ?? 1 };
   });
 
+  const summary = computeSheetSummary(regrouped);
+
   return {
     ...sheet,
     rows: regrouped,
     totals: {
-      budget: regrouped.reduce((s, r) => s + (r.budget ?? 0), 0),
+      budget: summary.totalBudget,
       rows: regrouped.length,
-      goals: new Set(regrouped.map((r) => r.goalId).filter(Boolean)).size,
+      goals: summary.totalGoals,
     },
+    summary,
   };
 }
 
-const REF_LABEL: Record<string, string> = { kpi: "KPIs", swot: "SWOT", need: "الاحتياج" };
+const REF_LABEL: Record<string, string> = {
+  kpi: "KPI",
+  management: "الإدارة",
+  custom: "أخرى / مخصص",
+  swot: "تحليل SWOT",
+  pest: "تحليل PEST",
+  porter: "تحليل قوى بورتر الخمس",
+  "feasibility-study": "دراسة الجدوى الذكية",
+  need: "الإدارة",
+};
 const STATUS_LABEL: Record<string, string> = {
   completed: "أنجزت",
   overdue: "متأخرة",
@@ -748,9 +805,9 @@ const IMPORTANCE_LABEL: Record<string, string> = { normal: "عادية", medium:
 
 const HEADERS = [
   "الإدارة / القسم",
-  "المرجع",
-  "تفصيل المرجع",
   "الهدف",
+  "مرجع الهدف",
+  "تفصيل المرجع",
   "المهمة",
   "وزنها النسبي",
   "المسؤول",
@@ -790,7 +847,7 @@ export async function exportPlanSheet(
   ws.columns = headers.map((h, i) => ({
     header: h,
     key: String(i),
-    width: i === 3 + colOffset || i === 4 + colOffset ? 30 : 16,
+    width: i === 1 + colOffset || i === 4 + colOffset ? 30 : 16,
   }));
 
   const head = ws.getRow(1);
@@ -805,9 +862,17 @@ export async function exportPlanSheet(
     const rowValues = [
       ...(includePlanCol ? [r.planName || "—"] : []),
       ...(hasDepartment ? [r.departmentName && r.departmentName.trim() !== "" ? r.departmentName : "—"] : []),
-      r.referenceType ? REF_LABEL[r.referenceType] : "",
-      r.referenceDetail ?? "",
       r.goalTitle ?? "",
+      (r.referenceType && REF_LABEL[r.referenceType]) ||
+        (r.source && REF_LABEL[r.source]) ||
+        (r.sourceType === "management"
+          ? "الإدارة"
+          : r.sourceType === "kpi"
+            ? "KPI"
+            : r.sourceType === "custom"
+              ? "أخرى / مخصص"
+              : ""),
+      r.referenceDetail ?? "",
       r.meansTitle ?? "",
       r.weight === null ? "" : r.weight / 100,
       r.assigneeName ?? "",

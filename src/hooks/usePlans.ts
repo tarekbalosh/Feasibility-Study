@@ -102,6 +102,12 @@ export const useUpdateSheetTask = () => {
       planService.updateTask(planId, taskId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['plan-sheet'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-goals'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-task-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['orgOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['org-overview'] });
       toast.success('تم الحفظ');
     },
     onError: (error: any) => {

@@ -9,18 +9,39 @@ import { logger } from "../utils/logger";
  */
 export const errorHandler = (
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
+  const requestId = (req as any).requestId as string | undefined;
+
   // ——— ApiError (operational errors) ———
   if (err instanceof ApiError) {
     res.status(err.statusCode).json({
       success: false,
+      requestId,
       error: {
         code: err.code,
         message: err.message,
         ...(err.details && { details: err.details }),
+      },
+    });
+    return;
+  }
+
+  // ——— Prisma Initialization / Transient Connection / Pool Timeout Errors ———
+  if (
+    err instanceof Prisma.PrismaClientInitializationError ||
+    (err instanceof Prisma.PrismaClientKnownRequestError &&
+      (err.code === "P1001" || err.code === "P2024"))
+  ) {
+    logger.error(`[${requestId || "-"}] Database Connection/Pool Error: ${err.message}`);
+    res.status(503).json({
+      success: false,
+      requestId,
+      error: {
+        code: "DATABASE_UNAVAILABLE",
+        message: "تعذّر الاتصال بقاعدة البيانات مؤقتاً. يرجى إعادة المحاولة بعد لحظات.",
       },
     });
     return;
@@ -85,10 +106,13 @@ export const errorHandler = (
   }
 
   // ——— Unknown / Unexpected Errors ———
-  logger.error(`Unhandled Error: ${err.message}`, { stack: err.stack });
+  logger.error(`[${requestId || "-"}] Unhandled Error (${req.method} ${req.originalUrl}): ${err.message}`, {
+    stack: err.stack,
+  });
 
   res.status(500).json({
     success: false,
+    requestId,
     error: {
       code: "SERVER_ERROR",
       message:

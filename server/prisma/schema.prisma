@@ -125,6 +125,7 @@ model Workspace {
   toolRuns       ToolRun[]
   departments    Department[]
   plans          Plan[]
+  planTasks      PlanTask[]
   pestAnalyses   PestAnalysis[]
   porterAnalyses PorterAnalysis[]
   conversations  Conversation[]
@@ -273,12 +274,14 @@ model Department {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  workspace      Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  members        DepartmentMember[]
-  plans          Plan[]
-  toolRuns       ToolRun[]
-  pestAnalyses   PestAnalysis[]
-  porterAnalyses PorterAnalysis[]
+  workspace       Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members         DepartmentMember[]
+  plans           Plan[]
+  planGoals       PlanGoal[]
+  swotCustomGoals SwotCustomGoal[]
+  toolRuns        ToolRun[]
+  pestAnalyses    PestAnalysis[]
+  porterAnalyses  PorterAnalysis[]
 
   @@unique([workspaceId, name])
   @@index([workspaceId])
@@ -350,27 +353,35 @@ model PlanMember {
 //  status: not_started | in_progress | completed
 //  نسبة الإنجاز تُحسب من أوزان المهام وتقدّمها — لا تُخزَّن
 model PlanGoal {
-  id          String    @id @default(uuid())
-  planId      String    @map("plan_id")
-  title       String
-  description String?
-  weight      Int       @default(1)
-  dueDate     DateTime? @map("due_date")
-  status      String    @default("not_started")
-  order       Int       @default(0)
-  sourceRunId String?   @map("source_run_id") // المشروع الذي اشتُقّ منه الهدف
-  // المرجع في عرض الجدول: kpi | swot | need — وتفصيله (مثل «2 مليون» أو «قلة المحترفين»)
+  id           String    @id @default(uuid())
+  planId       String    @map("plan_id")
+  departmentId String?   @map("department_id")
+  title        String
+  description  String?
+  weight       Int       @default(1)
+  startDate    DateTime? @map("start_date")
+  dueDate      DateTime? @map("due_date")
+  status       String    @default("not_started")
+  order        Int       @default(0)
+  sourceRunId  String?   @map("source_run_id") // المشروع الذي اشتُقّ منه الهدف
+  // مرجع الهدف: tool (مع tool_slug مثل swot / pest / porter) | management (الإدارة) | kpi (مؤشر أداء) | custom (مرجع مخصص)
+  sourceType      String  @default("tool") @map("source_type")
+  toolSlug        String? @map("tool_slug")
+  // المرجع في عرض الجدول: kpi | swot | pest | porter | management | custom | need — وتفصيله (اسم الإدارة أو المرجع المخصص أو التحليل)
   referenceType   String? @map("reference_type")
   referenceDetail String? @map("reference_detail")
-  createdById String    @map("created_by_id")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdById  String    @map("created_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  plan      Plan       @relation(fields: [planId], references: [id], onDelete: Cascade)
-  sourceRun ToolRun?   @relation(fields: [sourceRunId], references: [id], onDelete: SetNull)
-  tasks     PlanTask[]
+  plan       Plan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  sourceRun  ToolRun?    @relation(fields: [sourceRunId], references: [id], onDelete: SetNull)
+  tasks      PlanTask[]
 
   @@index([planId, order])
+  @@index([departmentId])
+  @@index([sourceType, toolSlug])
   @@map("plan_goals")
 }
 
@@ -378,7 +389,9 @@ model PlanGoal {
 //  priority: low | medium | high | urgent
 model PlanTask {
   id               String    @id @default(uuid())
-  planId           String    @map("plan_id")
+  // planId فارغ للمهام المستقلة (غير المرتبطة بهدف/خطة) — وعندها يكون workspaceId هو نطاق الملكية
+  planId           String?   @map("plan_id")
+  workspaceId      String?   @map("workspace_id")
   goalId           String?   @map("goal_id")
   title            String
   description      String?
@@ -400,15 +413,21 @@ model PlanTask {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  plan     Plan             @relation(fields: [planId], references: [id], onDelete: Cascade)
-  goal     PlanGoal?        @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  plan      Plan?            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  workspace Workspace?       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  goal      PlanGoal?        @relation(fields: [goalId], references: [id], onDelete: SetNull)
   assignee WorkspaceMember? @relation("TaskAssignee", fields: [assigneeMemberId], references: [id], onDelete: SetNull)
   follower WorkspaceMember? @relation("TaskFollower", fields: [followerMemberId], references: [id], onDelete: SetNull)
 
   @@index([planId, status])
   @@index([goalId])
   @@index([assigneeMemberId])
+  @@index([assigneeMemberId, status])
+  @@index([planId, assigneeMemberId, status])
   @@index([followerMemberId])
+  @@index([workspaceId, goalId])
+  @@index([status])
+  @@index([dueDate])
   @@map("plan_tasks")
 }
 
@@ -448,7 +467,11 @@ model FeasibilityStudy {
 model SwotCustomGoal {
   id                  String   @id @default(uuid())
   swotAnalysisId      String   @map("swot_analysis_id")
+  departmentId        String?  @map("department_id")
   goalText            String   @map("goal_text")
+  sourceType          String   @default("tool") @map("source_type")
+  toolSlug            String?  @default("swot") @map("tool_slug")
+  referenceDetail     String?  @map("reference_detail")
   linkedStrengths     String[] @map("linked_strengths")
   linkedWeaknesses    String[] @map("linked_weaknesses")
   linkedOpportunities String[] @map("linked_opportunities")
@@ -456,10 +479,12 @@ model SwotCustomGoal {
   createdAt           DateTime @default(now()) @map("created_at")
 
   // swotAnalysisId is actually the toolRun id
-  toolRun ToolRun    @relation(fields: [swotAnalysisId], references: [id], onDelete: Cascade)
-  tasks   SwotTask[]
+  toolRun    ToolRun     @relation(fields: [swotAnalysisId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  tasks      SwotTask[]
 
   @@index([swotAnalysisId])
+  @@index([departmentId])
   @@map("swot_custom_goals")
 }
 
@@ -489,6 +514,10 @@ model SwotTask {
   goal SwotCustomGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId])
+  @@index([goalId, status])
+  @@index([status])
+  @@index([dueDate])
+  @@index([assignee])
   @@map("swot_tasks")
 }
 

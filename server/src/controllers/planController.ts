@@ -6,13 +6,15 @@ import * as sheetService from "../services/sheetService";
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const sheetFilters = (q: Request["query"]): sheetService.SheetFilters => ({
   q: str(q.q),
+  planId: str(q.planId),
   departmentId: str(q.departmentId),
   assignee: str(q.assignee),
   status: str(q.status),
   importance: str(q.importance),
   start: str(q.start),
   end: str(q.end),
-  tool: str(q.tool),
+  source: str(q.source) || str(q.tool) || str(q.type) || str(q.toolSlug),
+  tool: str(q.tool) || str(q.source) || str(q.type) || str(q.toolSlug),
   page: typeof q.page === "string" && Number(q.page) > 0 ? Number(q.page) : undefined,
   limit: typeof q.limit === "string" && Number(q.limit) > 0 ? Number(q.limit) : undefined,
 });

@@ -45,15 +45,15 @@ export const StartWorkspaceButton: React.FC<StartWorkspaceButtonProps> = ({
     onNavigate?.()
 
     if (!isAuthenticated) {
-      // إنشاء المساحة هو الوجهة بعد التسجيل، لا لوحة التحكم
-      router.push("/auth/register")
+      // فتح تبويب إنشاء حساب جديد مباشرةً عند الضغط على زر "إنشاء حساب"
+      router.push("/auth/register?mode=signup")
       return
     }
 
     // ما زال الفحص جارياً: نرسله إلى صفحة الإنشاء، وهي نفسها تحوّل
     // من يملك مساحة إلى لوحة التحكم — فلا يعلق المستخدم في انتظار.
     if (isWorkspaceLoading || !hasWorkspace) {
-      router.push("/auth/register")
+      router.push("/auth/register?mode=signup")
       return
     }
 

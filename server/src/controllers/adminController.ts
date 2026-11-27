@@ -316,8 +316,28 @@ export const updateToolStatus = async (req: Request, res: Response, next: NextFu
 export const getToolRuns = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { skip, take, page, limit } = getPagination(req);
+    const rawSource =
+      typeof req.query.source === "string"
+        ? req.query.source.trim().toLowerCase()
+        : typeof req.query.tool === "string"
+          ? req.query.tool.trim().toLowerCase()
+          : "";
+
+    const where =
+      !rawSource || rawSource === "all"
+        ? {}
+        : rawSource === "management" || rawSource === "kpi"
+          ? { swotCustomGoals: { some: { sourceType: rawSource } } }
+          : {
+              OR: [
+                { toolSlug: rawSource },
+                { swotCustomGoals: { some: { sourceType: "tool", toolSlug: rawSource } } },
+              ],
+            };
+
     const [runs, total] = await Promise.all([
       prisma.toolRun.findMany({
+        where,
         skip,
         take,
         select: {
@@ -330,7 +350,7 @@ export const getToolRuns = async (req: Request, res: Response, next: NextFunctio
         },
         orderBy: { createdAt: "desc" },
       }),
-      prisma.toolRun.count(),
+      prisma.toolRun.count({ where }),
     ]);
 
     res.json({

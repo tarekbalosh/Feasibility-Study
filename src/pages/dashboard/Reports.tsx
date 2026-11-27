@@ -17,7 +17,7 @@ import { useOrgMembers } from '@/hooks/useOrg';
 import { getToolBySlug, getToolStartPath, getAvailableTools } from "@/config/tools.registry";
 import { useEnabledTools } from "@/hooks/useEnabledTools";
 import { useAuth } from '@/context/AuthContext';
-import { FilterBar } from '@/components/ui/filters';
+import { FilterBar, useSourceFilterConfig } from '@/components/ui/filters';
 import type { FilterItemConfig, FilterValues, DateRangeValue } from '@/components/ui/filters/types';
 
 /** Types matching the Prisma Report model */
@@ -329,7 +329,9 @@ interface UnifiedReportItem {
 
   // URL Query / Filter States
   const [search, setSearch] = useState<string>((router.query.q as string) || (router.query.search as string) || '');
-  const [toolSlugFilter, setToolSlugFilter] = useState<string>((router.query.toolSlug as string) || '');
+  const [sourceFilter, setSourceFilter] = useState<string>(
+    (router.query.source as string) || (router.query.toolSlug as string) || (router.query.tool as string) || ''
+  );
   const [deptFilter, setDeptFilter] = useState<string>((router.query.departmentId as string) || '');
   const [assigneeFilter, setAssigneeFilter] = useState<string>((router.query.assignee as string) || '');
   const [dateRange, setDateRange] = useState<DateRangeValue>({
@@ -340,6 +342,9 @@ interface UnifiedReportItem {
   // URL sync handler
   const syncToUrl = useCallback((updates: Record<string, any>) => {
     const nextQuery = { ...router.query, ...updates };
+    delete nextQuery.toolSlug;
+    delete nextQuery.tool;
+    delete nextQuery.type;
     Object.keys(nextQuery).forEach(k => {
       if (nextQuery[k] === '' || nextQuery[k] === undefined || nextQuery[k] === null) {
         delete nextQuery[k];
@@ -351,7 +356,8 @@ interface UnifiedReportItem {
   useEffect(() => {
     if (router.isReady) {
       if (router.query.q !== undefined) setSearch(String(router.query.q));
-      if (router.query.toolSlug !== undefined) setToolSlugFilter(String(router.query.toolSlug));
+      const urlSrc = router.query.source ?? router.query.toolSlug ?? router.query.tool ?? router.query.type;
+      if (urlSrc !== undefined) setSourceFilter(String(urlSrc));
       if (router.query.departmentId !== undefined) setDeptFilter(String(router.query.departmentId));
       if (router.query.assignee !== undefined) setAssigneeFilter(String(router.query.assignee));
       if (router.query.startDate !== undefined || router.query.endDate !== undefined) {
@@ -375,6 +381,7 @@ interface UnifiedReportItem {
         projectId: run.id,
         projectName: run.title,
         toolSlug: run.toolSlug,
+        goalSources: Array.isArray((run as any).goalSources) ? (run as any).goalSources : [run.toolSlug],
         planName: run.plan?.name,
         departmentId: run.department?.id || (run as any).departmentId,
         departmentName: run.department?.name,
@@ -407,30 +414,10 @@ interface UnifiedReportItem {
     return list;
   }, [toolRuns, legacyData]);
 
-  const { filterEnabledTools, isToolEnabled } = useEnabledTools();
-
-  const availableTools = useMemo(() => {
-    return filterEnabledTools(getAvailableTools());
-  }, [filterEnabledTools]);
+  const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
 
   const filterConfigs: FilterItemConfig[] = useMemo(() => [
-    {
-      key: 'toolSlug',
-      label: 'الأداة / النوع',
-      type: 'select',
-      icon: BarChart3,
-      isAllOptionLabel: 'كل الأدوات',
-      options: [
-        ...(isToolEnabled('feasibility-study')
-          ? [{ value: 'feasibility-study', label: 'دراسة الجدوى (مشاريع)' }]
-          : []),
-        ...availableTools.map((t: any) => ({
-          value: t.slug,
-          label: t.name,
-        })),
-      ],
-      searchThreshold: 5,
-    },
+    sourceFilterConfig,
     {
       key: 'departmentId',
       label: 'القسم',
@@ -463,20 +450,20 @@ interface UnifiedReportItem {
       type: 'date-range',
       icon: Calendar,
     },
-  ], [departments, membersList, availableTools]);
+  ], [departments, membersList, sourceFilterConfig]);
 
   const currentFilterValues: FilterValues = useMemo(() => ({
-    toolSlug: toolSlugFilter,
+    source: sourceFilter,
     departmentId: deptFilter,
     assignee: assigneeFilter,
     dateRange,
-  }), [toolSlugFilter, deptFilter, assigneeFilter, dateRange]);
+  }), [sourceFilter, deptFilter, assigneeFilter, dateRange]);
 
   const handleFilterChange = (key: string, val: any) => {
-    if (key === 'toolSlug') {
+    if (key === 'source' || key === 'toolSlug') {
       const v = val || '';
-      setToolSlugFilter(v);
-      syncToUrl({ toolSlug: v });
+      setSourceFilter(v);
+      syncToUrl({ source: v });
     } else if (key === 'departmentId') {
       const v = val || '';
       setDeptFilter(v);
@@ -499,17 +486,24 @@ interface UnifiedReportItem {
 
   const handleClearAll = () => {
     setSearch('');
-    setToolSlugFilter('');
+    setSourceFilter('');
     setDeptFilter('');
     setAssigneeFilter('');
     setDateRange({});
-    syncToUrl({ q: '', toolSlug: '', departmentId: '', assignee: '', startDate: '', endDate: '' });
+    syncToUrl({ q: '', source: '', departmentId: '', assignee: '', startDate: '', endDate: '' });
   };
 
   const filteredReports = useMemo(() => {
     return combinedReports.filter(report => {
-      if (toolSlugFilter && report.toolSlug !== toolSlugFilter) {
-        return false;
+      if (sourceFilter) {
+        const sources: string[] = Array.isArray((report as any).goalSources)
+          ? (report as any).goalSources
+          : report.toolSlug
+            ? [report.toolSlug]
+            : [];
+        if (report.toolSlug !== sourceFilter && !sources.includes(sourceFilter)) {
+          return false;
+        }
       }
       if (deptFilter && report.departmentId !== deptFilter) {
         return false;
@@ -535,7 +529,7 @@ interface UnifiedReportItem {
       }
       return true;
     });
-  }, [combinedReports, toolSlugFilter, deptFilter, assigneeFilter, dateRange, search]);
+  }, [combinedReports, sourceFilter, deptFilter, assigneeFilter, dateRange, search]);
 
   const isLoading = isLoadingLegacy || isLoadingRuns;
   const isError = isErrorLegacy || isErrorRuns;

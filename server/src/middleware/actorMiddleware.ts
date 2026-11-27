@@ -28,6 +28,6 @@ export const attachActor = async (
     req.actor = await loadActor(req.workspace.id, req.user.userId, req.workspace.role);
     next();
   } catch (error) {
-    next(error instanceof ApiError ? error : ApiError.internal());
+    next(error);
   }
 };

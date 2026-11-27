@@ -12,12 +12,16 @@ export const getPlan = async (id: string) => {
 
 export interface SheetFilterParams {
   q?: string;
+  planId?: string;
   departmentId?: string;
   assignee?: string;
   status?: string;
   importance?: string;
   start?: string;
   end?: string;
+  /** مرجع الهدف (swot | pest | porter | management | kpi) */
+  source?: string;
+  /** توافقي للروابط المحفوظة */
   tool?: string;
   page?: number;
   limit?: number;

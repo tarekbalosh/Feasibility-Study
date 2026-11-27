@@ -22,75 +22,76 @@ export async function getHomeDashboard(actor: Actor) {
     },
   });
 
-  const [departments, plans, projectsCount, recentProjects, wsMembersCount, wsMembers, visibleMembers] =
-    await Promise.all([
-      prisma.department.findMany({
-        where: departmentListWhere(actor),
-        select: {
-          id: true,
-          name: true,
-          color: true,
-          icon: true,
-          _count: { select: { members: true } },
-        },
-        orderBy: { createdAt: "asc" },
-      }),
-      prisma.plan.findMany({
-        where: planListWhere(actor),
-        orderBy: { updatedAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          status: true,
-          endDate: true,
-          departmentId: true,
-          department: { select: { id: true, name: true, color: true, icon: true } },
-          members: {
-            take: 5,
-            select: { workspaceMember: { select: memberSelect } },
-          },
-          _count: { select: { members: true, goals: true } },
-          tasks: { select: { weight: true, progress: true, status: true, dueDate: true } },
-        },
-      }),
-      prisma.toolRun.count({ where: projectListWhere(actor) }),
-      prisma.toolRun.findMany({
-        where: projectListWhere(actor),
-        orderBy: { updatedAt: "desc" },
-        take: 6,
-        select: {
-          id: true,
-          title: true,
-          toolSlug: true,
-          updatedAt: true,
-          user: { select: { id: true, name: true } },
-          department: { select: { id: true, name: true, color: true } },
-          plan: { select: { id: true, name: true } },
-        },
-      }),
-      prisma.workspaceMember.count({ where: { workspaceId: actor.workspaceId, status: "active" } }),
-      prisma.workspaceMember.findMany({
-        where: { workspaceId: actor.workspaceId },
-        select: memberSelect,
-      }),
-      // الأعضاء المسموح برؤيتهم: المدير الكل، غيره أعضاء أقسامه ونفسه
-      prisma.workspaceMember.findMany({
-        where: {
-          workspaceId: actor.workspaceId,
-          status: "active",
-          ...(actor.isAdmin
-            ? {}
-            : {
-                OR: [
-                  { id: actor.memberId },
-                  { departmentMemberships: { some: { departmentId: { in: actor.departmentIds } } } },
-                ],
-              }),
-        },
-        select: memberSelect,
-        orderBy: { joinedAt: "asc" },
-      }),
-    ]);
+  const departments = await prisma.department.findMany({
+    where: departmentListWhere(actor),
+    select: {
+      id: true,
+      name: true,
+      color: true,
+      icon: true,
+      _count: { select: { members: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const plans = await prisma.plan.findMany({
+    where: planListWhere(actor),
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      endDate: true,
+      departmentId: true,
+      department: { select: { id: true, name: true, color: true, icon: true } },
+      members: {
+        take: 5,
+        select: { workspaceMember: { select: memberSelect } },
+      },
+      _count: { select: { members: true, goals: true } },
+      tasks: { select: { weight: true, progress: true, status: true, dueDate: true } },
+    },
+  });
+
+  const [projectsCount, recentProjects] = await Promise.all([
+    prisma.toolRun.count({ where: projectListWhere(actor) }),
+    prisma.toolRun.findMany({
+      where: projectListWhere(actor),
+      orderBy: { updatedAt: "desc" },
+      take: 6,
+      select: {
+        id: true,
+        title: true,
+        toolSlug: true,
+        updatedAt: true,
+        user: { select: { id: true, name: true } },
+        department: { select: { id: true, name: true, color: true } },
+        plan: { select: { id: true, name: true } },
+      },
+    }),
+  ]);
+
+  const wsMembers = await prisma.workspaceMember.findMany({
+    where: {
+      workspaceId: actor.workspaceId,
+    },
+    select: {
+      ...memberSelect,
+      status: true,
+      departmentMemberships: { select: { departmentId: true } },
+    },
+    orderBy: { joinedAt: "asc" },
+  });
+
+  const activeWsMembers = wsMembers.filter((m) => m.status === "active");
+  const wsMembersCount = activeWsMembers.length;
+  const visibleMembers = actor.isAdmin
+    ? activeWsMembers
+    : activeWsMembers.filter(
+        (m) =>
+          m.id === actor.memberId ||
+          m.departmentMemberships.some((d) => actor.departmentIds.includes(d.departmentId))
+      );
 
   // استعلام الأهداف والمهام المصرح بها
   const goalsWithTasks = await prisma.swotCustomGoal.findMany({

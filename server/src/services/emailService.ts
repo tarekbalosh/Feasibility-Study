@@ -210,3 +210,53 @@ export async function sendWorkspaceInviteEmail(params: {
 // ملاحظة: كان هنا sendLoginCodeEmail (رمز دخول من 6 أرقام بالبريد).
 // الدخول أصبح فورياً بلا رمز تحقق — انظر instantAccessService — فلم
 // تعد هذه الرسالة تُرسل.
+
+export async function sendTaskAssignedEmail(params: {
+  email: string;
+  assigneeName: string;
+  taskTitle: string;
+  /** فارغ للمهمة المستقلة (غير المرتبطة بهدف) */
+  goalTitle?: string | null;
+  /** فارغ للمهمة المستقلة (غير المرتبطة بخطة) */
+  planName?: string | null;
+  dueDate?: string | null;
+  assignerName?: string;
+}) {
+  const { email, assigneeName, taskTitle, goalTitle, planName, dueDate, assignerName } = params;
+  const isStandaloneTask = !goalTitle && !planName;
+  const tasksUrl = `${env.FRONTEND_URL}/dashboard/Tasks?tab=mine`;
+  const dueStr = dueDate ? new Date(dueDate).toLocaleDateString("en-GB") : "غير محدد";
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
+      <div style="background-color: #059669; padding: 20px; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 22px;">تم إسناد مهمة جديدة إليك</h1>
+      </div>
+      <div style="padding: 28px;">
+        <p style="font-size: 16px;">مرحباً <strong>${assigneeName || email}</strong>،</p>
+        <p style="font-size: 15px;">
+          قام <strong>${assignerName || "مدير الخطة"}</strong> بإسناد مهمة تنفيذية جديدة إليك${isStandaloneTask ? " (مهمة مستقلة)" : ` ضمن خطة <strong>«${planName}»</strong>`}:
+        </p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 18px 0;">
+          <p style="margin: 0 0 8px 0; font-size: 15px;"><strong>المهمة:</strong> ${taskTitle}</p>
+          ${isStandaloneTask ? `<p style="margin: 0 0 8px 0; font-size: 14px; color: #475569;"><strong>النوع:</strong> مهمة مستقلة (غير مرتبطة بهدف)</p>` : `<p style="margin: 0 0 8px 0; font-size: 14px; color: #475569;"><strong>الهدف التابع له:</strong> ${goalTitle}</p>
+          <p style="margin: 0 0 8px 0; font-size: 14px; color: #475569;"><strong>الخطة:</strong> ${planName}</p>`}
+          <p style="margin: 0; font-size: 14px; color: #475569;"><strong>تاريخ الإنجاز:</strong> ${dueStr}</p>
+        </div>
+        <div style="text-align: center; margin: 26px 0;">
+          <a href="${tasksUrl}" style="background-color: #059669; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 15px; font-weight: bold; display: inline-block;">عرض مهامي وتحديث الإنجاز</a>
+        </div>
+      </div>
+      <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+      </div>
+    </div>
+  `;
+
+  return await sendBrevoEmail(
+    email,
+    assigneeName || email,
+    `مهمة جديدة مسندة إليك: ${taskTitle}`,
+    htmlContent
+  );
+}

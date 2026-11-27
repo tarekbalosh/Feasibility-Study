@@ -149,7 +149,16 @@ router.post(
       .optional({ values: "falsy" })
       .trim()
       .isLength({ min: 2, max: 100 })
-      .withMessage("اسم الشركة يجب أن يكون بين 2 و 100 حرف."),
+      .withMessage("الاسم الكامل يجب أن يكون بين 2 و 100 حرف."),
+    body("companyName")
+      .optional({ values: "falsy" })
+      .trim()
+      .isLength({ max: 100 })
+      .withMessage("اسم الشركة / المؤسسة يجب ألا يتجاوز 100 حرف."),
+    body("mode")
+      .optional({ values: "falsy" })
+      .isIn(["login", "signup"])
+      .withMessage("وضع المصادقة غير صالح."),
   ]),
   authController.instantAccess
 );

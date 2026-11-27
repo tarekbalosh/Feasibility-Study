@@ -9,6 +9,8 @@ export interface FilterOption {
   initials?: string;
   badge?: string | number;
   subtext?: string;
+  /** عنوان مجموعة لعرض فاصل بصري بين المجموعات (مثل "الأدوات" و"مصادر أخرى") */
+  group?: string;
 }
 
 export type FilterType = 'select' | 'multi-select' | 'date-range';

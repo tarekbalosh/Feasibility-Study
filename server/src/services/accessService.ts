@@ -38,18 +38,84 @@ export interface Actor {
   headOfDepartmentIds: string[];
   /** الخطط التي ينتمي إليها */
   planIds: string[];
+  /** بيانات تعريف المستخدم لتسريع مطابقة «مهامي» دون استعلامات إضافية */
+  userName?: string | null;
+  userEmail?: string | null;
+  memberEmail?: string | null;
 }
 
-/** يبني هوية الفاعل من عضويته الفعّالة وأقسامه — استعلام واحد */
+/** يبني هوية الفاعل من عضويته الفعّالة وأقسامه — استعلام SQL واحد مجمّع */
 export async function loadActor(
   workspaceId: string,
   userId: string,
   role: string
 ): Promise<Actor> {
+  const r = (role as WorkspaceRole) || "viewer";
+  const isAdmin = r === "owner" || r === "admin";
+
+  if (typeof (prisma as any).$queryRawUnsafe === "function") {
+    const rows = await prisma.$queryRawUnsafe<
+      Array<{
+        member_id: string;
+        member_email: string | null;
+        user_name: string | null;
+        user_email: string | null;
+        department_ids: string[] | null;
+        head_department_ids: string[] | null;
+        plan_ids: string[] | null;
+      }>
+    >(
+      `SELECT
+        wm.id AS member_id,
+        wm.email AS member_email,
+        u.name AS user_name,
+        u.email AS user_email,
+        COALESCE(
+          (SELECT array_agg(dm.department_id) FROM department_members dm WHERE dm.workspace_member_id = wm.id),
+          ARRAY[]::text[]
+        ) AS department_ids,
+        COALESCE(
+          (SELECT array_agg(dm.department_id) FROM department_members dm WHERE dm.workspace_member_id = wm.id AND dm.role = 'head'),
+          ARRAY[]::text[]
+        ) AS head_department_ids,
+        COALESCE(
+          (SELECT array_agg(pm.plan_id) FROM plan_members pm WHERE pm.workspace_member_id = wm.id),
+          ARRAY[]::text[]
+        ) AS plan_ids
+      FROM workspace_members wm
+      LEFT JOIN users u ON u.id = wm.user_id
+      WHERE wm.workspace_id = $1 AND wm.user_id = $2 AND wm.status = 'active'
+      LIMIT 1`,
+      workspaceId,
+      userId
+    );
+
+    const row = rows[0];
+    if (!row) {
+      throw ApiError.accessDenied("ليس لديك عضوية فعّالة في مساحة العمل هذه.");
+    }
+
+    return {
+      userId,
+      workspaceId,
+      memberId: row.member_id,
+      role: r,
+      isAdmin,
+      canWrite: r !== "viewer",
+      departmentIds: row.department_ids ?? [],
+      headOfDepartmentIds: row.head_department_ids ?? [],
+      planIds: row.plan_ids ?? [],
+      userName: row.user_name,
+      userEmail: row.user_email,
+      memberEmail: row.member_email,
+    };
+  }
+
   const member = await prisma.workspaceMember.findFirst({
     where: { workspaceId, userId, status: "active" },
     select: {
       id: true,
+      email: true,
       departmentMemberships: { select: { departmentId: true, role: true } },
       planMemberships: { select: { planId: true } },
     },
@@ -58,9 +124,6 @@ export async function loadActor(
   if (!member) {
     throw ApiError.accessDenied("ليس لديك عضوية فعّالة في مساحة العمل هذه.");
   }
-
-  const r = (role as WorkspaceRole) || "viewer";
-  const isAdmin = r === "owner" || r === "admin";
 
   return {
     userId,
@@ -74,6 +137,7 @@ export async function loadActor(
       .filter((d) => d.role === "head")
       .map((d) => d.departmentId),
     planIds: member.planMemberships.map((p) => p.planId),
+    memberEmail: member.email,
   };
 }
 

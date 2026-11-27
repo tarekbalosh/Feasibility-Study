@@ -70,12 +70,15 @@ api.interceptors.response.use(
     const url = originalRequest?.url || '';
     const isAuthEndpoint = url.includes('/auth/');
 
-    // 1️⃣ Retry on transient network errors — but NEVER for auth endpoints
+    // 1️⃣ Retry on transient network errors or 503 DATABASE_UNAVAILABLE (Neon cold start) — NEVER for auth endpoints
     if (!isAuthEndpoint) {
       const retryCount = (originalRequest as any)?._retryCount || 0;
-      if (isNetworkError(error) && originalRequest && retryCount < 2) {
+      const isTransientDbError =
+        error.response?.status === 503 &&
+        (error.response?.data as any)?.error?.code === 'DATABASE_UNAVAILABLE';
+      if ((isNetworkError(error) || isTransientDbError) && originalRequest && retryCount < 2) {
         (originalRequest as any)._retryCount = retryCount + 1;
-        await new Promise((res) => setTimeout(res, 300 * Math.pow(2, retryCount)));
+        await new Promise((res) => setTimeout(res, 600 * Math.pow(2, retryCount)));
         return api.request(originalRequest);
       }
     }

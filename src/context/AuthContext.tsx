@@ -19,19 +19,30 @@ interface AuthState {
   isLoading: boolean
 }
 
+export interface InstantAccessOptions {
+  companyName?: string
+  mode?: "login" | "signup"
+}
+
+export interface InstantAccessResult {
+  needsName: boolean
+  notRegistered?: boolean
+  alreadyRegistered?: boolean
+}
+
 interface AuthContextType extends AuthState {
   login: (email: string, password: string, rememberMe?: boolean, redirectUrl?: string) => Promise<void>
   register: (fullName: string, email: string, password: string, redirectUrl?: string) => Promise<any>
   /**
-   * دخول فوري بالبريد واسم الشركة — بلا كلمة مرور وبلا رمز تحقق.
-   * الطريق الوحيد الآن؛ يعمل تسجيلاً ودخولاً في آن: بريد جديد ينشئ
-   * الحساب، وبريد قائم يفتح جلسته مباشرة.
+   * دخول فوري بالبريد — بلا كلمة مرور وبلا رمز تحقق.
+   * يدعم mode: "login" (دخول فقط دون إنشاء حساب تلقائي) و "signup" (إنشاء حساب جديد).
    */
   instantAccess: (
     email: string,
     name?: string,
-    redirectUrl?: string
-  ) => Promise<{ needsName: boolean }>
+    redirectUrl?: string,
+    options?: InstantAccessOptions
+  ) => Promise<InstantAccessResult>
   logout: () => void
   forgotPassword: (email: string) => Promise<void>
   resetPassword: (token: string, password: string) => Promise<void>
@@ -160,17 +171,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [router]
   )
 
-  // ——— الدخول الفوري (بريد + اسم شركة، بلا كلمة مرور ولا رمز تحقق) ———
+  // ——— الدخول الفوري (بريد + اسم، بلا كلمة مرور ولا رمز تحقق) ———
   const instantAccess = useCallback(
-    async (email: string, name?: string, redirectUrl?: string) => {
+    async (
+      email: string,
+      name?: string,
+      redirectUrl?: string,
+      options?: InstantAccessOptions
+    ): Promise<InstantAccessResult> => {
       const { data: res } = await apiClient.post("/auth/instant-access", {
         email,
         ...(name ? { name } : {}),
+        ...(options?.companyName ? { companyName: options.companyName } : {}),
+        ...(options?.mode ? { mode: options.mode } : {}),
       })
 
-      // بريد جديد بلا اسم شركة بعد: الشاشة تطلبه قبل إنشاء الحساب
+      if (res.notRegistered) {
+        return {
+          needsName: false,
+          notRegistered: true,
+          alreadyRegistered: false,
+        }
+      }
+
+      if (res.alreadyRegistered) {
+        return {
+          needsName: false,
+          notRegistered: false,
+          alreadyRegistered: true,
+        }
+      }
+
+      // بريد جديد بلا اسم بعد: الشاشة تطلبه قبل إنشاء الحساب
       if (res.needsName) {
-        return { needsName: true }
+        return {
+          needsName: true,
+          notRegistered: false,
+          alreadyRegistered: false,
+        }
       }
 
       const { token, data: user, hasWorkspace } = res
@@ -188,7 +226,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         router.push("/dashboard")
       }
 
-      return { needsName: false }
+      return {
+        needsName: false,
+        notRegistered: false,
+        alreadyRegistered: false,
+      }
     },
     [router]
   )

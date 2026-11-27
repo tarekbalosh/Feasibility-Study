@@ -13,6 +13,7 @@
     "start:server": "npm start --prefix server"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.7.6",
     "@hookform/resolvers": "^3.4.2",
     "@livekit/components-react": "^2.9.24",
     "@prisma/client": "^5.22.0",

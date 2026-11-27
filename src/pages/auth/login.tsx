@@ -16,10 +16,14 @@ export default function LoginPage() {
 
     const returnToRaw = router.query.returnTo
     const returnTo = Array.isArray(returnToRaw) ? returnToRaw[0] : returnToRaw
+    const modeRaw = router.query.mode
+    const mode = Array.isArray(modeRaw) ? modeRaw[0] : modeRaw
 
-    router.replace(
-      returnTo ? `/auth/register?returnTo=${encodeURIComponent(returnTo)}` : "/auth/register"
-    )
+    const params = new URLSearchParams()
+    params.set("mode", mode === "signup" ? "signup" : "login")
+    if (returnTo) params.set("returnTo", returnTo)
+
+    router.replace(`/auth/register?${params.toString()}`)
   }, [router, router.isReady])
 
   return (

@@ -1,38 +1,13 @@
 import React, { useState } from 'react';
-import { toast } from 'react-hot-toast'; // adjust if using a different toast lib
-import { useAuth } from '../../context/AuthContext'; // corrected path and case
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
+import { LoginModal } from '@/components/auth/LoginModal';
 
 /** Props for the SaveReportButton */
 interface SaveReportButtonProps {
   reportContent: any; // JSON structure of the report
   pdfPath?: string; // optional existing PDF path (if already generated)
 }
-
-/** Simple modal that prompts the user to log in/register */
-const LoginPromptModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
-  <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50">
-    <div className="bg-white rounded-lg p-6 w-96">
-      <h2 className="text-lg font-semibold mb-4">تسجيل الدخول مطلوب</h2>
-      <p className="mb-4">
-        لحفظ التقرير عليك إنشاء حساب أو تسجيل الدخول. سيتم حفظ البيانات مؤقتاً في المتصفح لتتمكن من إكمال العملية بعد تسجيل الدخول.
-      </p>
-      <div className="flex justify-end space-x-2">
-        <button
-          className="px-4 py-2 bg-gray-200 rounded"
-          onClick={onClose}
-        >
-          إلغاء
-        </button>
-        <a
-          href="/auth/register?returnTo=/tool"
-          className="px-4 py-2 bg-blue-600 text-white rounded"
-        >
-          تسجيل الدخول
-        </a>
-      </div>
-    </div>
-  </div>
-);
 
 export const SaveReportButton: React.FC<SaveReportButtonProps> = ({ reportContent, pdfPath }) => {
   const { user } = useAuth(); // { user?: { id: string } }
@@ -75,7 +50,11 @@ export const SaveReportButton: React.FC<SaveReportButtonProps> = ({ reportConten
       >
         حفظ التقرير
       </button>
-      {showModal && <LoginPromptModal onClose={() => setShowModal(false)} />}
+      <LoginModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        redirectTo="/tool"
+      />
     </>
   );
 };

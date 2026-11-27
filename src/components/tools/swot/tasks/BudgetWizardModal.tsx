@@ -13,7 +13,7 @@ import {
   BarChart2,
 } from "lucide-react";
 import clsx from "clsx";
-import type { BudgetDistribution, BudgetDistributionMode } from "./TaskModal";
+import type { BudgetDistribution, BudgetDistributionMode } from "@/components/tasks/TaskFormModal";
 
 const MONTH_NAMES = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
