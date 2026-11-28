@@ -527,13 +527,80 @@ export default function Plans() {
   const totalCount = (projects?.length ?? 0) + (toolRuns?.length ?? 0);
   const totalFilteredCount = filteredProjects.length + filteredToolRuns.length;
 
+  const showFilterBar = !isLoading && !isLoadingRuns && totalCount > 0;
+  const filterBarNode = showFilterBar ? (
+    <FilterBar
+      className={viewMode === 'all' ? '!mb-0' : '!mb-0'}
+      filters={filterConfigs}
+      values={currentFilterValues}
+      onChange={handleFilterChange}
+      onClearAll={handleClearAll}
+      searchValue={search}
+      onSearchChange={(q) => {
+        setSheetPage(1);
+        setSearch(q);
+      }}
+      searchPlaceholder="ابحث في الخطط والمشاريع..."
+      totalResults={viewMode === 'all' ? (workspaceSheet?.summary?.totalPlans ?? totalFilteredCount) : totalFilteredCount}
+      resultsLabel="خطة"
+      isLoading={isLoading || isLoadingRuns || (viewMode === 'all' && isFetchingSheet)}
+      extraActions={
+        <div className="flex items-center gap-2">
+          {/* مفتاح تبديل العرض: البطاقات / جميع الخطط */}
+          <div
+            role="group"
+            aria-label="تبديل طريقة العرض"
+            className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 h-[44px]"
+          >
+            <button
+              type="button"
+              onClick={() => handleViewChange('cards')}
+              aria-pressed={viewMode === 'cards'}
+              className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'cards'
+                  ? 'bg-white text-emerald-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                }`}
+            >
+              <LayoutGrid size={14} />
+              <span>البطاقات</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleViewChange('all')}
+              aria-pressed={viewMode === 'all'}
+              className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'all'
+                  ? 'bg-white text-emerald-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                }`}
+            >
+              <Table2 size={14} />
+              <span>جميع الخطط</span>
+            </button>
+          </div>
+
+          {viewMode === 'all' && (
+            <button
+              type="button"
+              onClick={handleExportAll}
+              disabled={exporting || !workspaceSheet?.rows?.length}
+              className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-3.5 h-[44px] rounded-xl text-xs font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
+            >
+              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+              <span>تصدير إلى Excel</span>
+            </button>
+          )}
+        </div>
+      }
+    />
+  ) : null;
+
   return (
     <DashboardLayout>
       <Head>
         <title>الخطط التشغيلية - Feasibility Suite</title>
       </Head>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <Briefcase className="text-emerald-600" /> الخطط التشغيلية
@@ -542,70 +609,11 @@ export default function Plans() {
         </div>
       </div>
 
-      {/* شريط البحث والفلاتر */}
-      {!isLoading && !isLoadingRuns && totalCount > 0 && (
-        <FilterBar
-          filters={filterConfigs}
-          values={currentFilterValues}
-          onChange={handleFilterChange}
-          onClearAll={handleClearAll}
-          searchValue={search}
-          onSearchChange={(q) => {
-            setSheetPage(1);
-            setSearch(q);
-          }}
-          searchPlaceholder="ابحث في الخطط والمشاريع..."
-          totalResults={viewMode === 'all' ? (workspaceSheet?.summary?.totalPlans ?? totalFilteredCount) : totalFilteredCount}
-          resultsLabel="خطة"
-          isLoading={isLoading || isLoadingRuns || (viewMode === 'all' && isFetchingSheet)}
-          extraActions={
-            <div className="flex items-center gap-2">
-              {/* مفتاح تبديل العرض: البطاقات / جميع الخطط */}
-              <div
-                role="group"
-                aria-label="تبديل طريقة العرض"
-                className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 h-[44px]"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleViewChange('cards')}
-                  aria-pressed={viewMode === 'cards'}
-                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'cards'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <LayoutGrid size={14} />
-                  <span>البطاقات</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleViewChange('all')}
-                  aria-pressed={viewMode === 'all'}
-                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'all'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <Table2 size={14} />
-                  <span>جميع الخطط</span>
-                </button>
-              </div>
-
-              {viewMode === 'all' && (
-                <button
-                  type="button"
-                  onClick={handleExportAll}
-                  disabled={exporting || !workspaceSheet?.rows?.length}
-                  className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-3.5 h-[44px] rounded-xl text-xs font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
-                >
-                  {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                  <span>تصدير إلى Excel</span>
-                </button>
-              )}
-            </div>
-          }
-        />
+      {/* شريط البحث والفلاتر — في وضع البطاقات يُثبَّت هنا، وفي وضع جميع الخطط يُثبَّت مع بطاقات الملخص داخل AllPlansSheet */}
+      {filterBarNode && viewMode !== 'all' && (
+        <div className="md:sticky md:top-16 z-30 -mx-4 px-4 md:-mx-8 md:px-8 pt-2 pb-3 mb-4 bg-gray-50/95 backdrop-blur-md border-b border-gray-200/70">
+          {filterBarNode}
+        </div>
       )}
 
       {/* حالة الخطأ */}
@@ -650,6 +658,7 @@ export default function Plans() {
           isLoading={isLoadingSheet}
           isError={isErrorSheet}
           searchQuery={search}
+          stickyHeader={filterBarNode}
           filterResetKey={[
             search,
             statusFilter,

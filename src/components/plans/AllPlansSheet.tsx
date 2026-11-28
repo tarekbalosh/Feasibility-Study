@@ -39,6 +39,8 @@ interface AllPlansSheetProps {
   onClearFilters: () => void;
   onLoadMore: () => void;
   isFetchingMore?: boolean;
+  /** شريط البحث والفلاتر ليُثبَّت مع بطاقات الملخص أعلى الجدول أثناء التمرير */
+  stickyHeader?: React.ReactNode;
 }
 
 const REF_LABEL: Record<string, { text: string; cls: string }> = {
@@ -77,6 +79,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
   onClearFilters,
   onLoadMore,
   isFetchingMore = false,
+  stickyHeader,
 }) => {
   const queryClient = useQueryClient();
   const [visibleRowLimit, setVisibleRowLimit] = useState(ROW_BATCH_SIZE);
@@ -315,6 +318,11 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
   if (isLoading && !sheet) {
     return (
       <div className="space-y-4" dir="rtl">
+        {stickyHeader && (
+          <div className="md:sticky md:top-16 z-30 -mx-4 px-4 md:-mx-8 md:px-8 pt-2 pb-2 bg-gray-50/95 backdrop-blur-md">
+            {stickyHeader}
+          </div>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 animate-pulse">
@@ -335,9 +343,16 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
 
   if (isError) {
     return (
-      <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl flex items-center gap-3">
-        <AlertCircle size={20} className="shrink-0" />
-        <span className="font-medium">حدث خطأ أثناء تحميل الجدول الشامل للخطط.</span>
+      <div className="space-y-4" dir="rtl">
+        {stickyHeader && (
+          <div className="md:sticky md:top-16 z-30 -mx-4 px-4 md:-mx-8 md:px-8 pt-2 pb-2 bg-gray-50/95 backdrop-blur-md">
+            {stickyHeader}
+          </div>
+        )}
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl flex items-center gap-3">
+          <AlertCircle size={20} className="shrink-0" />
+          <span className="font-medium">حدث خطأ أثناء تحميل الجدول الشامل للخطط.</span>
+        </div>
       </div>
     );
   }
@@ -382,25 +397,30 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
 
   return (
     <div dir="rtl" className="space-y-4 pb-12">
-      {/* بطاقات الملخص أعلى الجدول — محسوبة من كامل البيانات المصفّاة */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {summaryCards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div
-              key={c.label}
-              className="bg-white rounded-2xl border border-gray-100 p-3.5 shadow-xs flex items-center gap-3"
-            >
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${c.cls}`}>
-                <Icon size={17} />
+      {/* شريط الفلاتر وبطاقات الملخص — مثبّتان أعلى الشاشة أثناء التمرير لسهولة الوصول */}
+      <div className="md:sticky md:top-16 z-30 -mx-4 px-4 md:-mx-8 md:px-8 pt-2 pb-3 bg-gray-50/95 backdrop-blur-md border-b border-gray-200/70 space-y-3">
+        {stickyHeader}
+
+        {/* بطاقات الملخص أعلى الجدول — محسوبة من كامل البيانات المصفّاة */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {summaryCards.map((c) => {
+            const Icon = c.icon;
+            return (
+              <div
+                key={c.label}
+                className="bg-white rounded-2xl border border-gray-100 p-3 shadow-xs flex items-center gap-2.5"
+              >
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${c.cls}`}>
+                  <Icon size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-gray-500 font-medium truncate">{c.label}</p>
+                  <p className="text-sm font-bold text-gray-900 tabular-nums">{c.value}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] text-gray-500 font-medium truncate">{c.label}</p>
-                <p className="text-base font-bold text-gray-900 tabular-nums">{c.value}</p>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       {rows.length === 0 ? (
