@@ -219,7 +219,7 @@
 
   /* ── Navigation ──────────────────────────────── */
   .nav-item {
-    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink;
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink/80 transition-colors hover:bg-surface-subtle hover:text-ink;
   }
   .nav-item-active {
     @apply bg-brand-blue-light font-semibold text-brand-blue hover:bg-brand-blue-light hover:text-brand-blue;

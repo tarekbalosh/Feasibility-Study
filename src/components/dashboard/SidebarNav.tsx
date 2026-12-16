@@ -227,7 +227,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                 className={isPlanningActive ? 'text-brand-blue' : 'text-ink-secondary'}
                 aria-hidden="true"
               />
-              <span className="text-sm">التخطيط</span>
+              <span>التخطيط</span>
             </div>
             <ChevronDown
               size={18}
@@ -260,7 +260,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                   return (
                     <div
                       key={tool.slug}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-ink-muted cursor-not-allowed select-none"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-ink-muted cursor-not-allowed select-none"
                       title="هذه الأداة قادمة قريباً"
                       aria-disabled="true"
                     >
@@ -285,10 +285,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                     onClick={onItemClick}
                     onKeyDown={(e) => handleToolKeyDown(e, idx)}
                     aria-current={active ? 'page' : undefined}
-                    className={`group flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                    className={`group flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
                       active
                         ? 'bg-brand-blue-light text-brand-blue font-semibold'
-                        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink font-medium'
+                        : 'text-ink/80 hover:bg-surface-subtle hover:text-ink font-medium'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">

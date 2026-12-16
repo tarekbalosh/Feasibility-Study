@@ -64,7 +64,7 @@ export const DashboardLayout = ({
         <div className="p-3 border-t border-line">
           <button
             onClick={handleLogout}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-ink-secondary hover:bg-danger-light hover:text-red-600 transition-colors font-medium text-sm"
+            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-ink/80 hover:bg-danger-light hover:text-red-600 transition-colors font-medium text-[15px]"
           >
             <LogOut size={20} />
             تسجيل الخروج
@@ -108,7 +108,7 @@ export const DashboardLayout = ({
             <div className="p-3 border-t border-line">
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-ink-secondary hover:bg-danger-light hover:text-red-600 transition-colors font-medium text-sm"
+                className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-ink/80 hover:bg-danger-light hover:text-red-600 transition-colors font-medium text-[15px]"
               >
                 <LogOut size={18} />
                 تسجيل الخروج
