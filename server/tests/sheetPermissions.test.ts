@@ -86,10 +86,10 @@ describe("صلاحيات الجدول الشامل", () => {
     expect(s.totals.budget).toBe(1000 + 2000 + 500 + 99999);
   });
 
-  it("رئيس القسم يرى كل صفوف قسمه", () => {
+  it("العضو غير المدير (حتى لو كان رئيس قسم) يرى فقط ما يخصه ولا يرى مهام الآخرين", () => {
     const s = run(head);
-    expect(s.scope).toBe("all");
-    expect(s.rows).toHaveLength(4);
+    expect(s.scope).toBe("assigned");
+    expect(s.rows).toHaveLength(0);
   });
 
   it("الموظف يرى وسائله فقط (مسؤول أو معني بالمتابعة)", () => {

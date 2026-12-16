@@ -113,7 +113,7 @@ export function BudgetMonthlyChart({ series }: { series: BudgetMonthSeries[] }) 
                     strokeWidth="2.5"
                     className="transition-all"
                   />
-                  <text x={p.x} y={H - 12} textAnchor="middle" fontSize="11" fill={hover === i ? '#5b21b6' : '#6b7280'}>
+                  <text x={p.x} y={H - 12} textAnchor="middle" fontSize="11" fill={hover === i ? '#5b21b6' : '#6B7790'}>
                     {MONTHS[i]}
                   </text>
                 </g>

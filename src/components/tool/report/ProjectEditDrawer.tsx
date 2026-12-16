@@ -186,7 +186,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300"
+        className="fixed inset-0 bg-brand-navy/40 backdrop-blur-sm z-40 transition-opacity duration-300"
         onClick={handleCancel}
       />
 

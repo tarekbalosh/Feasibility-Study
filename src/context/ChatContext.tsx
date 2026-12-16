@@ -198,7 +198,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toast(
           (t) => (
             <div
-              className="flex items-center gap-2 cursor-pointer font-cairo"
+              className="flex items-center gap-2 cursor-pointer font-sans"
               onClick={() => {
                 toast.dismiss(t.id);
                 selectConversation(data.conversationId);

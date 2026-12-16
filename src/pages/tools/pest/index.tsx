@@ -21,10 +21,10 @@ export default function PestPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>تحليل PEST — أداة تحليل البيئة الخارجية | Feasibility Suite</title>
+        <title>تحليل PEST — أداة تحليل البيئة الخارجية | Enterplan</title>
         <meta
           name="description"
-          content="حلّل البيئة الخارجية لمشروعك عبر الأبعاد السياسية والاقتصادية والاجتماعية والتقنية والقانونية، يدوياً أو بمساعدة الذكاء الاصطناعي."
+          content="حلّل البيئة الخارجية لمشروعك عبر الأبعاد السياسية والاقتصادية والاجتماعية والتقنية والقانونية، يدوياً أو بالتوليد التلقائي."
         />
       </Head>
       <ToolRouteGuard slug="pest">

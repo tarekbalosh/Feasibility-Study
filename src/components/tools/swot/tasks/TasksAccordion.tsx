@@ -308,7 +308,7 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                           className={clsx(
                             "w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all shrink-0",
                             isCurrent
-                              ? "bg-[#5452F6] text-white ring-4 ring-indigo-100 shadow-sm"
+                              ? "bg-[#1A4BE6] text-white ring-4 ring-indigo-100 shadow-sm"
                               : isCompleted
                               ? "bg-emerald-500 text-white hover:bg-emerald-600"
                               : "bg-slate-200/80 text-slate-600 hover:bg-slate-300/80"
@@ -388,7 +388,7 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                   ref={addTaskBtnRef}
                   type="button"
                   onClick={() => { setEditingTask(null); setShowModal(true); }}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
                 >
                   <Plus className="w-4 h-4" />
                   إضافة أول مهمة
@@ -543,7 +543,7 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
 
                         {/* Summary row */}
                         <tfoot>
-                          <tr className="bg-gradient-to-l from-indigo-50/80 to-white border-t-2 border-indigo-100/50 shadow-[0_-2px_10px_-4px_rgba(99,102,241,0.15)] relative z-10">
+                          <tr className="bg-gradient-to-l from-indigo-50/80 to-white border-t-2 border-indigo-100/50 shadow-[0_-2px_10px_-4px_rgba(26, 75, 230,0.15)] relative z-10">
                             <td colSpan={2} className="px-3 py-4 rounded-r-xl">
                               <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
@@ -772,7 +772,7 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                         ref={addTaskBtnRef}
                         type="button"
                         onClick={() => { setEditingTask(null); setShowModal(true); }}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
+                        className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
                       >
                         <Plus className="w-4 h-4" />
                         إضافة مهمة جديدة
@@ -828,7 +828,7 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                   onClick={() => onChangeGoalIndex(safeIndex + 1)}
                   disabled={!hasCurrentGoalTasks}
                   title={!hasCurrentGoalTasks ? "أضف مهمة واحدة على الأقل للهدف الحالي للمتابعة" : undefined}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
                 >
                   <span>إضافة مهام للهدف التالي</span>
                   <ArrowLeft className="w-4 h-4 shrink-0" />

@@ -31,7 +31,7 @@ export default function ToolFallbackPage({ slug }: ToolFallbackPageProps) {
   return (
     <PublicLayout>
       <Head>
-        <title>{tool.name} | Feasibility Suite</title>
+        <title>{tool.name} | Enterplan</title>
         <meta name="description" content={tool.shortDescription} />
         {/* أدوات قيد التطوير لا تُفهرس حتى تُتاح فعلياً */}
         {tool.status === "soon" && <meta name="robots" content="noindex" />}

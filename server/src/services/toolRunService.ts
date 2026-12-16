@@ -70,7 +70,7 @@ type ListRow = {
 
 /** يُخفي تفاصيل الوصول الداخلية ويُرفق مستوى الفاعل ومراجع الأهداف داخل التحليل */
 function present(actor: Actor, row: ListRow) {
-  const access = computeProjectLevel(actor, row);
+  const access = computeProjectLevel(actor, row) ?? "view";
   const sourcesSet = new Set<string>([row.toolSlug]);
   for (const g of row.swotCustomGoals ?? []) {
     if (g.sourceType === "management") sourcesSet.add("management");

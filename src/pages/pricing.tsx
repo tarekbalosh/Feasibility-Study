@@ -30,7 +30,7 @@ const PLANS: PlanCard[] = [
     features: [
       "أداة تحليل SWOT كاملة — بلا حد على عدد التحاليل",
       "اختيار البنود وإضافة بنودك الخاصة وتعديلها",
-      "توليد التحليل والاستراتيجيات بالذكاء الاصطناعي",
+      "إعداد التحليل والاستراتيجيات تلقائياً",
       "طباعة التقرير أو تصديره PDF",
     ],
     cta: { label: "ابدأ مجاناً", href: "/tools" },
@@ -69,16 +69,16 @@ export default function Pricing() {
   return (
     <PublicLayout>
       <Head>
-        <title>الأسعار | Feasibility Suite</title>
+        <title>الأسعار | Enterplan</title>
         <meta name="description" content="خطط أسعار مرنة تناسب جميع الاحتياجات. ابدأ مجاناً أو اختر الباقة الاحترافية لميزات متقدمة في دراسة الجدوى." />
         <link rel="canonical" href="https://feasibilitysuite.com/pricing" />
-        <meta property="og:title" content="الأسعار | Feasibility Suite" />
+        <meta property="og:title" content="الأسعار | Enterplan" />
         <meta property="og:description" content="خطط أسعار مرنة تناسب جميع الاحتياجات. ابدأ مجاناً أو اختر الباقة الاحترافية لميزات متقدمة في دراسة الجدوى." />
         <meta property="og:url" content="https://feasibilitysuite.com/pricing" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Feasibility Suite" />
+        <meta property="og:site_name" content="Enterplan" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="الأسعار | Feasibility Suite" />
+        <meta name="twitter:title" content="الأسعار | Enterplan" />
         <meta name="twitter:description" content="خطط أسعار مرنة تناسب جميع الاحتياجات. ابدأ مجاناً أو اختر الباقة الاحترافية لميزات متقدمة في دراسة الجدوى." />
         <meta name="author" content="CoreLogic Systems" />
         <link rel="author" href="https://www.corelogic-system.my/" />

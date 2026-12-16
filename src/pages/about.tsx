@@ -10,7 +10,7 @@ export default function About() {
     {
       icon: <Lightbulb className="w-6 h-6 text-indigo-600" />,
       title: "الابتكار المستمر",
-      description: "نبحث باستمرار عن أحدث تقنيات الذكاء الاصطناعي ومعالجة البيانات لتبسيط دراسات الجدوى لعملائنا.",
+      description: "نطوّر باستمرار أحدث أدوات التحليل ومعالجة البيانات لتبسيط دراسات الجدوى لعملائنا.",
     },
     {
       icon: <Shield className="w-6 h-6 text-indigo-600" />,
@@ -27,17 +27,17 @@ export default function About() {
   return (
     <PublicLayout>
       <Head>
-        <title>من نحن | Feasibility Suite</title>
-        <meta name="description" content="تعرف على Feasibility Suite وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط المالية بالذكاء الاصطناعي." />
+        <title>من نحن | Enterplan</title>
+        <meta name="description" content="تعرف على Enterplan وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط الاستراتيجية والمالية." />
         <link rel="canonical" href="https://feasibilitysuite.com/about" />
-        <meta property="og:title" content="من نحن | Feasibility Suite" />
-        <meta property="og:description" content="تعرف على Feasibility Suite وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط المالية بالذكاء الاصطناعي." />
+        <meta property="og:title" content="من نحن | Enterplan" />
+        <meta property="og:description" content="تعرف على Enterplan وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط الاستراتيجية والمالية." />
         <meta property="og:url" content="https://feasibilitysuite.com/about" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Feasibility Suite" />
+        <meta property="og:site_name" content="Enterplan" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="من نحن | Feasibility Suite" />
-        <meta name="twitter:description" content="تعرف على Feasibility Suite وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط المالية بالذكاء الاصطناعي." />
+        <meta name="twitter:title" content="من نحن | Enterplan" />
+        <meta name="twitter:description" content="تعرف على Enterplan وكيف نساعد رواد الأعمال في بناء دراسات الجدوى والخطط الاستراتيجية والمالية." />
         <meta name="author" content="CoreLogic Systems" />
         <link rel="author" href="https://www.corelogic-system.my/" />
       </Head>
@@ -46,7 +46,7 @@ export default function About() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-4">
           <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">من نحن</h1>
           <p className="text-lg text-slate-600 max-w-2xl leading-relaxed">
-            تعرف على القصة وراء تأسيس Feasibility Suite ورسالتنا لخدمة منظومة ريادة الأعمال العربية.
+            تعرف على القصة وراء تأسيس Enterplan ورسالتنا لخدمة منظومة ريادة الأعمال العربية.
           </p>
         </div>
       </section>
@@ -64,19 +64,27 @@ export default function About() {
                 بدأت فكرة المنصة عندما واجه مؤسسونا صعوبة بالغة في حساب التدفقات النقدية وفترة الاسترداد لتأسيس مشروع صغير، ووجدا أن الذهاب للمكاتب الاستشارية يتطلب ميزانيات ضخمة وأسابيع من الانتظار.
               </p>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                من هنا انطلقت الرؤية: لماذا لا نستخدم قوة الذكاء الاصطناعي والرياضيات المبرمجة لتوليد تقارير مالية وسوقية احترافية فورية وبأسعار رمزية؟ اليوم، يساعد Feasibility Suite آلاف المبتدئين شهرياً في فهم وتصميم دراسات مشاريعهم بثقة وأمان.
+                من هنا انطلقت الرؤية: لماذا لا نستخدم قوة المحركات التحليلية والنماذج المالية المبرمجة لإعداد تقارير مالية وسوقية احترافية فورية وبأسعار رمزية؟ اليوم، يساعد Enterplan آلاف المبتدئين شهرياً في فهم وتصميم دراسات مشاريعهم بثقة وأمان.
               </p>
             </div>
 
             {/* Visual Block */}
-            <div className="p-8 bg-indigo-900 text-indigo-100 rounded-2xl shadow-lg flex flex-col justify-center gap-6 relative overflow-hidden animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-800 via-indigo-950 to-slate-950 opacity-90"></div>
-              <div className="relative z-10 flex flex-col gap-4">
-                <div className="w-12 h-12 bg-indigo-800 rounded-xl flex items-center justify-center text-indigo-400">
+            <div className="p-8 sm:p-10 lg:p-12 bg-brand-navy text-white rounded-xl border border-white/10 shadow-md flex flex-col justify-center gap-6 relative overflow-hidden animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.06]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
+                  backgroundSize: "40px 40px",
+                }}
+              />
+              <div className="relative z-10 flex flex-col gap-5">
+                <div className="w-12 h-12 bg-brand-blue/20 border border-brand-blue/40 rounded-lg flex items-center justify-center text-[#3B6BFF]">
                   <Target className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-bold text-white">رؤيتنا ورسالتنا</h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-indigo-200">
+                <h3 className="text-xl sm:text-2xl font-bold text-white">رؤيتنا ورسالتنا</h3>
+                <p className="text-sm sm:text-base leading-relaxed text-[#9BA6BC]">
                   أن نصبح المنصة الاستشارية الذكية الأولى والأكثر استخداماً في الوطن العربي لدعم أصحاب المشاريع الصغيرة والمتوسطة، ومساعدتهم في كتابة تقارير جاذبة وموثوقة تسهل عملية جذب التمويل البنكي والاستثماري.
                 </p>
               </div>

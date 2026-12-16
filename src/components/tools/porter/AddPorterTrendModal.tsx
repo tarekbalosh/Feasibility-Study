@@ -89,7 +89,7 @@ export const AddPorterTrendModal: React.FC<AddPorterTrendModalProps> = ({
     if (!content.trim() || content.trim().length < 3) {
       setErrors((prev) => ({
         ...prev,
-        content: "اكتب نص البند أولاً (3 أحرف على الأقل) ليقترح الذكاء الاصطناعي انعكاسيه.",
+        content: "اكتب نص البند أولاً (3 أحرف على الأقل) لاقتراح انعكاسيه تلقائياً.",
       }));
       return;
     }
@@ -181,7 +181,7 @@ export const AddPorterTrendModal: React.FC<AddPorterTrendModalProps> = ({
                 onClick={handleSuggest}
                 disabled={isSuggesting}
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100/80 px-2.5 py-1 rounded-lg border border-teal-200/80 transition-colors disabled:opacity-60"
-                title="اقترح انعكاساً إيجابياً وسلبياً بالذكاء الاصطناعي استناداً لنص التوجه"
+                title="اقترح انعكاساً إيجابياً وسلبياً تلقائياً استناداً لنص التوجه"
               >
                 {isSuggesting ? (
                   <>
@@ -191,7 +191,7 @@ export const AddPorterTrendModal: React.FC<AddPorterTrendModalProps> = ({
                 ) : (
                   <>
                     <Sparkles className="w-3 h-3 text-teal-600" />
-                    <span>اقتراح الانعكاسين بالذكاء الاصطناعي</span>
+                    <span>اقتراح الانعكاسين تلقائياً</span>
                   </>
                 )}
               </button>

@@ -23,7 +23,7 @@ export const ToolRouteGuard: React.FC<ToolRouteGuardProps> = ({
   if (!isFetched || (!enabled && isAdminLoading)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center" dir="rtl">
-        <div className="w-8 h-8 rounded-full border-2 border-[#5452F6] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#1A4BE6] border-t-transparent animate-spin" />
       </div>
     );
   }

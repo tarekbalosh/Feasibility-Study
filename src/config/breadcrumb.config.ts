@@ -1,7 +1,7 @@
 /**
  * ─────────────────────────────────────────────────────────────
  *  breadcrumb.config.ts
- *  إعداد نظام Breadcrumb Navigation لمنصة Feasibility Suite
+ *  إعداد نظام Breadcrumb Navigation لمنصة Enterplan
  * ─────────────────────────────────────────────────────────────
  *
  *  كيفية إضافة مسار جديد:
@@ -61,8 +61,8 @@ export const SEGMENT_LABELS: Record<string, { label: string; href: string }> = {
   "business-plan": { label: "مولّد خطة العمل", href: "/tools/business-plan" },
 
   dashboard: { label: "لوحة التحكم", href: "/dashboard/Overview" },
-  Overview: { label: "الرئيسية", href: "/dashboard/Overview" },
-  overview: { label: "الرئيسية", href: "/dashboard/overview" },
+  Overview: { label: "لوحة القيادة", href: "/dashboard/Overview" },
+  overview: { label: "لوحة القيادة", href: "/dashboard/overview" },
   Departments: { label: "الأقسام", href: "/dashboard/Departments" },
   departments: { label: "الأقسام", href: "/dashboard/departments" },
   Plans: { label: "الخطط التشغيلية", href: "/dashboard/Plans" },

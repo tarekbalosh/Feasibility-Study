@@ -89,7 +89,7 @@ export const AddTrendModal: React.FC<AddTrendModalProps> = ({
     if (!content.trim() || content.trim().length < 3) {
       setErrors((prev) => ({
         ...prev,
-        content: "اكتب نص البند أولاً (3 أحرف على الأقل) ليقترح الذكاء الاصطناعي انعكاسيه.",
+        content: "اكتب نص البند أولاً (3 أحرف على الأقل) لاقتراح انعكاسيه تلقائياً.",
       }))
       return
     }
@@ -185,7 +185,7 @@ export const AddTrendModal: React.FC<AddTrendModalProps> = ({
                 onClick={handleSuggest}
                 disabled={isSuggesting || !content.trim()}
                 className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200 rounded-lg transition-all disabled:opacity-40 disabled:pointer-events-none shadow-2xs"
-                title="اقترح انعكاسين لهذا البند عبر الذكاء الاصطناعي"
+                title="اقترح انعكاسين لهذا البند تلقائياً"
               >
                 {isSuggesting ? (
                   <>
@@ -195,7 +195,7 @@ export const AddTrendModal: React.FC<AddTrendModalProps> = ({
                 ) : (
                   <>
                     <Sparkles className="w-3 h-3 text-indigo-600" />
-                    <span>اقتراح الانعكاسين بالذكاء الاصطناعي</span>
+                    <span>اقتراح الانعكاسين تلقائياً</span>
                   </>
                 )}
               </button>

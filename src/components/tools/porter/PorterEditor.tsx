@@ -166,7 +166,7 @@ export const PorterEditor: React.FC<PorterEditorProps> = ({
       <div className="mb-6 rounded-3xl bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-sm p-5 sm:p-6 print:hidden relative overflow-hidden">
         {/* Soft background aura */}
         <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-gradient-to-tl from-indigo-500/10 via-purple-500/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none" />
+        <div className="absolute bottom-0 right-0 w-80 h-80 bg-gradient-to-tl from-indigo-500/10 via-indigo-500/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
           {/* Analysis & Project details */}
@@ -261,7 +261,7 @@ export const PorterEditor: React.FC<PorterEditorProps> = ({
               <button
                 type="button"
                 onClick={undoLastGeneration}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl transition-all shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-all shadow-2xs"
                 title="تراجع عن آخر توليد واستعادة المحتوى السابق"
               >
                 <Undo2 className="w-3.5 h-3.5" />
@@ -569,7 +569,7 @@ export const PorterEditor: React.FC<PorterEditorProps> = ({
                   rows={3}
                   value={metaDesc}
                   onChange={(e) => setMetaDesc(e.target.value)}
-                  placeholder="نبذة عن المشروع لمساعدة الذكاء الاصطناعي في تقديم تحليلات دقيقة..."
+                  placeholder="نبذة عن المشروع للحصول على تحليلات أكثر دقة..."
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 font-medium resize-none"
                 />
               </div>

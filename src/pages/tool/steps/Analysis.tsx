@@ -69,13 +69,13 @@ export default function Analysis() {
           <div className="absolute inset-0 bg-blue-500 blur-xl opacity-20 rounded-full animate-pulse" />
           <Loader2 className="w-16 h-16 text-blue-600 animate-spin relative z-10" />
         </div>
-        <h3 className="mt-6 text-xl font-bold text-gray-900">جاري تحليل البيانات باستخدام الذكاء الاصطناعي...</h3>
+        <h3 className="mt-6 text-xl font-bold text-gray-900">جارٍ تحليل البيانات وإعداد التقرير...</h3>
         <p className="mt-2 text-gray-500">نقوم بدراسة السوق ومقارنة مؤشرات مشروعك "{data.projectInfo.projectName || 'بدون اسم'}"</p>
       </div>
     );
   }
 
-  const COLORS = ['#3b82f6', '#93c5fd', '#1d4ed8', '#bfdbfe'];
+  const COLORS = ['#1A4BE6', '#85A6FF', '#143BB8', '#bfdbfe'];
 
   return (
     <div className="relative" dir="rtl">
@@ -124,11 +124,11 @@ export default function Analysis() {
               <div className="h-64 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={analysisResult.revenueProjection}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#6b7280'}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#6b7280'}} tickFormatter={(value) => `${formatNumber(value / 1000)}k`} />
-                    <Tooltip cursor={{fill: '#f3f4f6'}} formatter={(value: number) => [formatNumber(value), 'الإيرادات']} contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}} />
-                    <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E6ED" />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#6B7790'}} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#6B7790'}} tickFormatter={(value) => `${formatNumber(value / 1000)}k`} />
+                    <Tooltip cursor={{fill: '#F1F3F6'}} formatter={(value: number) => [formatNumber(value), 'الإيرادات']} contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}} />
+                    <Bar dataKey="value" fill="#1A4BE6" radius={[4, 4, 0, 0]} barSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

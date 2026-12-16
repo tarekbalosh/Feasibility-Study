@@ -1,124 +1,63 @@
-import React, { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { Loader2, X } from 'lucide-react';
-import { useRouter } from 'next/router';
-
-type FormMode = 'login' | 'register';
+import React, { useEffect } from "react"
+import { X } from "lucide-react"
+import { AuthCard } from "@/components/auth/AuthCard"
 
 interface GuestAuthOverlayProps {
-  onClose?: () => void;
+  onClose?: () => void
 }
 
+/**
+ * نافذة المصادقة أثناء دراسة الجدوى — تستخدم AuthCard (التحقق برمز OTP)
+ * مع stayInPlace=true ليبقى المستخدم في نفس الخطوة دون إعادة توجيه أو فقدان بيانات دراسته.
+ */
 export default function GuestAuthOverlay({ onClose }: GuestAuthOverlayProps = {}) {
-  const { register: registerUser, login, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-  const returnTo = (router.query.returnTo as string) || '/tools/feasibility-study/start';
-
-  const [mode, setMode] = useState<FormMode>('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const toggleMode = () => {
-    setMode((prev) => (prev === 'login' ? 'register' : 'login'));
-    setError(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      if (mode === 'register') {
-        await registerUser(name, email, password, returnTo);
-      } else {
-        await login(email, password, false, returnTo);
-      }
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.message ||
-        (mode === 'register' ? 'فشل إنشاء الحساب' : 'البريد الإلكتروني أو كلمة المرور غير صحيحة');
-      setError(msg);
-    } finally {
-      setIsSubmitting(false);
+  useEffect(() => {
+    if (!onClose) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
     }
-  };
-
-  // If user becomes authenticated, overlay will disappear automatically via parent check.
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [onClose])
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm z-50">
-      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md relative">
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={(event) => {
+        if (onClose && event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="سجّل دخولك لحفظ دراستك"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 pt-12 shadow-xl sm:p-8 sm:pt-12"
+      >
         {onClose && (
-          <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors">
-            <X className="w-6 h-6" />
-          </button>
-        )}
-        <h2 className="text-2xl font-bold text-gray-900 mb-4 text-center mt-2">
-          {mode === 'register'
-            ? 'دراستك جاهزة! أنشئ حساباً لعرضها وحفظها'
-            : 'سجّل دخولك لعرض الدراسة وحفظها'}
-        </h2>
-        <p className="text-gray-600 mb-6 text-center">التقرير محفوظ وسيظهر فور التسجيل.</p>
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4 text-sm flex items-start gap-2">
-            <span className="shrink-0 mt-0.5">⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === 'register' && (
-            <Input
-              id="guest-name"
-              type="text"
-              label="الاسم الكامل"
-              placeholder="أدخل اسمك الكامل"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          )}
-          <Input
-            id="guest-email"
-            type="email"
-            label="البريد الإلكتروني"
-            placeholder="example@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            dir="ltr"
-            className="text-left"
-          />
-          <Input
-            id="guest-password"
-            type="password"
-            label="كلمة المرور"
-            placeholder={mode === 'register' ? 'أدخل كلمة مرور قوية' : 'أدخل كلمة المرور'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Button
-            type="submit"
-            disabled={isSubmitting || authLoading}
-            className="w-full py-2 text-lg font-semibold flex items-center justify-center gap-2"
-          >
-            {isSubmitting && <Loader2 className="w-5 h-5 animate-spin" />}
-            {mode === 'register' ? 'إنشاء الحساب' : 'تسجيل الدخول'}
-          </Button>
-        </form>
-        <div className="mt-4 text-center">
           <button
             type="button"
-            onClick={toggleMode}
-            className="text-indigo-600 hover:underline"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="absolute left-4 top-4 rounded-full bg-slate-100 p-2 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
-            {mode === 'register' ? 'لدي حساب بالفعل' : 'ليس لدي حساب'}
+            <X className="h-5 w-5" />
           </button>
-        </div>
+        )}
+
+        <p className="mb-5 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-center text-xs leading-relaxed text-indigo-800">
+          بيانات دراستك محفوظة — بعد إدخال رمز التحقق ستبقى في مكانك مباشرةً دون فقدان أي بيانات.
+        </p>
+
+        <AuthCard
+          initialMode="login"
+          syncUrl={false}
+          stayInPlace
+          onSuccess={onClose}
+        />
       </div>
     </div>
-  );
+  )
 }

@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext"
 import { useWorkspace } from "@/context/WorkspaceContext"
 
 /** النص الافتراضي للزر — نص واحد عبر المنصة كلها */
-export const START_WORKSPACE_LABEL = "إنشاء حساب"
+export const START_WORKSPACE_LABEL = "تسجيل الدخول"
 
 /** النص المعروض لمن يملك مساحة عمل بالفعل */
 export const OPEN_WORKSPACE_LABEL = "انتقل إلى مساحة عملك الخاصة"
@@ -45,15 +45,15 @@ export const StartWorkspaceButton: React.FC<StartWorkspaceButtonProps> = ({
     onNavigate?.()
 
     if (!isAuthenticated) {
-      // فتح تبويب إنشاء حساب جديد مباشرةً عند الضغط على زر "إنشاء حساب"
-      router.push("/auth/register?mode=signup")
+      // فتح تبويب تسجيل الدخول مباشرةً عند الضغط على زر "تسجيل الدخول"
+      router.push("/auth/register?mode=login")
       return
     }
 
-    // ما زال الفحص جارياً: نرسله إلى صفحة الإنشاء، وهي نفسها تحوّل
+    // ما زال الفحص جارياً: نرسله إلى صفحة المصادقة، وهي نفسها تحوّل
     // من يملك مساحة إلى لوحة التحكم — فلا يعلق المستخدم في انتظار.
     if (isWorkspaceLoading || !hasWorkspace) {
-      router.push("/auth/register?mode=signup")
+      router.push("/auth/register?mode=login")
       return
     }
 

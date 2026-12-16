@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
+import { useDepartments } from '@/hooks/useDepartments';
 import { useOrgMembers } from '@/hooks/useOrg';
 import {
   useWorkspaceTasks,
@@ -27,24 +28,33 @@ import {
 } from '@/components/ui/filters';
 import { TaskFormModal, type TaskFormData } from '@/components/tasks/TaskFormModal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import {
+  GROUP_BG,
+  GROUP_ACCENTS,
+  UNIFIED_TABLE_CLASSES,
+  UNIFIED_STATUS_STYLES,
+  UNIFIED_PILL_BASE,
+  ManagementPageHeader,
+  ManagementQuickTabs,
+  UnifiedProgressBar,
+  ManagementTableSkeleton,
+  ManagementErrorState,
+  ManagementEmptyState,
+  ManagementPagination,
+} from '@/components/dashboard/ManagementPagePrimitives';
 import { formatDate, formatNumber } from '@/utils/formatters';
 import { toast } from 'react-hot-toast';
 import {
   ListChecks,
-  Plus,
-  Download,
   User,
   CheckCircle2,
   AlertCircle,
   Briefcase,
+  Building2,
   Target,
   Pencil,
   Trash2,
-  Loader2,
   Clock,
-  RotateCcw,
-  ChevronRight,
-  ChevronLeft,
 } from 'lucide-react';
 
 // ——————————————————————————————————————————————
@@ -57,12 +67,12 @@ const IMPORTANCE_META: Record<
 > = {
   high: {
     label: 'عالية',
-    className: 'bg-red-50 text-red-700 border-red-200',
-    dotColor: '#EF4444',
+    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    dotColor: '#E11D48',
   },
   medium: {
     label: 'متوسطة',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className: 'bg-amber-50 text-amber-700 border-amber-200',
     dotColor: '#F59E0B',
   },
   normal: {
@@ -78,19 +88,19 @@ const STATUS_META: Record<
 > = {
   completed: {
     label: 'أُنجزت',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: UNIFIED_STATUS_STYLES.completed,
   },
   in_progress: {
     label: 'قيد الإنجاز',
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: UNIFIED_STATUS_STYLES.in_progress,
   },
   not_started: {
     label: 'لم تبدأ',
-    className: 'bg-slate-100 text-slate-700 border-slate-200',
+    className: UNIFIED_STATUS_STYLES.not_started,
   },
   overdue: {
     label: 'متأخرة',
-    className: 'bg-red-50 text-red-700 border-red-200',
+    className: UNIFIED_STATUS_STYLES.overdue,
   },
 };
 
@@ -106,7 +116,9 @@ export default function TasksPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { workspace, isLoading: wsLoading } = useWorkspace();
   const isSessionReady = isAuthenticated && !authLoading && !wsLoading && Boolean(workspace?.id);
+  const isAdmin = workspace?.role === 'owner' || workspace?.role === 'admin';
 
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [activeTab, setActiveTab] = useState<'all' | 'mine' | 'overdue'>('all');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -114,6 +126,7 @@ export default function TasksPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [importanceFilter, setImportanceFilter] = useState('');
   const [planFilter, setPlanFilter] = useState('');
+  const [deptFilter, setDeptFilter] = useState('');
   const [goalFilter, setGoalFilter] = useState('');
   const [linkTypeFilter, setLinkTypeFilter] = useState<'' | 'goal' | 'standalone'>('');
   const [sourceFilter, setSourceFilter] = useState('');
@@ -140,8 +153,10 @@ export default function TasksPage() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    if (router.query.tab === 'mine' || router.query.tab === 'overdue') {
-      setActiveTab(router.query.tab);
+    if (router.query.tab === 'mine') {
+      setActiveTab(isAdmin ? 'mine' : 'all');
+    } else if (router.query.tab === 'overdue') {
+      setActiveTab('overdue');
     }
     if (typeof router.query.goalId === 'string') {
       setGoalFilter(router.query.goalId);
@@ -152,12 +167,13 @@ export default function TasksPage() {
       setPlanFilter(router.query.planId);
       setMetaRequested(true);
     }
+    if (typeof router.query.departmentId === 'string') setDeptFilter(router.query.departmentId);
     if (typeof router.query.source === 'string') setSourceFilter(router.query.source);
-    if (router.query.action === 'new') {
+    if (router.query.action === 'new' && isAdmin) {
       setMetaRequested(true);
       setModalOpen(true);
     }
-  }, [router.isReady, router.query]);
+  }, [router.isReady, router.query, isAdmin]);
 
   const queryParams = useMemo(
     () => ({
@@ -167,6 +183,7 @@ export default function TasksPage() {
       status: statusFilter || undefined,
       importance: importanceFilter || undefined,
       planId: planFilter || undefined,
+      departmentId: deptFilter || undefined,
       goalId: goalFilter || undefined,
       linkType: linkTypeFilter || undefined,
       source: sourceFilter || undefined,
@@ -182,6 +199,7 @@ export default function TasksPage() {
       statusFilter,
       importanceFilter,
       planFilter,
+      deptFilter,
       goalFilter,
       linkTypeFilter,
       sourceFilter,
@@ -205,7 +223,8 @@ export default function TasksPage() {
   const shouldLoadMeta =
     isSessionReady && (modalOpen || metaRequested || Boolean(planFilter) || Boolean(goalFilter));
   const { data: metaData } = useWorkspaceTaskMeta(shouldLoadMeta);
-  const { data: orgMembers } = useOrgMembers(isSessionReady);
+  const { data: departments = [] } = useDepartments();
+  const { data: orgMembers } = useOrgMembers(isSessionReady && isAdmin);
 
   const createTaskMut = useCreateWorkspaceTask();
   const updateTaskMut = useUpdateWorkspaceTask();
@@ -248,7 +267,9 @@ export default function TasksPage() {
 
   const assigneeFilterOptions = useMemo(() => {
     const map = new Map<string, string>();
-    membersList.forEach((m) => map.set(m.id, m.name));
+    if (isAdmin) {
+      membersList.forEach((m) => map.set(m.id, m.name));
+    }
     tasks.forEach((t) => {
       if (t.assigneeMemberId && t.assigneeName) map.set(t.assigneeMemberId, t.assigneeName);
       else if (t.assigneeName) map.set(t.assigneeName, t.assigneeName);
@@ -258,21 +279,45 @@ export default function TasksPage() {
       label,
       initials: label.trim().slice(0, 2),
     }));
-  }, [membersList, tasks]);
+  }, [isAdmin, membersList, tasks]);
+
+  const departmentFilterOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    if (isAdmin) {
+      (Array.isArray(departments) ? departments : []).forEach((d: any) => {
+        if (d?.id && d?.name) map.set(d.id, d.name);
+      });
+    }
+    plans.forEach((p) => {
+      if (p.departmentId && p.departmentName && !map.has(p.departmentId)) {
+        map.set(p.departmentId, p.departmentName);
+      }
+    });
+    tasks.forEach((t) => {
+      if (t.departmentId && t.departmentName && !map.has(t.departmentId)) {
+        map.set(t.departmentId, t.departmentName);
+      }
+    });
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [isAdmin, departments, plans, tasks]);
 
   const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
 
   const filterConfigs: FilterItemConfig[] = useMemo(
     () => [
-      {
-        key: 'assignee',
-        label: 'المسؤول',
-        type: 'select',
-        icon: User,
-        isAllOptionLabel: 'كل المسؤولين',
-        options: assigneeFilterOptions,
-        searchThreshold: 5,
-      },
+      ...(isAdmin || assigneeFilterOptions.length > 1
+        ? [
+            {
+              key: 'assignee',
+              label: 'المسؤول',
+              type: 'select' as const,
+              icon: User,
+              isAllOptionLabel: 'كل المسؤولين',
+              options: assigneeFilterOptions,
+              searchThreshold: 5,
+            },
+          ]
+        : []),
       {
         key: 'status',
         label: 'الحالة',
@@ -281,9 +326,9 @@ export default function TasksPage() {
         isAllOptionLabel: 'كل الحالات',
         options: [
           { value: 'completed', label: 'أُنجزت', dotColor: '#10B981' },
-          { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6' },
-          { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
-          { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
+          { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#1A4BE6' },
+          { value: 'not_started', label: 'لم تبدأ', dotColor: '#8792A8' },
+          { value: 'overdue', label: 'متأخرة', dotColor: '#E11D48' },
         ],
       },
       {
@@ -297,6 +342,15 @@ export default function TasksPage() {
           { value: 'medium', label: 'متوسطة', dotColor: '#F59E0B' },
           { value: 'normal', label: 'عادية', dotColor: '#10B981' },
         ],
+      },
+      {
+        key: 'departmentId',
+        label: 'القسم',
+        type: 'select',
+        icon: Building2,
+        isAllOptionLabel: 'كل الأقسام',
+        options: departmentFilterOptions,
+        searchThreshold: 5,
       },
       {
         key: 'planId',
@@ -336,7 +390,7 @@ export default function TasksPage() {
         type: 'date-range',
       },
     ],
-    [assigneeFilterOptions, plans, goals, planFilter, sourceFilterConfig]
+    [isAdmin, assigneeFilterOptions, departmentFilterOptions, plans, goals, planFilter, sourceFilterConfig]
   );
 
   const filterValues: FilterValues = useMemo(
@@ -344,13 +398,14 @@ export default function TasksPage() {
       assignee: assigneeFilter,
       status: statusFilter,
       importance: importanceFilter,
+      departmentId: deptFilter,
       planId: planFilter,
       goalId: goalFilter,
       linkType: linkTypeFilter,
       source: sourceFilter,
       dateRange,
     }),
-    [assigneeFilter, statusFilter, importanceFilter, planFilter, goalFilter, linkTypeFilter, sourceFilter, dateRange]
+    [assigneeFilter, statusFilter, importanceFilter, deptFilter, planFilter, goalFilter, linkTypeFilter, sourceFilter, dateRange]
   );
 
   const handleFilterChange = (key: string, val: any) => {
@@ -358,6 +413,7 @@ export default function TasksPage() {
     if (key === 'assignee') setAssigneeFilter(val || '');
     else if (key === 'status') setStatusFilter(val || '');
     else if (key === 'importance') setImportanceFilter(val || '');
+    else if (key === 'departmentId') setDeptFilter(val || '');
     else if (key === 'planId') setPlanFilter(val || '');
     else if (key === 'goalId') setGoalFilter(val || '');
     else if (key === 'linkType') setLinkTypeFilter(val === 'goal' || val === 'standalone' ? val : '');
@@ -372,6 +428,7 @@ export default function TasksPage() {
     setAssigneeFilter('');
     setStatusFilter('');
     setImportanceFilter('');
+    setDeptFilter('');
     setPlanFilter('');
     setGoalFilter('');
     setLinkTypeFilter('');
@@ -546,132 +603,98 @@ export default function TasksPage() {
       </Head>
 
       <div className="space-y-6" dir="rtl">
-        {/* Top Header + Quick Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-          {/* Quick Tabs: كل المهام | مهامي | المتأخرة */}
-          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="تبويبات المهام السريعة">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'all'}
-              onMouseEnter={() => prefetchTab('all')}
-              onFocus={() => prefetchTab('all')}
-              onClick={() => {
-                setActiveTab('all');
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'all'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <ListChecks size={15} />
-              <span>كل المهام</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                  activeTab === 'all' ? 'bg-emerald-700 text-white' : 'bg-white text-slate-700'
-                }`}
-              >
-                {formatNumber(counts.all)}
-              </span>
-            </button>
+        {/* Top Action Bar (موحّد مع صفحة إدارة الأهداف) */}
+        <ManagementPageHeader
+          icon={ListChecks}
+          title={isAdmin ? 'إدارة المهام' : 'مهامي'}
+          count={isAdmin ? counts.all : counts.mine}
+          countLabel="مهمة"
+          subtitle={`المنجزة: ${formatNumber(counts.completed)} • قيد الإنجاز: ${formatNumber(counts.inProgress)} • المتأخرة: ${formatNumber(counts.overdue)}`}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onExportExcel={handleExportExcel}
+          exportDisabled={tasks.length === 0}
+          exporting={exporting}
+          addLabel={isAdmin ? 'إضافة مهمة' : undefined}
+          onAdd={
+            isAdmin
+              ? () => {
+                  setEditingTask(null);
+                  setModalOpen(true);
+                }
+              : undefined
+          }
+        />
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'mine'}
-              onMouseEnter={() => prefetchTab('mine')}
-              onFocus={() => prefetchTab('mine')}
-              onClick={() => {
-                setActiveTab('mine');
-                setAssigneeFilter('');
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'mine'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <User size={15} />
-              <span>مهامي</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                  activeTab === 'mine' ? 'bg-indigo-700 text-white' : 'bg-white text-indigo-700'
-                }`}
-              >
-                {formatNumber(counts.mine)}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'overdue'}
-              onMouseEnter={() => prefetchTab('overdue')}
-              onFocus={() => prefetchTab('overdue')}
-              onClick={() => {
-                setActiveTab('overdue');
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'overdue'
-                  ? 'bg-red-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <Clock size={15} />
-              <span>المتأخرة</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                  activeTab === 'overdue' ? 'bg-red-700 text-white' : 'bg-white text-red-600'
-                }`}
-              >
-                {formatNumber(counts.overdue)}
-              </span>
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={exporting || tasks.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-700 bg-white border border-emerald-300 hover:bg-emerald-50 disabled:opacity-50 transition-colors"
-            >
-              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-              <span>تصدير إلى Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTask(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs"
-            >
-              <Plus size={16} />
-              <span>إضافة مهمة</span>
-            </button>
-          </div>
-        </div>
-
-        {/* FilterBar (مثبّت في الأعلى عند التمرير، ويحمّل قوائم الفلاتر المساعدة كسولاً عند التفاعل) */}
+        {/* Quick Tabs + FilterBar (مدمج بسطر واحد للفلاتر دون فراغات زائدة) */}
         <div
           onMouseEnter={() => { if (!metaRequested) setMetaRequested(true); }}
           onFocus={() => { if (!metaRequested) setMetaRequested(true); }}
-          className="sticky top-16 z-30 bg-white/95 backdrop-blur-sm p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm"
+          className="sticky top-16 z-30 bg-white/95 backdrop-blur-sm p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm"
         >
           <FilterBar
+            compact={true}
+            leadingSlot={
+              <ManagementQuickTabs
+                ariaLabel="تبويبات المهام السريعة"
+                activeKey={activeTab}
+                onChange={(nextKey) => {
+                  const tab = nextKey as 'all' | 'mine' | 'overdue';
+                  setActiveTab(tab);
+                  if (tab === 'mine') setAssigneeFilter('');
+                  setPage(1);
+                }}
+                tabs={
+                  isAdmin
+                    ? [
+                        {
+                          key: 'all',
+                          label: 'كل المهام',
+                          count: counts.all,
+                          icon: ListChecks,
+                          onPrefetch: () => prefetchTab('all'),
+                        },
+                        {
+                          key: 'mine',
+                          label: 'مهامي',
+                          count: counts.mine,
+                          icon: User,
+                          onPrefetch: () => prefetchTab('mine'),
+                        },
+                        {
+                          key: 'overdue',
+                          label: 'المتأخرة',
+                          count: counts.overdue,
+                          icon: Clock,
+                          onPrefetch: () => prefetchTab('overdue'),
+                        },
+                      ]
+                    : [
+                        {
+                          key: 'all',
+                          label: 'مهامي',
+                          count: counts.mine,
+                          icon: User,
+                          onPrefetch: () => prefetchTab('all'),
+                        },
+                        {
+                          key: 'overdue',
+                          label: 'المتأخرة',
+                          count: counts.overdue,
+                          icon: Clock,
+                          onPrefetch: () => prefetchTab('overdue'),
+                        },
+                      ]
+                }
+              />
+            }
             filters={filterConfigs}
             values={filterValues}
             onChange={handleFilterChange}
             onClearAll={handleClearAll}
             searchValue={search}
             onSearchChange={setSearch}
-            searchPlaceholder="ابحث في عنوان المهمة، الهدف، الخطة، أو المسؤول..."
+            searchPlaceholder="ابحث في المهمة، الهدف، القسم..."
             totalResults={totalTasks}
             resultsLabel="مهمة"
             isLoading={isFetching}
@@ -679,318 +702,96 @@ export default function TasksPage() {
           />
         </div>
 
-        {/* Table Content — Skeleton rows بدون اهتزاز تخطيط */}
+        {/* Content: Skeleton / Error / Empty / Table or Cards */}
         {!isSessionReady || (isLoading && !data) ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden" aria-busy="true" aria-label="جاري تحميل المهام">
-            <div className="hidden md:block">
-              <div className="h-11 bg-emerald-800/90" />
-              <div className="divide-y divide-slate-100">
-                {Array.from({ length: 7 }).map((_, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-3 px-4 py-4 items-center animate-pulse">
-                    <div className="col-span-3 h-4 bg-slate-200 rounded-md" />
-                    <div className="col-span-2 h-3.5 bg-slate-100 rounded-md" />
-                    <div className="col-span-2 h-3.5 bg-slate-100 rounded-md" />
-                    <div className="col-span-2 h-6 bg-slate-100 rounded-lg" />
-                    <div className="col-span-2 h-4 bg-slate-200 rounded-full" />
-                    <div className="col-span-1 h-4 bg-slate-100 rounded-md" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="md:hidden p-3 space-y-3">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="rounded-xl border border-slate-100 p-4 space-y-3 animate-pulse">
-                  <div className="h-4 w-3/4 bg-slate-200 rounded-md" />
-                  <div className="h-3 w-1/2 bg-slate-100 rounded-md" />
-                  <div className="grid grid-cols-2 gap-2 pt-2">
-                    <div className="h-8 bg-slate-100 rounded-lg" />
-                    <div className="h-8 bg-slate-100 rounded-lg" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ManagementTableSkeleton label="جاري تحميل المهام" />
         ) : isError && !data ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-10 text-center flex flex-col items-center">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3">
-              <AlertCircle size={22} />
-            </div>
-            <p className="text-sm font-bold text-slate-900 mb-1">تعذّر تحميل قائمة المهام</p>
-            <p className="text-xs text-slate-500 mb-4">حدث تأخر مؤقت في الاتصال بالخادم. يمكنك إعادة المحاولة دون فقدان الفلاتر الحالية.</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
-            >
-              <RotateCcw size={14} />
-              <span>إعادة المحاولة</span>
-            </button>
-          </div>
+          <ManagementErrorState
+            title="تعذّر تحميل قائمة المهام"
+            onRetry={() => refetch()}
+          />
         ) : tasks.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center flex flex-col items-center">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-              <ListChecks size={26} />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 mb-1">لا توجد مهام مطابقة</h3>
-            <p className="text-xs text-slate-500 max-w-md mb-5">
-              {activeTab === 'mine'
-                ? 'لا توجد مهام مسندة إليك حالياً ضمن الفلاتر المحددة.'
-                : 'يمكنك إضافة مهمة جديدة وربطها بهدف وإسنادها لأي عضو في الفريق.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTask(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
-            >
-              <Plus size={15} />
-              <span>إضافة مهمة</span>
-            </button>
-          </div>
-        ) : (
+          <ManagementEmptyState
+            icon={ListChecks}
+            title="لا توجد مهام مطابقة"
+            description={
+              !isAdmin || activeTab === 'mine'
+                ? 'لا توجد مهام مسندة إليك أو معني بمتابعتها حالياً ضمن الفلاتر المحددة.'
+                : 'يمكنك إضافة مهمة جديدة وربطها بهدف وإسنادها لأي عضو في الفريق.'
+            }
+            actionLabel={isAdmin ? 'إضافة مهمة' : undefined}
+            onAction={
+              isAdmin
+                ? () => {
+                    setEditingTask(null);
+                    setModalOpen(true);
+                  }
+                : undefined
+            }
+          />
+        ) : viewMode === 'table' ? (
           <>
-            {/* Mobile & Small Tablet Cards View */}
-            <div className="md:hidden space-y-3">
-              {tasks.map((t) => {
-                const impMeta = IMPORTANCE_META[t.importance] || IMPORTANCE_META.normal;
-                const stMeta = STATUS_META[t.status] || STATUS_META.not_started;
-                const matchedMember = findMatchedMember(t);
-                const assigneeSelectValue = matchedMember?.id || t.assigneeName || '';
-                const displayProgress = draftProgress[t.id] ?? t.progress;
-
-                return (
-                  <div
-                    key={t.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                          {t.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                          <span className="font-semibold text-slate-600">الهدف: </span>
-                          {t.isStandalone ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold">
-                              مستقلة
-                            </span>
-                          ) : (
-                            t.goalTitle
-                          )}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${impMeta.className}`}
-                      >
-                        {impMeta.label}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {t.planId && (
-                        <Link
-                          href={`/dashboard/plans/${t.planId}`}
-                          className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline bg-indigo-50 px-2.5 py-1 rounded-lg"
-                        >
-                          <Briefcase size={12} />
-                          <span className="truncate max-w-[180px]">{t.planName}</span>
-                        </Link>
-                      )}
-                      {t.dueDate && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 ${
-                            t.status === 'overdue' ? 'text-red-600 font-bold border-red-200 bg-red-50' : 'text-slate-600'
-                          }`}
-                        >
-                          <Clock size={12} />
-                          {formatDate(t.dueDate)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 text-xs">
-                      <div>
-                        <span className="text-[11px] text-slate-400 block mb-1">المسؤول</span>
-                        {t.canEdit && membersList.length > 0 ? (
-                          <select
-                            aria-label="تغيير المسؤول"
-                            value={assigneeSelectValue}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              const matched = membersList.find((m) => m.id === val);
-                              handleInlineUpdate(t.id, {
-                                assigneeMemberId: matched?.id || null,
-                                assigneeName: matched?.name || val || null,
-                              });
-                            }}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800"
-                          >
-                            <option value="">—</option>
-                            {t.assigneeName && !matchedMember && (
-                              <option value={t.assigneeName}>{t.assigneeName}</option>
-                            )}
-                            {membersList.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="font-semibold text-slate-700">
-                            {t.assigneeName || '—'}
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block mb-1">الحالة</span>
-                        {t.canEditProgress ? (
-                          <select
-                            aria-label="تحديث حالة المهمة"
-                            value={t.status === 'overdue' ? 'in_progress' : t.status}
-                            onChange={(e) => {
-                              const nextSt = e.target.value as
-                                | 'not_started'
-                                | 'in_progress'
-                                | 'completed';
-                              handleInlineUpdate(t.id, {
-                                status: nextSt,
-                                progress:
-                                  nextSt === 'completed'
-                                    ? 100
-                                    : nextSt === 'not_started'
-                                      ? 0
-                                      : t.progress || 50,
-                              });
-                            }}
-                            className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-bold border ${stMeta.className}`}
-                          >
-                            <option value="not_started">لم تبدأ</option>
-                            <option value="in_progress">
-                              {t.status === 'overdue' ? 'متأخرة (قيد الإنجاز)' : 'قيد الإنجاز'}
-                            </option>
-                            <option value="completed">أُنجزت</option>
-                          </select>
-                        ) : (
-                          <span
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${stMeta.className}`}
-                          >
-                            {stMeta.label}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                      <div className="flex items-center gap-2 flex-1">
-                        <span className="text-[11px] text-slate-500 shrink-0">الإنجاز:</span>
-                        {t.canEditProgress ? (
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            step={5}
-                            value={displayProgress}
-                            onChange={(e) => {
-                              const nextVal = Number(e.target.value);
-                              setDraftProgress((prev) => ({ ...prev, [t.id]: nextVal }));
-                            }}
-                            onMouseUp={(e) => {
-                              commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                            }}
-                            onTouchEnd={(e) => {
-                              commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                            }}
-                            onKeyUp={(e) => {
-                              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
-                                commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                              }
-                            }}
-                            className="flex-1 accent-emerald-600 cursor-pointer"
-                          />
-                        ) : null}
-                        <span className="text-xs font-bold text-slate-800 shrink-0 tabular-nums">
-                          {formatNumber(displayProgress)}%
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        {t.canEdit && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingTask(t);
-                              setModalOpen(true);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
-                            title="تعديل المهمة"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                        )}
-                        {t.canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => setDeletingTask(t)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
-                            title="حذف المهمة"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Desktop & Large Tablet Table View */}
-            <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1280px] text-right border-collapse">
-                  <thead>
-                    <tr className="bg-emerald-800 text-white text-xs font-bold">
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[180px]">
-                        المهمة
+            {/* Unified Sheet Table View (مطابق لتصميم جدول الخطط التشغيلية AllPlansSheet) */}
+            <div className={UNIFIED_TABLE_CLASSES.shell}>
+              <table className="w-full min-w-[1260px] border-collapse">
+                <thead>
+                  <tr className={UNIFIED_TABLE_CLASSES.theadRow}>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[175px]`}>
+                      المهمة
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[190px]`}>
+                      الهدف التابعة له
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[130px]`}>
+                      الخطة
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[110px]`}>
+                      الإدارة / القسم
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[155px]`}>
+                      المسؤول
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[120px]`}>
+                      المعني بالمتابعة
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} w-20`}>
+                      الأهمية
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[135px]`}>
+                      الحالة
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                      نسبة الإنجاز
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                      تاريخ الإنجاز
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} w-20`}>
+                      الوزن النسبي
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} w-24`}>
+                      الموازنة
+                    </th>
+                    {isAdmin && (
+                      <th className={`${UNIFIED_TABLE_CLASSES.th} w-24`}>
+                        إجراءات
                       </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[190px]">
-                        الهدف التابعة له
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[140px]">
-                        الخطة
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[175px]">
-                        المسؤول
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[135px]">
-                        المعني بالمتابعة
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[90px] text-center">
-                        الأهمية
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[145px] text-center">
-                        الحالة
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[145px] text-center">
-                        نسبة الإنجاز
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[105px] text-center">
-                        تاريخ الإنجاز
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[90px] text-center">
-                        الوزن النسبي
-                      </th>
-                      <th className="py-3.5 px-3.5 border-l border-emerald-700/60 min-w-[95px] text-center">
-                        الموازنة
-                      </th>
-                      <th className="py-3.5 px-3.5 min-w-[85px] text-center">إجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {tasks.map((t) => {
+                    )}
+                  </tr>
+                </thead>
+                <tbody className={UNIFIED_TABLE_CLASSES.tbody}>
+                  {(() => {
+                    let groupIdx = -1;
+                    let prevGroupKey = '';
+                    return tasks.map((t, idx) => {
+                      const groupKey = t.goalId ? `goal:${t.goalId}` : `standalone:${t.id}`;
+                      const isGroupStart = idx === 0 || groupKey !== prevGroupKey;
+                      if (isGroupStart) {
+                        groupIdx++;
+                        prevGroupKey = groupKey;
+                      }
+                      const bg = GROUP_BG[groupIdx % GROUP_BG.length];
+                      const accentColor = GROUP_ACCENTS[groupIdx % GROUP_ACCENTS.length];
                       const impMeta = IMPORTANCE_META[t.importance] || IMPORTANCE_META.normal;
                       const stMeta = STATUS_META[t.status] || STATUS_META.not_started;
                       const matchedMember = findMatchedMember(t);
@@ -1000,47 +801,55 @@ export default function TasksPage() {
                       return (
                         <tr
                           key={t.id}
-                          className="hover:bg-emerald-50/30 transition-colors"
+                          style={{ backgroundColor: bg }}
+                          className={`${isGroupStart ? 'border-t border-t-gray-300' : ''} ${UNIFIED_TABLE_CLASSES.tr}`}
                         >
                           {/* المهمة */}
-                          <td className="py-3 px-3.5 font-bold text-slate-900">
+                          <td
+                            style={{ backgroundColor: bg, borderInlineStart: `4px solid ${accentColor}` }}
+                            className={`${UNIFIED_TABLE_CLASSES.td} text-right font-semibold text-gray-900 leading-relaxed`}
+                          >
                             <div className="line-clamp-2" title={t.title}>
                               {t.title}
                             </div>
                           </td>
 
                           {/* الهدف التابعة له */}
-                          <td className="py-3 px-3.5 text-slate-700">
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} text-right text-gray-800`}>
                             {t.isStandalone ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold">
+                              <span className={`${UNIFIED_PILL_BASE} bg-white/80 text-gray-600 border-gray-300/80`}>
                                 مستقلة
                               </span>
                             ) : (
-                              <div className="line-clamp-2 font-medium" title={t.goalTitle ?? undefined}>
+                              <div className="line-clamp-2 font-medium leading-relaxed" title={t.goalTitle ?? undefined}>
                                 {t.goalTitle}
                               </div>
                             )}
                           </td>
 
                           {/* الخطة */}
-                          <td className="py-3 px-3.5">
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} font-semibold`}>
                             {t.planId ? (
                               <Link
                                 href={`/dashboard/plans/${t.planId}`}
-                                className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                                className="text-emerald-800 hover:underline inline-flex items-center gap-1"
                               >
-                                <Briefcase size={12} className="shrink-0" />
                                 <span className="truncate max-w-[130px]" title={t.planName ?? undefined}>
                                   {t.planName}
                                 </span>
                               </Link>
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-gray-400">—</span>
                             )}
                           </td>
 
+                          {/* الإدارة / القسم */}
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} font-semibold text-gray-800`}>
+                            {t.departmentName || '—'}
+                          </td>
+
                           {/* المسؤول (مع إمكانية إعادة الإسناد مباشرة) */}
-                          <td className="py-3 px-3.5">
+                          <td className={UNIFIED_TABLE_CLASSES.td}>
                             {t.canEdit && membersList.length > 0 ? (
                               <select
                                 aria-label="تغيير المسؤول"
@@ -1054,7 +863,7 @@ export default function TasksPage() {
                                     assigneeName: matched?.name || val || null,
                                   });
                                 }}
-                                className="w-full min-w-[145px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600"
+                                className="w-full min-w-[135px] px-2 py-1 rounded-md border border-gray-300/80 bg-white/80 hover:bg-white text-xs font-medium text-gray-800 focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
                               >
                                 <option value="">—</option>
                                 {t.assigneeName && !matchedMember && (
@@ -1067,28 +876,26 @@ export default function TasksPage() {
                                 ))}
                               </select>
                             ) : (
-                              <span className="font-semibold text-slate-700 whitespace-nowrap">
+                              <span className="font-medium text-gray-800 whitespace-nowrap">
                                 {matchedMember?.name || t.assigneeName || '—'}
                               </span>
                             )}
                           </td>
 
                           {/* المعني بالمتابعة */}
-                          <td className="py-3 px-3.5 text-slate-600">
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} text-gray-700`}>
                             {t.followerName || '—'}
                           </td>
 
                           {/* الأهمية */}
-                          <td className="py-3 px-3.5 text-center">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${impMeta.className}`}
-                            >
+                          <td className={UNIFIED_TABLE_CLASSES.td}>
+                            <span className={`${UNIFIED_PILL_BASE} ${impMeta.className}`}>
                               {impMeta.label}
                             </span>
                           </td>
 
-                          {/* الحالة (تعديل سريع مباشر) */}
-                          <td className="py-3 px-3.5 text-center">
+                          {/* الحالة (تعديل سريع مباشر بنفس شكل شارات الخطط التشغيلية) */}
+                          <td className={UNIFIED_TABLE_CLASSES.td}>
                             {t.canEditProgress ? (
                               <select
                                 aria-label="تحديث حالة المهمة"
@@ -1108,7 +915,7 @@ export default function TasksPage() {
                                           : t.progress || 50,
                                   });
                                 }}
-                                className={`px-2 py-1 rounded-lg text-[11px] font-bold border focus:outline-none ${stMeta.className}`}
+                                className={`${UNIFIED_PILL_BASE} py-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${stMeta.className}`}
                               >
                                 <option value="not_started">لم تبدأ</option>
                                 <option value="in_progress">
@@ -1117,149 +924,315 @@ export default function TasksPage() {
                                 <option value="completed">أُنجزت</option>
                               </select>
                             ) : (
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stMeta.className}`}
-                              >
+                              <span className={`${UNIFIED_PILL_BASE} ${stMeta.className}`}>
                                 {stMeta.label}
                               </span>
                             )}
                           </td>
 
-                          {/* نسبة الإنجاز (تعديل سريع مباشر مع تحديث فوري) */}
-                          <td className="py-3 px-3.5 text-center">
-                            {t.canEditProgress ? (
-                              <div className="flex items-center justify-center gap-1.5">
-                                <input
-                                  type="range"
-                                  min={0}
-                                  max={100}
-                                  step={5}
-                                  value={displayProgress}
-                                  onChange={(e) => {
-                                    const nextVal = Number(e.target.value);
-                                    setDraftProgress((prev) => ({ ...prev, [t.id]: nextVal }));
-                                  }}
-                                  onMouseUp={(e) => {
-                                    commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                                  }}
-                                  onTouchEnd={(e) => {
-                                    commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                                  }}
-                                  onKeyUp={(e) => {
-                                    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
-                                      commitProgressChange(t, Number((e.target as HTMLInputElement).value));
-                                    }
-                                  }}
-                                  className="w-16 accent-emerald-600 cursor-pointer"
-                                  title="اسحب لتحديث نسبة الإنجاز"
-                                />
-                                <span className="font-bold text-slate-800 w-9 text-left tabular-nums">
-                                  {formatNumber(displayProgress)}%
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="font-bold text-slate-800 tabular-nums">
-                                {formatNumber(t.progress)}%
-                              </span>
-                            )}
+                          {/* نسبة الإنجاز */}
+                          <td className={UNIFIED_TABLE_CLASSES.td}>
+                            <UnifiedProgressBar
+                              value={displayProgress}
+                              interactive={t.canEditProgress}
+                              ariaLabel={`نسبة إنجاز ${t.title}`}
+                              onChange={(nextVal) =>
+                                setDraftProgress((prev) => ({ ...prev, [t.id]: nextVal }))
+                              }
+                              onCommit={(nextVal) => commitProgressChange(t, nextVal)}
+                            />
                           </td>
 
                           {/* تاريخ الإنجاز */}
                           <td
-                            className={`py-3 px-3.5 text-center font-medium ${
-                              t.status === 'overdue' ? 'text-red-600 font-bold' : 'text-slate-600'
+                            className={`${UNIFIED_TABLE_CLASSES.td} font-medium tabular-nums ${
+                              t.status === 'overdue' ? 'text-rose-700 font-bold' : 'text-gray-700'
                             }`}
                           >
                             {t.dueDate ? formatDate(t.dueDate) : '—'}
                           </td>
 
                           {/* الوزن النسبي */}
-                          <td className="py-3 px-3.5 text-center text-slate-700 font-semibold">
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} text-gray-800 font-semibold tabular-nums`}>
                             {t.weight !== null && t.weight !== undefined
                               ? `${formatNumber(t.weight)}%`
                               : '—'}
                           </td>
 
                           {/* الموازنة */}
-                          <td className="py-3 px-3.5 text-center text-slate-700 font-semibold">
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} text-gray-800 font-semibold tabular-nums`}>
                             {t.cost !== null && t.cost !== undefined
                               ? formatNumber(t.cost)
                               : '—'}
                           </td>
 
                           {/* إجراءات */}
-                          <td className="py-3 px-3.5 text-center">
-                            <div className="inline-flex items-center gap-1">
-                              {t.canEdit && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingTask(t);
-                                    setModalOpen(true);
-                                  }}
-                                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                                  title="تعديل المهمة"
-                                >
-                                  <Pencil size={14} />
-                                </button>
-                              )}
-                              {t.canDelete && (
-                                <button
-                                  type="button"
-                                  onClick={() => setDeletingTask(t)}
-                                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                  title="حذف المهمة"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
+                          {isAdmin && (
+                            <td className={UNIFIED_TABLE_CLASSES.td}>
+                              <div className="inline-flex items-center gap-1">
+                                {t.canEdit && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingTask(t);
+                                      setModalOpen(true);
+                                    }}
+                                    className="p-1.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-600 hover:text-emerald-700 hover:bg-white transition-colors"
+                                    title="تعديل المهمة"
+                                  >
+                                    <Pencil size={13} />
+                                  </button>
+                                )}
+                                {t.canDelete && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingTask(t)}
+                                    className="p-1.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-600 hover:text-rose-600 hover:bg-white transition-colors"
+                                    title="حذف المهمة"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                    });
+                  })()}
+                </tbody>
+              </table>
             </div>
 
-            {/* ترقيم الصفحات (Pagination) */}
-            {totalPages > 1 && (
-              <div
-                className={`flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-xs text-xs transition-opacity ${
-                  isPlaceholderData ? 'opacity-60' : 'opacity-100'
-                }`}
-              >
-                <span className="text-slate-500 font-medium">
-                  عرض {formatNumber((page - 1) * PAGE_SIZE + 1)}–
-                  {formatNumber(Math.min(page * PAGE_SIZE, totalTasks))} من أصل{' '}
-                  {formatNumber(totalTasks)} مهمة
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={page <= 1 || isFetching}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
-                  >
-                    <ChevronRight size={14} />
-                    <span>السابق</span>
-                  </button>
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
-                    {formatNumber(page)} / {formatNumber(totalPages)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= totalPages || isFetching}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
-                  >
-                    <span>التالي</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
+            <ManagementPagination
+              page={page}
+              totalPages={totalPages}
+              pageSize={PAGE_SIZE}
+              totalItems={totalTasks}
+              itemLabel="مهمة"
+              isFetching={isFetching}
+              isPlaceholderData={isPlaceholderData}
+              onPageChange={setPage}
+            />
+          </>
+        ) : (
+          <>
+            {/* Unified Cards View (بنفس تصميم بطاقات صفحة إدارة الأهداف) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {tasks.map((t) => {
+                const impMeta = IMPORTANCE_META[t.importance] || IMPORTANCE_META.normal;
+                const stMeta = STATUS_META[t.status] || STATUS_META.not_started;
+                const matchedMember = findMatchedMember(t);
+                const assigneeSelectValue = matchedMember?.id || t.assigneeName || '';
+                const displayProgress = draftProgress[t.id] ?? t.progress;
+
+                return (
+                  <div key={t.id} className={UNIFIED_TABLE_CLASSES.card}>
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={`${UNIFIED_PILL_BASE} ${impMeta.className}`}>
+                          {impMeta.label}
+                        </span>
+                        {t.canEditProgress ? (
+                          <select
+                            aria-label="تحديث حالة المهمة"
+                            value={t.status === 'overdue' ? 'in_progress' : t.status}
+                            onChange={(e) => {
+                              const nextSt = e.target.value as
+                                | 'not_started'
+                                | 'in_progress'
+                                | 'completed';
+                              handleInlineUpdate(t.id, {
+                                status: nextSt,
+                                progress:
+                                  nextSt === 'completed'
+                                    ? 100
+                                    : nextSt === 'not_started'
+                                      ? 0
+                                      : t.progress || 50,
+                              });
+                            }}
+                            className={`${UNIFIED_PILL_BASE} py-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${stMeta.className}`}
+                          >
+                            <option value="not_started">لم تبدأ</option>
+                            <option value="in_progress">
+                              {t.status === 'overdue' ? 'متأخرة (قيد الإنجاز)' : 'قيد الإنجاز'}
+                            </option>
+                            <option value="completed">أُنجزت</option>
+                          </select>
+                        ) : (
+                          <span className={`${UNIFIED_PILL_BASE} ${stMeta.className}`}>
+                            {stMeta.label}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-sm font-bold text-slate-900 leading-relaxed line-clamp-2">
+                        {t.title}
+                      </h3>
+
+                      <p className="text-xs text-slate-500 line-clamp-2">
+                        <span className="font-semibold text-slate-600">الهدف: </span>
+                        {t.isStandalone ? (
+                          <span className={`${UNIFIED_PILL_BASE} bg-slate-100 text-slate-600 border-slate-200/90`}>
+                            مستقلة
+                          </span>
+                        ) : (
+                          t.goalTitle
+                        )}
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                        {t.planId ? (
+                          <Link
+                            href={`/dashboard/plans/${t.planId}`}
+                            className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                          >
+                            <Briefcase size={12} />
+                            <span className="truncate max-w-[150px]">{t.planName}</span>
+                          </Link>
+                        ) : (
+                          <span className="text-slate-400">بدون خطة</span>
+                        )}
+
+                        {t.departmentName && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                            <Building2 size={11} className="text-slate-400" />
+                            {t.departmentName}
+                          </span>
+                        )}
+
+                        {t.dueDate && (
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] tabular-nums ${
+                              t.status === 'overdue' ? 'text-rose-600 font-bold' : 'text-slate-500'
+                            }`}
+                          >
+                            <Clock size={12} />
+                            {formatDate(t.dueDate)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block mb-1">المسؤول</span>
+                        {t.canEdit && membersList.length > 0 ? (
+                          <select
+                            aria-label="تغيير المسؤول"
+                            value={assigneeSelectValue}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const matched = membersList.find((m) => m.id === val);
+                              handleInlineUpdate(t.id, {
+                                assigneeMemberId: matched?.id || null,
+                                assigneeName: matched?.name || val || null,
+                              });
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-indigo-500"
+                          >
+                            <option value="">—</option>
+                            {t.assigneeName && !matchedMember && (
+                              <option value={t.assigneeName}>{t.assigneeName}</option>
+                            )}
+                            {membersList.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="text-xs font-semibold text-slate-700">
+                            {matchedMember?.name || t.assigneeName || '—'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 pt-3 border-t border-slate-100">
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-slate-500">نسبة الإنجاز</span>
+                          <span className="font-bold text-emerald-700 tabular-nums">
+                            {formatNumber(displayProgress)}%
+                          </span>
+                        </div>
+                        <div className="relative w-full h-2 flex items-center group/progress">
+                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-500 rounded-full transition-all duration-150"
+                              style={{ width: `${Math.min(100, Math.max(0, displayProgress))}%` }}
+                            />
+                          </div>
+                          {t.canEditProgress && (
+                            <input
+                              type="range"
+                              aria-label={`نسبة إنجاز ${t.title}`}
+                              min={0}
+                              max={100}
+                              step={5}
+                              value={displayProgress}
+                              onChange={(e) => {
+                                const nextVal = Number(e.target.value);
+                                setDraftProgress((prev) => ({ ...prev, [t.id]: nextVal }));
+                              }}
+                              onMouseUp={(e) =>
+                                commitProgressChange(t, Number((e.target as HTMLInputElement).value))
+                              }
+                              onTouchEnd={(e) =>
+                                commitProgressChange(t, Number((e.target as HTMLInputElement).value))
+                              }
+                              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="truncate max-w-[140px]">
+                          المتابع: {t.followerName || '—'}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {t.canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingTask(t);
+                                setModalOpen(true);
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                              title="تعديل المهمة"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          )}
+                          {t.canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingTask(t)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                              title="حذف المهمة"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <ManagementPagination
+              page={page}
+              totalPages={totalPages}
+              pageSize={PAGE_SIZE}
+              totalItems={totalTasks}
+              itemLabel="مهمة"
+              isFetching={isFetching}
+              isPlaceholderData={isPlaceholderData}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

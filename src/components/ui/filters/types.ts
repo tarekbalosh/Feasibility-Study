@@ -59,5 +59,9 @@ export interface FilterBarProps {
   // Extra action slot (e.g. Export button, Add button)
   extraActions?: React.ReactNode;
 
+  // Compact layout: keeps search/tabs on top row and all filters tightly in a single row
+  compact?: boolean;
+  leadingSlot?: React.ReactNode;
+
   className?: string;
 }

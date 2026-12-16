@@ -8,7 +8,7 @@ const VALUES = [
     icon: Lightbulb,
     title: "الابتكار المستمر",
     description:
-      "نبحث باستمرار عن أحدث تقنيات الذكاء الاصطناعي ومعالجة البيانات لتبسيط أدوات التخطيط لعملائنا.",
+      "نطوّر باستمرار أحدث أدوات التحليل ومعالجة البيانات لتبسيط تخطيط المشاريع لعملائنا.",
   },
   {
     icon: Shield,
@@ -60,14 +60,22 @@ export const AboutSection: React.FC = () => (
         </div>
 
         {/* الرؤية */}
-        <div className="p-8 bg-indigo-900 text-indigo-100 rounded-2xl shadow-lg flex flex-col justify-center gap-6 relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-800 via-indigo-950 to-slate-950 opacity-90" />
-          <div className="relative z-10 flex flex-col gap-4">
-            <div className="w-12 h-12 bg-indigo-800 rounded-xl flex items-center justify-center text-indigo-400">
+        <div className="p-8 sm:p-10 lg:p-12 bg-brand-navy text-white rounded-xl border border-white/10 shadow-md flex flex-col justify-center gap-6 relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
+            }}
+          />
+          <div className="relative z-10 flex flex-col gap-5">
+            <div className="w-12 h-12 bg-brand-blue/20 border border-brand-blue/40 rounded-lg flex items-center justify-center text-[#3B6BFF]">
               <Target className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-bold text-white">رؤيتنا ورسالتنا</h3>
-            <p className="text-xs sm:text-sm leading-relaxed text-indigo-200">
+            <h3 className="text-xl sm:text-2xl font-bold text-white">رؤيتنا ورسالتنا</h3>
+            <p className="text-sm sm:text-base leading-relaxed text-[#9BA6BC]">
               أن نصبح المنصة الاستشارية الذكية الأولى والأكثر استخداماً في الوطن
               العربي لدعم أصحاب المشاريع الصغيرة والمتوسطة، ومساعدتهم في كتابة
               تقارير جاذبة وموثوقة تسهل عملية جذب التمويل البنكي والاستثماري.

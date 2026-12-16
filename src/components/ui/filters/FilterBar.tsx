@@ -30,6 +30,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   isLoading = false,
   showChips = true,
   extraActions,
+  compact = false,
+  leadingSlot,
   className = '',
 }) => {
   // Calculate active filter count
@@ -135,6 +137,160 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     if (isLast) focusAfterClear();
   };
 
+  const renderFilterControl = (filter: FilterItemConfig) => {
+    if (filter.type === 'select') {
+      return (
+        <FilterSelect
+          key={filter.key}
+          label={filter.label}
+          value={values[filter.key] as string}
+          onChange={(v) => onChange(filter.key, v)}
+          options={filter.options || []}
+          icon={filter.icon}
+          placeholder={filter.placeholder}
+          isAllOptionLabel={filter.isAllOptionLabel}
+          searchThreshold={filter.searchThreshold}
+          compact={compact}
+        />
+      );
+    }
+
+    if (filter.type === 'multi-select') {
+      return (
+        <FilterMultiSelect
+          key={filter.key}
+          label={filter.label}
+          values={(values[filter.key] as string[]) || []}
+          onChange={(v) => onChange(filter.key, v)}
+          options={filter.options || []}
+          icon={filter.icon}
+          placeholder={filter.placeholder}
+          searchThreshold={filter.searchThreshold}
+        />
+      );
+    }
+
+    if (filter.type === 'date-range') {
+      return (
+        <DateRangeFilter
+          key={filter.key}
+          label={filter.label}
+          value={(values[filter.key] as DateRangeValue) || {}}
+          onChange={(v) => onChange(filter.key, v)}
+          compact={compact}
+        />
+      );
+    }
+
+    return null;
+  };
+
+  if (compact) {
+    return (
+      <div ref={containerRef} tabIndex={-1} className={`space-y-2.5 outline-none ${className}`} dir="rtl">
+        {/* Top Compact Row: Quick Tabs + Search + Results Counter + Clear */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {leadingSlot && <div className="shrink-0">{leadingSlot}</div>}
+
+          <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+            {showSearch && onSearchChange && (
+              <div className="w-full sm:w-56 lg:w-64 shrink-0">
+                <SearchInput
+                  value={searchValue}
+                  onChange={onSearchChange}
+                  placeholder={searchPlaceholder}
+                  compact={true}
+                />
+              </div>
+            )}
+
+            {filters.length > 0 && (
+              <FilterBottomSheet
+                filters={filters}
+                values={values}
+                onChange={onChange}
+                onClearAll={onClearAll}
+                activeCount={activeCount}
+              />
+            )}
+
+            {totalResults !== undefined && (
+              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100/80 border border-slate-200/70 px-2.5 h-9 rounded-xl select-none shrink-0 tabular-nums">
+                {isLoading ? (
+                  <Loader2 size={13} className="animate-spin text-indigo-600 shrink-0" />
+                ) : null}
+                <span className="whitespace-nowrap">
+                  {formatNumber(totalResults)} {resultsLabel}
+                </span>
+              </div>
+            )}
+
+            {extraActions}
+          </div>
+        </div>
+
+        {/* Single Horizontal Filter Row on Desktop */}
+        {filters.length > 0 && (
+          <div className="hidden md:flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+            {filters.map(renderFilterControl)}
+          </div>
+        )}
+
+        {/* Active Chips Row — Always rendered with fixed height to prevent any layout shift */}
+        {showChips && (
+          <div className="flex flex-nowrap items-center gap-1.5 h-7 min-h-[28px] overflow-x-auto whitespace-nowrap">
+            <span className="text-[11px] font-bold text-slate-400 ml-1 shrink-0">
+              الفلاتر المطبقة:
+            </span>
+
+            {!hasActiveFilters ? (
+              <span className="text-[11px] text-slate-400/80 shrink-0">
+                لا توجد فلاتر مطبقة
+              </span>
+            ) : (
+              <>
+                {searchValue && onSearchChange && (
+                  <FilterChip
+                    label="البحث"
+                    valueDisplay={`"${searchValue}"`}
+                    onRemove={() => {
+                      const isLast = activeCount <= 1;
+                      onSearchChange('');
+                      if (isLast) focusAfterClear();
+                    }}
+                  />
+                )}
+                {activeChips.map((chip) => (
+                  <FilterChip
+                    key={chip.key}
+                    label={chip.label}
+                    valueDisplay={chip.display}
+                    onRemove={() => handleChipRemove(chip.key)}
+                  />
+                ))}
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleClearAll}
+              disabled={!hasActiveFilters}
+              aria-disabled={!hasActiveFilters}
+              tabIndex={hasActiveFilters ? 0 : -1}
+              className={`text-[11px] font-semibold mr-1 transition-[color,opacity] duration-150 shrink-0 ${
+                hasActiveFilters
+                  ? 'text-rose-600 hover:underline cursor-pointer opacity-100'
+                  : 'text-slate-400 opacity-40 cursor-not-allowed pointer-events-none'
+              }`}
+            >
+              مسح الكل
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} tabIndex={-1} className={`space-y-3 mb-5 outline-none ${className}`} dir="rtl">
       {/* Main Filter Row */}
@@ -152,51 +308,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
         {/* Desktop Filter Controls (Hidden on Mobile) */}
         <div className="hidden md:flex flex-wrap items-center gap-2">
-          {filters.map((filter) => {
-            if (filter.type === 'select') {
-              return (
-                <FilterSelect
-                  key={filter.key}
-                  label={filter.label}
-                  value={values[filter.key] as string}
-                  onChange={(v) => onChange(filter.key, v)}
-                  options={filter.options || []}
-                  icon={filter.icon}
-                  placeholder={filter.placeholder}
-                  isAllOptionLabel={filter.isAllOptionLabel}
-                  searchThreshold={filter.searchThreshold}
-                />
-              );
-            }
-
-            if (filter.type === 'multi-select') {
-              return (
-                <FilterMultiSelect
-                  key={filter.key}
-                  label={filter.label}
-                  values={(values[filter.key] as string[]) || []}
-                  onChange={(v) => onChange(filter.key, v)}
-                  options={filter.options || []}
-                  icon={filter.icon}
-                  placeholder={filter.placeholder}
-                  searchThreshold={filter.searchThreshold}
-                />
-              );
-            }
-
-            if (filter.type === 'date-range') {
-              return (
-                <DateRangeFilter
-                  key={filter.key}
-                  label={filter.label}
-                  value={(values[filter.key] as DateRangeValue) || {}}
-                  onChange={(v) => onChange(filter.key, v)}
-                />
-              );
-            }
-
-            return null;
-          })}
+          {filters.map(renderFilterControl)}
         </div>
 
         {/* Mobile Bottom Sheet Drawer Button */}

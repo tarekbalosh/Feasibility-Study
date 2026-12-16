@@ -88,11 +88,11 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
   const handleCreateAI = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!projectName.trim()) {
-      toast.error("اسم المشروع مطلوب لتوليد التحليل بالذكاء الاصطناعي.")
+      toast.error("اسم المشروع مطلوب لتوليد التحليل تلقائياً.")
       return
     }
     if (!projectDescription.trim() || projectDescription.trim().length < 15) {
-      toast.error("يرجى كتابة وصف موجز للمشروع (15 حرفاً على الأقل) لمساعدة الذكاء الاصطناعي.")
+      toast.error("يرجى كتابة وصف موجز للمشروع (15 حرفاً على الأقل) لإعداد تحليل دقيق.")
       return
     }
 
@@ -110,7 +110,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
       }
 
       const created = await pestService.create(payload)
-      toast.loading("تم إنشاء التحليل، جارٍ استدعاء الذكاء الاصطناعي لتوليد الأبعاد...", { id: "gen" })
+      toast.loading("تم إنشاء التحليل، جارٍ توليد الأبعاد تلقائياً...", { id: "gen" })
 
       // استدعاء التوليد الأولي الكامل
       try {
@@ -188,7 +188,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
         </h1>
         <p className="mt-3 text-slate-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
           حلّل البيئة الكلية المحيطة بمشروعك عبر الأبعاد السياسية، الاقتصادية، الاجتماعية،
-          التقنية، والقانونية — يدوياً بالكامل، أو بمساعدة الذكاء الاصطناعي، أو بالدمج بينهما.
+          التقنية، والقانونية — يدوياً بالكامل، أو بالتوليد التلقائي، أو بالدمج بينهما.
         </p>
 
         {/* ألسنة التبديل بين إنشاء جديد وسجل التحليلات */}
@@ -276,10 +276,10 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 mb-1">
-                  ولّد التحليل بالذكاء الاصطناعي
+                  ولّد التحليل تلقائياً
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  أدخل بيانات مشروعك وسيتولى الذكاء الاصطناعي صياغة المؤشرات والانعكاسات لجميع الأبعاد بدقة.
+                  أدخل بيانات مشروعك وسيتم إعداد المؤشرات والانعكاسات لجميع الأبعاد تلقائياً بدقة.
                 </p>
               </div>
             </button>
@@ -369,7 +369,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
                   required
                   value={projectDescription}
                   onChange={(e) => setProjectDescription(e.target.value)}
-                  placeholder="صِف طبيعة عمل المشروع، الفئة المستهدفة، والقيمة المضافة ليتمكن الذكاء الاصطناعي من تقديم تحليل دقيق ومخصص..."
+                  placeholder="صِف طبيعة عمل المشروع، الفئة المستهدفة، والقيمة المضافة للحصول على تحليل دقيق ومخصص..."
                   className={`w-full px-4 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 shadow-sm transition-all duration-150 ${
                     projectDescription.length > 0 && projectDescription.trim().length < 15
                       ? "border-amber-300 bg-amber-50/20 focus:ring-amber-500/20 focus:border-amber-500"
@@ -383,7 +383,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
                     <div className="flex items-center gap-1.5 text-slate-500 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
                       <Info className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                       <span>
-                        ملاحظة: يجب إدخال <strong>أكثر من 15 حرفاً</strong> للاستمرار واستكمال التحليل بالذكاء الاصطناعي.
+                        ملاحظة: يجب إدخال <strong>أكثر من 15 حرفاً</strong> للاستمرار واستكمال التحليل التلقائي.
                       </span>
                     </div>
                   ) : projectDescription.trim().length < 15 ? (
@@ -406,7 +406,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
             <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
               <span className="text-xs text-slate-400">
                 {createMode === "manual"
-                  ? "✓ يمكنك في أي وقت استخدام الذكاء الاصطناعي لملء أي بُعد لاحقاً."
+                  ? "✓ يمكنك في أي وقت استخدام التوليد التلقائي لملء أي بُعد لاحقاً."
                   : "✓ يمكنك تعديل أي بند مولّد أو إضافة بنودك يدوياً."}
               </span>
 
@@ -426,7 +426,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
                   </>
                 ) : (
                   <>
-                    <span>{createMode === "manual" ? "فتح الجدول والبدء" : "توليد بالذكاء الاصطناعي"}</span>
+                    <span>{createMode === "manual" ? "فتح الجدول والبدء" : "توليد التحليل تلقائياً"}</span>
                     <ArrowLeft className="w-4 h-4" />
                   </>
                 )}
@@ -500,7 +500,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
                           {item.creationMode === "ai" ? (
                             <span
                               className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200"
-                              title="ذكاء اصطناعي"
+                              title="توليد تلقائي"
                             >
                               <Sparkles className="w-3 h-3" />
                             </span>

@@ -88,7 +88,13 @@ export function initSocketServer(httpServer: HttpServer): Server {
       const decoded = jwt.verify(token, env.JWT_SECRET) as {
         userId: string;
         email: string;
+        amr?: string;
       };
+
+      // رفض الجلسات القديمة غير الموثّقة بـ OTP (انظر authMiddleware)
+      if (!decoded.userId || decoded.amr !== "otp") {
+        return next(new Error("AUTH_REQUIRED: انتهت الجلسة. يرجى تسجيل الدخول برمز التحقق."));
+      }
 
       // التحقق من وجود المستخدم
       const user = await prisma.user.findUnique({

@@ -103,7 +103,7 @@ export default function Projects() {
         isAllOptionLabel: 'كل الحالات',
         options: [
           { value: 'excellent', label: 'مجدي ممتاز', dotColor: '#10B981' },
-          { value: 'good', label: 'مجدي جيد', dotColor: '#3B82F6' },
+          { value: 'good', label: 'مجدي جيد', dotColor: '#1A4BE6' },
           { value: 'caution', label: 'يحتاج مراجعة', dotColor: '#EF4444' },
         ],
       },
@@ -282,7 +282,7 @@ export default function Projects() {
   return (
     <DashboardLayout>
       <Head>
-        <title>مشاريعي - Feasibility Suite</title>
+        <title>مشاريعي - Enterplan</title>
       </Head>
 
       {/* ── Page Header ─────────────────────────────────── */}

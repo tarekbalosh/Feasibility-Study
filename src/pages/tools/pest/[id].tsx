@@ -46,7 +46,7 @@ export default function PestDetailPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>تفاصيل تحليل PEST | Feasibility Suite</title>
+        <title>تفاصيل تحليل PEST | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
       <div className="min-h-screen bg-slate-50 py-6">

@@ -52,11 +52,12 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
   const canManage = !isPlanVariant && (isAdmin || isCreator) && !toolDisabled
   const Icon = tool?.icon ?? (resolvedSlug === "pest" ? Globe2 : resolvedSlug === "porter" ? Shield : undefined)
   const toolName = tool?.name ?? (resolvedSlug === "pest" ? "تحليل PEST" : resolvedSlug === "porter" ? "تحليل قوى بورتر" : "أداة غير معروفة")
-  const openHref = isPlanVariant
-    ? `/dashboard/plans/${run.plan?.id || run.id}`
-    : resolvedSlug
-    ? `${getToolStartPath(resolvedSlug)}?run=${run.id}`
-    : undefined
+  const openHref =
+    isPlanVariant || (!isAdmin && !isCreator)
+      ? `/dashboard/plans/${run.plan?.id || run.id}`
+      : resolvedSlug
+      ? `${getToolStartPath(resolvedSlug)}?run=${run.id}`
+      : undefined
 
   return (
     <div

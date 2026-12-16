@@ -21,7 +21,7 @@ export default function PorterStartPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>مشغّل أداة تحليل قوى بورتر | Feasibility Suite</title>
+        <title>مشغّل أداة تحليل قوى بورتر | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
       <ToolRouteGuard slug="porter">

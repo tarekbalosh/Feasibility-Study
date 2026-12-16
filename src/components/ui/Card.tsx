@@ -14,7 +14,7 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={clsx(
-        "bg-white border border-slate-200 rounded-xl shadow-sm",
+        "bg-surface border border-line rounded-xl shadow-sm",
         className
       )}
       {...props}
@@ -36,7 +36,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
 }) => {
   return (
     <div
-      className={clsx("p-6 border-b border-slate-100", className)}
+      className={clsx("px-5 py-4 md:px-6 border-b border-line", className)}
       {...props}
     >
       {children}
@@ -55,7 +55,7 @@ export const CardContent: React.FC<CardContentProps> = ({
   ...props
 }) => {
   return (
-    <div className={clsx("p-6", className)} {...props}>
+    <div className={clsx("p-5 md:p-6", className)} {...props}>
       {children}
     </div>
   )

@@ -24,6 +24,8 @@ export const errorHandler = (
         code: err.code,
         message: err.message,
         ...(err.details && { details: err.details }),
+        ...((err as any).retryAfter !== undefined && { retryAfter: (err as any).retryAfter }),
+        ...((err as any).attemptsLeft !== undefined && { attemptsLeft: (err as any).attemptsLeft }),
       },
     });
     return;

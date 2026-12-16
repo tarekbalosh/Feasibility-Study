@@ -238,7 +238,7 @@ export const PORTER_FORCE_CONFIG: Record<PorterForceKey, ForceMeta> = {
       accent: "text-indigo-600",
       iconBg: "bg-indigo-600 text-white shadow-indigo-500/20",
       printHeaderBg: "#e8eaf6",
-      printBorder: "#c7d2fe",
+      printBorder: "#B3C8FF",
     },
   },
 };
@@ -258,7 +258,7 @@ export const CREATION_MODE_LABELS: Record<
     color: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   ai: {
-    label: "ذكاء اصطناعي",
+    label: "توليد تلقائي",
     color: "bg-indigo-50 text-indigo-700 border-indigo-200",
   },
   hybrid: {

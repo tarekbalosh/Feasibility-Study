@@ -1,7 +1,17 @@
 import ExcelJS from "exceljs";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
-import { type Actor, type PlanAccess, computePlanAccess, getPlanWithAccess, getRunWithAccess, planListWhere, projectListWhere } from "./accessService";
+import {
+  type Actor,
+  type PlanAccess,
+  canViewTask,
+  computePlanAccess,
+  getPlanWithAccess,
+  getRunWithAccess,
+  memberPlanTaskWhere,
+  planListWhere,
+  projectListWhere,
+} from "./accessService";
 import { memberSelect, toMember } from "./orgHelpers";
 import {
   buildSheet,
@@ -46,7 +56,25 @@ export async function getPlanSheet(
     return applyFilters(await loadPlanSheet(actor, plan, access), filters);
   } catch (err) {
     if (!(err instanceof ApiError) || err.statusCode !== 404) throw err;
-    const { run, level } = await getRunWithAccess(actor, planId, "view");
+    let run: {
+      id: string;
+      title: string;
+      toolSlug: string;
+      output: string;
+      departmentId: string | null;
+      planId: string | null;
+    } | null = null;
+    if (actor.isAdmin) {
+      const res = await getRunWithAccess(actor, planId, "view");
+      run = res.run;
+    } else {
+      // للعضو: يُسمح بعرض خطة الأداة فقط إذا كان لديه مهام مسندة إليه أو معني بمتابعتها داخلها
+      run = await prisma.toolRun.findFirst({
+        where: { id: planId, workspaceId: actor.workspaceId },
+        select: { id: true, title: true, toolSlug: true, output: true, departmentId: true, planId: true },
+      });
+      if (!run) throw ApiError.notFound("الخطة المطلوبة غير موجودة.");
+    }
     if (run.planId) {
       try {
         const { plan, access } = await getPlanWithAccess(actor, run.planId);
@@ -55,7 +83,11 @@ export async function getPlanSheet(
         // Fallback to ToolRun's own goals & tasks
       }
     }
-    return applyFilters(await loadToolRunSheet(actor, run, level), filters);
+    const sheet = await loadToolRunSheet(actor, run);
+    if (!actor.isAdmin && sheet.rows.length === 0) {
+      throw ApiError.notFound("الخطة المطلوبة غير موجودة.");
+    }
+    return applyFilters(sheet, filters);
   }
 }
 
@@ -236,7 +268,7 @@ export async function getWorkspaceSheet(
       orderBy: [{ department: { name: "asc" } }, { createdAt: "asc" }],
     }),
     prisma.toolRun.findMany({
-      where: projectListWhere(actor),
+      where: actor.isAdmin ? projectListWhere(actor) : { workspaceId: actor.workspaceId },
       select: {
         id: true,
         workspaceId: true,
@@ -330,14 +362,24 @@ export async function getWorkspaceSheet(
 
   for (const plan of plans) {
     const access = computePlanAccess(actor, plan);
-    if (!access.canView) continue;
 
     const rawTasks = (tasksByPlan.get(plan.id) ?? []).filter((t) =>
-      access.canManage ? true : t.assigneeMemberId === actor.memberId || t.followerMemberId === actor.memberId
+      actor.isAdmin
+        ? true
+        : canViewTask(actor, {
+            assigneeMemberId: t.assigneeMemberId,
+            assigneeName: t.assigneeName || (t.assignee ? toMember(t.assignee).name : null),
+            followerMemberId: t.followerMemberId,
+            followerName: t.followerName || (t.follower ? toMember(t.follower).name : null),
+          })
     );
+    if (!actor.isAdmin && rawTasks.length === 0) continue;
+    const effectiveAccess: PlanAccess = actor.isAdmin
+      ? access
+      : { canView: true, canEditContent: false, canManage: false, planRole: access.planRole };
     const visibleGoalIds = new Set(rawTasks.map((t) => t.goalId).filter((id): id is string => Boolean(id)));
     const rawGoals = (goalsByPlan.get(plan.id) ?? []).filter((g) =>
-      access.canManage ? true : visibleGoalIds.has(g.id)
+      effectiveAccess.canManage ? true : visibleGoalIds.has(g.id)
     );
 
     const goals: SheetGoalInput[] = rawGoals.map((g) => ({
@@ -377,7 +419,7 @@ export async function getWorkspaceSheet(
 
     const built = buildSheet({
       actor,
-      access,
+      access: effectiveAccess,
       plan: {
         id: plan.id,
         name: plan.name,
@@ -388,7 +430,7 @@ export async function getWorkspaceSheet(
       tasks,
     });
     if (built.rows.length === 0) continue;
-    if (access.canManage) seesAll = true;
+    if (effectiveAccess.canManage) seesAll = true;
     availablePlans.push({ id: plan.id, name: plan.name });
 
     const toolSlug =
@@ -400,7 +442,7 @@ export async function getWorkspaceSheet(
     const filteredPlan = applyFilters(built, filters);
     if (filteredPlan.rows.length === 0) continue;
 
-    const members = access.canEditContent
+    const members = effectiveAccess.canEditContent
       ? (membersByPlan.get(plan.id) ?? []).map((m) => ({
           id: m.workspaceMember.id,
           name: toMember(m.workspaceMember).name,
@@ -416,7 +458,7 @@ export async function getWorkspaceSheet(
         toolSlug,
         sourceType: "plan",
         goalSources,
-        canEditContent: access.canEditContent,
+        canEditContent: effectiveAccess.canEditContent,
         members,
       },
       rows: filteredPlan.rows,
@@ -425,11 +467,10 @@ export async function getWorkspaceSheet(
 
   for (const run of standaloneRuns) {
     const { goals, tasks } = buildToolRunGoalsAndTasks(run, customGoalsByRun.get(run.id) ?? []);
-    const canEdit = actor.isAdmin || run.userId === actor.userId || actor.canWrite;
     const toolRunAccess: PlanAccess = {
       canView: true,
-      canEditContent: canEdit,
-      canManage: actor.isAdmin || run.userId === actor.userId,
+      canEditContent: actor.isAdmin,
+      canManage: actor.isAdmin,
       planRole: null,
     };
 
@@ -463,7 +504,7 @@ export async function getWorkspaceSheet(
         toolSlug: run.toolSlug,
         sourceType: "tool",
         goalSources,
-        canEditContent: canEdit,
+        canEditContent: actor.isAdmin,
         members: [],
       },
       rows: filteredRun.rows,
@@ -566,11 +607,7 @@ async function loadPlanSheet(
   const rawTasks = await prisma.planTask.findMany({
     where: {
       planId,
-      ...(access.canManage
-        ? {}
-        : {
-            OR: [{ assigneeMemberId: actor.memberId }, { followerMemberId: actor.memberId }],
-          }),
+      ...(access.canManage ? {} : memberPlanTaskWhere(actor)),
     },
     include: {
       assignee: { select: memberSelect },
@@ -639,8 +676,7 @@ async function loadPlanSheet(
 
 async function loadToolRunSheet(
   actor: Actor,
-  run: { id: string; title: string; toolSlug: string; output: string; departmentId: string | null },
-  level: string
+  run: { id: string; title: string; toolSlug: string; output: string; departmentId: string | null }
 ): Promise<SheetResult> {
   const department = run.departmentId
     ? (await prisma.department.findUnique({
@@ -660,11 +696,10 @@ async function loadToolRunSheet(
 
   const { goals, tasks } = buildToolRunGoalsAndTasks(run, customGoals);
 
-  const canEdit = level === "edit" || level === "manage";
   const toolRunAccess: PlanAccess = {
     canView: true,
-    canEditContent: canEdit,
-    canManage: level === "manage",
+    canEditContent: actor.isAdmin,
+    canManage: actor.isAdmin,
     planRole: null,
   };
 

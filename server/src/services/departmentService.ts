@@ -5,6 +5,7 @@ import {
   assertCanManageDepartments,
   canViewDepartment,
   departmentListWhere,
+  memberPlanTaskWhere,
   planListWhere,
   projectListWhere,
 } from "./accessService";
@@ -81,6 +82,7 @@ export async function listDepartments(actor: Actor) {
     orderBy: { createdAt: "asc" },
     include: {
       members: {
+        where: actor.isAdmin ? undefined : { workspaceMemberId: actor.memberId },
         orderBy: [{ role: "asc" }, { createdAt: "asc" }],
         include: { workspaceMember: { select: memberSelect } },
       },
@@ -89,13 +91,17 @@ export async function listDepartments(actor: Actor) {
         select: {
           id: true,
           status: true,
-          members: { 
+          members: {
+            where: actor.isAdmin ? undefined : { workspaceMemberId: actor.memberId },
             select: { 
               workspaceMemberId: true,
               workspaceMember: { select: { role: true } }
             } 
           },
-          tasks: { select: { weight: true, progress: true, status: true } },
+          tasks: {
+            where: actor.isAdmin ? undefined : memberPlanTaskWhere(actor),
+            select: { weight: true, progress: true, status: true },
+          },
         },
       },
       _count: { select: { toolRuns: { where: projectListWhere(actor) } } },
@@ -174,7 +180,7 @@ export async function getDepartment(actor: Actor, id: string, filterInput?: Depa
   }
 
   const isHead = actor.headOfDepartmentIds.includes(id);
-  const isManager = actor.isAdmin || isHead;
+  const isManager = actor.isAdmin;
 
   // 3. جلب الخطط التشغيلية التابعة للقسم مع الصلاحيات
   const plans = await prisma.plan.findMany({
@@ -186,15 +192,12 @@ export async function getDepartment(actor: Actor, id: string, filterInput?: Depa
     orderBy: { updatedAt: "desc" },
     include: {
       members: {
+        where: actor.isAdmin ? undefined : { workspaceMemberId: actor.memberId },
         take: 5,
         select: { workspaceMember: { select: memberSelect } },
       },
       tasks: {
-        where: isManager
-          ? {}
-          : {
-              OR: [{ assigneeMemberId: actor.memberId }, { followerMemberId: actor.memberId }],
-            },
+        where: isManager ? {} : memberPlanTaskWhere(actor),
         select: {
           id: true,
           title: true,
@@ -212,7 +215,12 @@ export async function getDepartment(actor: Actor, id: string, filterInput?: Depa
         },
         orderBy: [{ order: "asc" }, { createdAt: "asc" }],
       },
-      _count: { select: { members: true, goals: true } },
+      _count: {
+        select: {
+          members: actor.isAdmin ? true : { where: { workspaceMemberId: actor.memberId } },
+          goals: actor.isAdmin ? true : { where: { tasks: { some: memberPlanTaskWhere(actor) } } },
+        },
+      },
     },
   });
 

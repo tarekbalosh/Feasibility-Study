@@ -116,7 +116,7 @@ export default function Departments() {
       isAllOptionLabel: 'كل الحالات',
       options: [
         { value: 'active', label: 'نشط', dotColor: '#10B981' },
-        { value: 'inactive', label: 'غير نشط', dotColor: '#94A3B8' },
+        { value: 'inactive', label: 'غير نشط', dotColor: '#8792A8' },
       ],
     },
     {
@@ -168,7 +168,7 @@ export default function Departments() {
   return (
     <DashboardLayout>
       <Head>
-        <title>الأقسام - Feasibility Suite</title>
+        <title>الأقسام - Enterplan</title>
       </Head>
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">

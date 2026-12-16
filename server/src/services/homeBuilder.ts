@@ -148,7 +148,11 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
   // تجميع كل المعرّفات المحتملة للعضو الحالي للمطابقة الدقيقة
   const actorIdentifiers = new Set<string>();
   actorIdentifiers.add(actor.memberId);
-  if (actor.userId) actorIdentifiers.add(actor.userId);
+  actorIdentifiers.add(actor.memberId.toLowerCase());
+  if (actor.userId) {
+    actorIdentifiers.add(actor.userId);
+    actorIdentifiers.add(actor.userId.toLowerCase());
+  }
   if (currentMember?.user?.name) {
     const n = currentMember.user.name.trim();
     actorIdentifiers.add(n);
@@ -158,6 +162,10 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
     const e = currentMember.email.trim();
     actorIdentifiers.add(e);
     actorIdentifiers.add(e.toLowerCase());
+    if (e.includes("@")) {
+      const local = e.split("@")[0].toLowerCase();
+      if (local) actorIdentifiers.add(local);
+    }
   }
 
   const matchesActor = (val: string | null | undefined): boolean => {
@@ -166,8 +174,8 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
     return actorIdentifiers.has(s) || actorIdentifiers.has(s.toLowerCase());
   };
 
-  const isDeptHead = !actor.isAdmin && actor.headOfDepartmentIds.length > 0;
-  const isRegularMember = !actor.isAdmin && !isDeptHead;
+  // المالك والمدير يرون الكل؛ أي عضو عادي يرى فقط المهام المسندة إليه أو المعني بمتابعتها
+  const isRegularMember = !actor.isAdmin;
 
   // خريطة أسماء أعضاء مساحة العمل
   const memberNames = new Map(wsMembers.map((m) => [m.id, toMember(m).name]));
@@ -188,11 +196,8 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
 
     if (actor.isAdmin) {
       filteredTasks = g.tasks;
-    } else if (isDeptHead) {
-      const isGoalInHeadDept = g.toolRun.departmentId && actor.headOfDepartmentIds.includes(g.toolRun.departmentId);
-      filteredTasks = g.tasks.filter((t) => isGoalInHeadDept || matchesActor(t.assignee) || matchesActor(t.follower));
     } else {
-      // العضو العادي: مهامه هو فقط (مسؤول أو معني بالمتابعة)
+      // العضو: مهامه هو فقط (مسؤول أو معني بالمتابعة)
       filteredTasks = g.tasks.filter((t) => matchesActor(t.assignee) || matchesActor(t.follower));
     }
 
@@ -207,8 +212,8 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
       for (const t of filteredTasks) {
         scopedTasks.push({ ...t, goalText: g.goalText, departmentId: g.toolRun.departmentId });
       }
-    } else if (actor.isAdmin || (isDeptHead && g.toolRun.departmentId && actor.headOfDepartmentIds.includes(g.toolRun.departmentId))) {
-      // للمدير أو مدير القسم: هدف فارغ بدون مهام يظهر
+    } else if (actor.isAdmin) {
+      // للمالك والمدير: هدف فارغ بدون مهام يظهر
       scopedGoals.push({
         goalId: g.id,
         goalText: g.goalText,
@@ -498,7 +503,7 @@ export function buildHomeDashboard(input: HomeDashboardInput) {
     activePlans: activePlans.length,
     members: visibleList
       ? visibleList.length
-      : isRegularMember ? 1 : (isDeptHead ? Math.max(1, departments.reduce((acc, d) => acc + d._count.members, 0)) : wsMembersCount),
+      : isRegularMember ? 1 : wsMembersCount,
     projects: projectsCount,
     tasks: totalTasks,
     progress: overallProgressPercentage,

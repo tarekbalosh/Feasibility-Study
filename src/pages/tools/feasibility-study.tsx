@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Shield, TrendingUp, Cpu } from "lucide-react";
 import { getToolStartPath } from "@/config/tools.registry";
+import { EnterplanMark } from "@/components/brand/EnterplanLogo";
 
 /**
  * صفحة أداة دراسة الجدوى (Landing).
@@ -19,7 +20,7 @@ export default function FeasibilityStudyLanding() {
   return (
     <PublicLayout>
       <Head>
-        <title>أداة دراسة الجدوى الذكية | Feasibility Suite</title>
+        <title>أداة دراسة الجدوى الذكية | Enterplan</title>
         <meta
           name="description"
           content="أنشئ دراسة جدوى احترافية لمشروعك في دقائق: تحليل السوق، قائمة الدخل التقديرية، التدفقات النقدية، نقطة التعادل، ومؤشرات العائد — متوافقة مع متطلبات البنوك."
@@ -38,7 +39,7 @@ export default function FeasibilityStudyLanding() {
             {/* Text Content */}
             <div className="flex flex-col items-start gap-6 text-right">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                🚀 إعداد دراسات الجدوى بالذكاء الاصطناعي
+                🚀 إعداد دراسات الجدوى بدقة وسرعة
               </span>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-tight">
                 أنشئ دراسة جدوى احترافية لمشروعك في{" "}
@@ -63,16 +64,15 @@ export default function FeasibilityStudyLanding() {
 
             {/* Visual Panel */}
             <div className="relative flex justify-center">
-              <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-100/50 p-6 flex flex-col gap-6 relative">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="w-full max-w-lg bg-surface border border-line rounded-xl shadow-md p-6 flex flex-col gap-6 relative">
+                <div className="flex items-center justify-between border-b border-line pb-4">
                   <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-red-400"></span>
-                    <span className="w-3 h-3 rounded-full bg-yellow-400"></span>
-                    <span className="w-3 h-3 rounded-full bg-green-400"></span>
+                    <EnterplanMark size={18} aria-hidden="true" />
+                    <span className="text-xs font-semibold text-ink">
+                      لوحة المؤشرات المالية التقديرية
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-400">
-                    لوحة المؤشرات المالية التقديرية
-                  </span>
+                  <span className="badge-brand">Enterplan</span>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl">
@@ -95,10 +95,10 @@ export default function FeasibilityStudyLanding() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 flex flex-col gap-4">
             <h2 className="text-3xl font-bold text-slate-900">
-              لماذا تعتمد على Feasibility Suite؟
+              لماذا تعتمد على Enterplan؟
             </h2>
             <p className="text-slate-600">
-              نحن نجمع أحدث تقنيات الذكاء الاصطناعي مع القواعد المالية والرياضية الصلبة لنوفر لك أدق النتائج.
+              نحن نجمع أحدث المنهجيات الاستراتيجية مع القواعد المالية والرياضية الصلبة لنوفر لك أدق النتائج.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -107,7 +107,7 @@ export default function FeasibilityStudyLanding() {
                 <div className="w-12 h-12 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600">
                   <Cpu className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">ذكاء اصطناعي متطور</h3>
+                <h3 className="text-lg font-bold text-slate-900">تحليل استراتيجي متطور</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   يحلل فكرة مشروعك ويصوغ لك تحليلات كاملة للسوق والمنافسين ونقاط القوة والضعف (SWOT) بأسلوب مهني مقنع.
                 </p>
@@ -140,17 +140,25 @@ export default function FeasibilityStudyLanding() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-indigo-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-800 via-indigo-950 to-slate-950 opacity-90"></div>
+      <section className="py-20 bg-brand-navy text-white relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <h2 className="text-3xl sm:text-4xl font-bold">
+          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
             جاهز لإطلاق فكرة مشروعك القادم؟
           </h2>
-          <p className="text-indigo-200 max-w-xl text-base leading-relaxed">
+          <p className="text-[#9BA6BC] max-w-xl text-base leading-relaxed">
             اشترك الآن واصنع دراسة الجدوى الأولى الخاصة بك بالكامل مجاناً وخلال دقائق معدودة بمساعدة خبيرنا الذكي.
           </p>
           <Link href={START_PATH} passHref>
-            <Button variant="secondary" className="px-8 py-3 text-base font-bold shadow-lg shadow-emerald-950/20">
+            <Button variant="primary" className="px-8 py-3 text-base">
               ابدأ الآن مجاناً
             </Button>
           </Link>

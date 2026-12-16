@@ -225,7 +225,7 @@ export function DonutChart({
                 <path
                   d={c.lineD}
                   fill="none"
-                  stroke="#94a3b8"
+                  stroke="#8792A8"
                   strokeWidth="1.2"
                   strokeLinecap="round"
                   className="opacity-70"
@@ -234,7 +234,7 @@ export function DonutChart({
                   cx={c.textX}
                   cy={c.textY}
                   r="2"
-                  fill="#94a3b8"
+                  fill="#8792A8"
                 />
                 <text
                   x={c.textX}

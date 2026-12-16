@@ -142,7 +142,7 @@ export function usePestEditor(initialId?: string) {
       try {
         return await pestService.suggestImplications(analysis.id, { dimension, content })
       } catch (err: any) {
-        toast.error(err?.response?.data?.error?.message || "تعذّر الحصول على مقترحات الذكاء الاصطناعي.")
+        toast.error(err?.response?.data?.error?.message || "تعذّر الحصول على المقترحات التلقائية.")
         throw err
       }
     },
@@ -509,7 +509,7 @@ export function usePestEditor(initialId?: string) {
             title: "تأكيد استبدال بنود مخصصة",
             message:
               res.message ||
-              `يحتوي هذا النطاق على ${res.protectedManualCount || ""} بنود قمت بكتابتها أو تعديلها يدوياً. استبدالها سيحذف هذه البنود ويستبدلها بتوليد جديد بالذكاء الاصطناعي. هل تريد المتابعة؟`,
+              `يحتوي هذا النطاق على ${res.protectedManualCount || ""} بنود قمت بكتابتها أو تعديلها يدوياً. استبدالها سيحذف هذه البنود ويستبدلها بتوليد تلقائي جديد. هل تريد المتابعة؟`,
             confirmText: "نعم، استبدل المحتوى",
             onConfirm: () => {
               setConfirmDialog((c) => ({ ...c, isOpen: false }))
@@ -538,7 +538,7 @@ export function usePestEditor(initialId?: string) {
           toast.success("تم توليد بنود التحليل بنجاح.")
         }
       } catch (err: any) {
-        toast.error(err?.response?.data?.error?.message || "تعذّر إكمال التوليد بالذكاء الاصطناعي.")
+        toast.error(err?.response?.data?.error?.message || "تعذّر إكمال التوليد التلقائي.")
       } finally {
         setGeneratingScopes((prev) => {
           const next = new Set(prev)

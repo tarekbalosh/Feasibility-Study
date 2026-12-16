@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only -r dotenv/config src/server.ts",
+    "dev": "NODE_ENV=development ts-node-dev --respawn --transpile-only -r dotenv/config src/server.ts",
     "test": "vitest run tests/sheetPermissions.test.ts",
     "build": "prisma generate && prisma db push --accept-data-loss && tsc",
     "start": "node dist/src/server.js",

@@ -39,7 +39,7 @@ export function TaskStatusDonutCard({ data }: TaskStatusDonutCardProps) {
   const activeSegment = segments.find((s) => s.key === activeModalKey);
 
   return (
-    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow font-cairo">
+    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow font-sans">
       {/* Card Header */}
       <div>
         <div className="flex items-center justify-between mb-4">

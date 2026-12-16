@@ -7,7 +7,7 @@ import {
   Briefcase,
   Target,
   ListChecks,
-  FolderGit2,
+  Users,
   MessageSquare,
   FileText,
   Compass,
@@ -153,7 +153,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
 
   // العناصر التي تسبق "التخطيط"
   const navItemsBefore = [
-    { name: 'الرئيسية', href: '/dashboard/Overview', icon: LayoutDashboard },
+    { name: 'لوحة القيادة', href: '/dashboard/Overview', icon: LayoutDashboard },
     ...(isAdminOrOwner ? [{ name: 'الأقسام', href: '/dashboard/Departments', icon: Building2 }] : []),
     { name: 'الخطط التشغيلية', href: '/dashboard/Plans', icon: Briefcase },
     { name: 'إدارة الأهداف', href: '/dashboard/Goals', icon: Target },
@@ -162,7 +162,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
 
   // العناصر التي تلي "التخطيط"
   const navItemsAfter = [
-    { name: 'مشاريعي', href: '/dashboard/Projects', icon: FolderGit2 },
+    { name: 'الفريق', href: '/dashboard/Team', icon: Users },
     { name: 'الدردشة', href: '/dashboard/Chat', icon: MessageSquare, badge: totalUnreadCount },
     { name: 'التقارير', href: '/dashboard/Reports', icon: FileText },
   ];
@@ -181,18 +181,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
         key={item.name}
         href={item.href}
         onClick={onItemClick}
-        className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-          isActive
-            ? 'bg-blue-50 text-blue-700 font-semibold'
-            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+        aria-current={isActive ? 'page' : undefined}
+        className={`nav-item justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+          isActive ? 'nav-item-active' : ''
         }`}
       >
         <div className="flex items-center gap-3">
-          <Icon size={20} className={isActive ? 'text-blue-600' : 'text-gray-400'} />
+          <Icon size={18} strokeWidth={isActive ? 2.25 : 1.75} className={isActive ? 'text-brand-blue' : 'text-ink-secondary'} />
           <span>{item.name}</span>
         </div>
         {item.badge && item.badge > 0 ? (
-          <span className="px-2 py-0.5 text-xs font-bold bg-blue-600 text-white rounded-full">
+          <span className="min-w-[20px] px-1.5 py-0.5 text-center text-[11px] font-semibold bg-brand-blue text-white rounded-full">
             {item.badge}
           </span>
         ) : null}
@@ -201,7 +200,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
   };
 
   return (
-    <nav className={`space-y-1.5 ${className}`} aria-label="شريط التنقل الرئيسي">
+    <nav className={`space-y-1 ${className}`} aria-label="شريط التنقل الرئيسي">
       {/* العناصر قبل التخطيط */}
       {navItemsBefore.map(renderStandardItem)}
 
@@ -217,16 +216,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
             aria-haspopup="true"
             onClick={togglePlanning}
             onKeyDown={handleParentKeyDown}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-              isPlanningActive
-                ? 'bg-blue-50 text-blue-700 font-semibold'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+            className={`nav-item w-full justify-between select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+              isPlanningActive ? 'nav-item-active' : ''
             }`}
           >
             <div className="flex items-center gap-3">
               <Compass
-                size={20}
-                className={isPlanningActive ? 'text-blue-600' : 'text-gray-400'}
+                size={18}
+                strokeWidth={isPlanningActive ? 2.25 : 1.75}
+                className={isPlanningActive ? 'text-brand-blue' : 'text-ink-secondary'}
                 aria-hidden="true"
               />
               <span className="text-sm">التخطيط</span>
@@ -234,8 +232,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
             <ChevronDown
               size={18}
               aria-hidden="true"
-              className={`text-gray-400 transition-transform duration-200 ease-in-out motion-reduce:transition-none ${
-                isPlanningOpen ? 'rotate-180 text-blue-600' : ''
+              className={`text-ink-muted transition-transform duration-200 ease-in-out motion-reduce:transition-none ${
+                isPlanningOpen ? 'rotate-180 text-brand-blue' : ''
               }`}
             />
           </button>
@@ -251,7 +249,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                 : 'max-h-0 opacity-0 pointer-events-none'
             }`}
           >
-            <div className="mr-5 pr-3 border-r-2 border-slate-200 space-y-1 py-1">
+            <div className="mr-5 pr-3 border-r border-line space-y-0.5 py-1">
               {tools.map((tool, idx) => {
                 const active = isToolActive(tool);
                 const isSoon = tool.status === 'soon';
@@ -262,15 +260,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                   return (
                     <div
                       key={tool.slug}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-gray-400 cursor-not-allowed select-none bg-gray-50/50"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-ink-muted cursor-not-allowed select-none"
                       title="هذه الأداة قادمة قريباً"
                       aria-disabled="true"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <ToolIcon size={16} className="text-gray-400 shrink-0" aria-hidden="true" />
+                        <ToolIcon size={16} strokeWidth={1.75} className="text-ink-muted shrink-0" aria-hidden="true" />
                         <span className="truncate">{tool.name}</span>
                       </div>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-400 font-normal shrink-0">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md border border-line bg-surface-subtle text-ink-muted font-semibold shrink-0">
                         قريباً
                       </span>
                     </div>
@@ -286,24 +284,26 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                     }}
                     onClick={onItemClick}
                     onKeyDown={(e) => handleToolKeyDown(e, idx)}
-                    className={`group flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`group flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
                       active
-                        ? 'bg-blue-50 text-blue-700 font-semibold'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                        ? 'bg-brand-blue-light text-brand-blue font-semibold'
+                        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink font-medium'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <ToolIcon
                         size={16}
                         aria-hidden="true"
+                        strokeWidth={active ? 2.25 : 1.75}
                         className={`shrink-0 transition-colors ${
-                          active ? 'text-blue-600' : 'text-gray-400 group-hover:text-gray-600'
+                          active ? 'text-brand-blue' : 'text-ink-muted group-hover:text-ink'
                         }`}
                       />
                       <span className="truncate">{tool.name}</span>
                     </div>
                     {tool.status === 'beta' && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-normal shrink-0">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-warning-light text-amber-700 border border-amber-200 font-semibold shrink-0">
                         تجريبي
                       </span>
                     )}

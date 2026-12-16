@@ -57,7 +57,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     <div
       className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300 ${
         isOpen
-          ? "opacity-100 backdrop-blur-sm bg-slate-900/40"
+          ? "opacity-100 backdrop-blur-sm bg-brand-navy/45"
           : "opacity-0 pointer-events-none"
       }`}
       onClick={handleBackdropClick}
@@ -67,7 +67,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="نافذة المصادقة"
-        className={`bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative transition-all duration-300 transform ${
+        className={`bg-surface border border-line rounded-xl shadow-xl w-full max-w-md overflow-hidden relative transition-all duration-300 transform ${
           isOpen ? "scale-100 translate-y-0" : "scale-95 translate-y-4"
         }`}
       >

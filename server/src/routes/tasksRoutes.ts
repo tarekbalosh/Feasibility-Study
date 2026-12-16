@@ -13,6 +13,7 @@ router.use(attachActor);
 router.get("/counts", tasksController.getTaskCounts);
 router.get("/meta", tasksController.getTaskMeta);
 router.get("/export", tasksController.exportTasks);
+router.get("/:id", tasksController.getTaskById);
 router.get("/", tasksController.listTasks);
 router.post("/", tasksController.createTask);
 router.patch("/:id", tasksController.updateTask);

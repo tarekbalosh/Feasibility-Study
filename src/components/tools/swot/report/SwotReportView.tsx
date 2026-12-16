@@ -486,7 +486,7 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
           type="button"
           onClick={onGoToStrategies}
           disabled={isNavigatingToStrategies}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
         >
           توليد الأهداف
           <ChevronLeft className="w-4 h-4 shrink-0" />

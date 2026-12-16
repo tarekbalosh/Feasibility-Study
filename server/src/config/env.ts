@@ -8,6 +8,7 @@ export const env = {
   JWT_REFRESH_SECRET: config.jwtRefreshSecret,
   JWT_EXPIRES_IN: config.jwtExpiresIn,
   JWT_REFRESH_EXPIRES_IN: config.jwtRefreshExpiresIn,
+  OTP_PEPPER: config.otpPepper || config.jwtSecret,
   CORS_ORIGIN: config.corsOrigin,
   ADMIN_DEBUG: process.env.ADMIN_DEBUG,
   OPENAI_API_KEY: config.openaiApiKey,

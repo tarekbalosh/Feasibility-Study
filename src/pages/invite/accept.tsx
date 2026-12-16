@@ -20,7 +20,7 @@ type Phase = "loading" | "ready" | "accepting" | "accepted" | "error"
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
-    className="flex min-h-screen items-center justify-center bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 px-4 py-12 font-cairo"
+    className="flex min-h-screen items-center justify-center bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 px-4 py-12 font-sans"
     dir="rtl"
   >
     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-100/60">
@@ -190,7 +190,7 @@ export default function AcceptInvitePage() {
   return (
     <>
       <Head>
-        <title>دعوة للانضمام إلى مساحة عمل | Feasibility Suite</title>
+        <title>دعوة للانضمام إلى مساحة عمل | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
 

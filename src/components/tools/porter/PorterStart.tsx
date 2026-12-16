@@ -92,13 +92,13 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
   const handleCreateAI = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!projectDescription.trim() || projectDescription.trim().length < 15) {
-      toast.error("يرجى كتابة وصف موجز للمشروع (15 حرفاً على الأقل) لمساعدة الذكاء الاصطناعي.");
+      toast.error("يرجى كتابة وصف موجز للمشروع (15 حرفاً على الأقل) لإعداد تحليل دقيق.");
       return;
     }
 
     try {
       setIsSubmitting(true);
-      toast.loading("جارٍ استدعاء الذكاء الاصطناعي لتوليد القوى الخمس...", { id: "porter-gen" });
+      toast.loading("جارٍ توليد القوى الخمس تلقائياً...", { id: "porter-gen" });
 
       // Call generate first
       const genRes = await porterService.generate({
@@ -186,7 +186,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
         </h1>
         <p className="mt-3 text-slate-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
           حلل البيئة التنافسية لقطاعك وقس مدى جاذبيته عبر قوى بورتر الخمس: المنافسون الجدد،
-          العملاء، الموردون، المنتجات البديلة، والمنافسة القائمة — يدوياً أو بمساعدة الذكاء الاصطناعي.
+          العملاء، الموردون، المنتجات البديلة، والمنافسة القائمة — يدوياً أو بالتوليد التلقائي.
         </p>
 
         {/* Tab switchers: Create vs History */}
@@ -274,10 +274,10 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 mb-1">
-                  ولّد التحليل بالذكاء الاصطناعي
+                  ولّد التحليل تلقائياً
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  أدخل وصف مشروعك وسيتولى الذكاء الاصطناعي صياغة المؤشرات والانعكاسات للقوى الخمس.
+                  أدخل وصف مشروعك وسيتم إعداد المؤشرات والانعكاسات للقوى الخمس تلقائياً.
                 </p>
               </div>
             </button>
@@ -379,7 +379,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
                     <div className="flex items-center gap-1.5 text-slate-500 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
                       <Info className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                       <span>
-                        ملاحظة: أدخل 15 حرفاً على الأقل لتمكين التوليد بالذكاء الاصطناعي.
+                        ملاحظة: أدخل 15 حرفاً على الأقل لتمكين التوليد التلقائي.
                       </span>
                     </div>
                   ) : projectDescription.trim().length < 15 ? (
@@ -402,7 +402,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
             <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
               <span className="text-xs text-slate-400">
                 {createMode === "manual"
-                  ? "✓ يمكنك في أي وقت الاستعانة بالذكاء الاصطناعي لاحقاً داخل الجدول."
+                  ? "✓ يمكنك في أي وقت استخدام التوليد التلقائي لاحقاً داخل الجدول."
                   : "✓ يمكنك مراجعة وتعديل أي حقل بعد التوليد بحرية."}
               </span>
 
@@ -425,7 +425,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
                     <span>
                       {createMode === "manual"
                         ? "فتح الجدول والبدء"
-                        : "توليد بالذكاء الاصطناعي"}
+                        : "توليد التحليل تلقائياً"}
                     </span>
                     <ArrowLeft className="w-4 h-4" />
                   </>
@@ -500,7 +500,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
                           {item.creationMode === "ai" ? (
                             <span
                               className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200"
-                              title="ذكاء اصطناعي"
+                              title="توليد تلقائي"
                             >
                               <Sparkles className="w-3 h-3" />
                             </span>

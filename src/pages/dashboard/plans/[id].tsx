@@ -74,7 +74,7 @@ export default function PlanDetails() {
   return (
     <DashboardLayout breadcrumbOverrides={breadcrumbOverrides}>
       <Head>
-        <title>{displayTitle ? `${displayTitle} - تفاصيل الخطة` : 'تفاصيل الخطة'} - Feasibility Suite</title>
+        <title>{displayTitle ? `${displayTitle} - تفاصيل الخطة` : 'تفاصيل الخطة'} - Enterplan</title>
       </Head>
 
       {/* Header */}

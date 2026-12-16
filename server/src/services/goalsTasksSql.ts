@@ -11,6 +11,11 @@ import type {
 
 // ——————————————————————————————————————————————
 // Fast SQL-First Queries for /api/tasks & /api/goals
+// الصلاحيات هنا صارمة على مستوى الخادم:
+//  • المالك/المدير ($3 = true): يرى ويدير كل مهام وأهداف وخطط المساحة.
+//  • العضو/المُطّلع ($3 = false): يرى فقط المهام التي هو مسؤول عنها أو معني بمتابعتها،
+//    ويرى من الأهداف والخطط ما يرتبط بمهامه فقط دون مهام الآخرين أو إحصاءاتهم.
+//  • التحديث: العضو يحدّث حالة/إنجاز المهام التي هو مسؤول عنها فقط (المعني بالمتابعة يشاهد فقط).
 // ——————————————————————————————————————————————
 
 export interface TaskCountsResult {
@@ -52,6 +57,9 @@ async function resolveActorIdentifiers(actor: Actor): Promise<string[]> {
     }
   };
 
+  add(actor.memberId, false);
+  add(actor.userId, false);
+
   if (actor.userName !== undefined || actor.userEmail !== undefined || actor.memberEmail !== undefined) {
     add(actor.userName, false);
     add(actor.userEmail, true);
@@ -80,16 +88,34 @@ async function resolveActorIdentifiers(actor: Actor): Promise<string[]> {
 
 function buildBaseParams(actor: Actor, actorIdentifiers: string[]): unknown[] {
   return [
-    actor.workspaceId,
-    actor.memberId,
-    actor.userId,
-    actor.isAdmin,
-    actor.canWrite,
-    actor.departmentIds,
-    actor.headOfDepartmentIds,
-    actorIdentifiers,
+    actor.workspaceId, // $1
+    actor.memberId, // $2
+    actor.isAdmin, // $3
+    actorIdentifiers, // $4
   ];
 }
+
+// تعبيرات مطابقة المسؤول والمتابع لـ PlanTask (إذا وُجد member_id يعتمد عليه حصراً دون تشابه أسماء)
+const PT_IS_ASSIGNEE = `(
+  pt.assignee_member_id = $2
+  OR (pt.assignee_member_id IS NULL AND LOWER(TRIM(COALESCE(pt.assignee_name, ''))) = ANY($4::text[]))
+)`;
+
+const PT_IS_FOLLOWER = `(
+  pt.follower_member_id = $2
+  OR (pt.follower_member_id IS NULL AND LOWER(TRIM(COALESCE(pt.follower_name, ''))) = ANY($4::text[]))
+)`;
+
+// تعبيرات مطابقة المسؤول والمتابع لـ SwotTask
+const ST_IS_ASSIGNEE = `(
+  TRIM(COALESCE(st.assignee, '')) = $2
+  OR LOWER(TRIM(COALESCE(st.assignee, ''))) = ANY($4::text[])
+)`;
+
+const ST_IS_FOLLOWER = `(
+  TRIM(COALESCE(st.follower, '')) = $2
+  OR LOWER(TRIM(COALESCE(st.follower, ''))) = ANY($4::text[])
+)`;
 
 const UNIFIED_TASKS_CTE = `
 WITH unified_tasks AS (
@@ -145,44 +171,24 @@ WITH unified_tasks AS (
     pt.cost,
     'SAR'::text AS currency,
     pt.created_at,
-    (
-      $5::boolean AND (
-        $4::boolean
-        OR p.department_id = ANY($7::text[])
-        OR pm.role IN ('lead', 'contributor')
-      )
-    ) AS can_edit,
-    (
-      pt.assignee_member_id = $2
-      OR pt.follower_member_id = $2
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(au.name), ''), NULLIF(TRIM(pt.assignee_name), ''), awm.email, ''))) = ANY($8::text[])
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(fu.name), ''), NULLIF(TRIM(pt.follower_name), ''), fwm.email, ''))) = ANY($8::text[])
-    ) AS is_mine
+    $3::boolean AS can_edit,
+    ${PT_IS_ASSIGNEE} AS is_assignee,
+    (${PT_IS_ASSIGNEE} OR ${PT_IS_FOLLOWER}) AS is_mine
   FROM plan_tasks pt
   INNER JOIN plans p ON p.id = pt.plan_id
   LEFT JOIN plan_goals pg ON pg.id = pt.goal_id
   LEFT JOIN tool_runs sr ON sr.id = pg.source_run_id
   LEFT JOIN departments gd ON gd.id = pg.department_id
   LEFT JOIN departments d ON d.id = p.department_id
-  LEFT JOIN plan_members pm ON pm.plan_id = p.id AND pm.workspace_member_id = $2
   LEFT JOIN workspace_members awm ON awm.id = pt.assignee_member_id
   LEFT JOIN users au ON au.id = awm.user_id
   LEFT JOIN workspace_members fwm ON fwm.id = pt.follower_member_id
   LEFT JOIN users fu ON fu.id = fwm.user_id
   WHERE p.workspace_id = $1
     AND (
-      $4::boolean
-      OR p.department_id = ANY($6::text[])
-      OR pm.workspace_member_id IS NOT NULL
-    )
-    AND (
-      $4::boolean
-      OR p.department_id = ANY($7::text[])
-      OR pm.role = 'lead'
-      OR pt.assignee_member_id = $2
-      OR pt.follower_member_id = $2
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(au.name), ''), NULLIF(TRIM(pt.assignee_name), ''), awm.email, ''))) = ANY($8::text[])
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(fu.name), ''), NULLIF(TRIM(pt.follower_name), ''), fwm.email, ''))) = ANY($8::text[])
+      $3::boolean
+      OR ${PT_IS_ASSIGNEE}
+      OR ${PT_IS_FOLLOWER}
     )
 
   UNION ALL
@@ -242,11 +248,9 @@ WITH unified_tasks AS (
     st.cost,
     COALESCE(st.currency, 'SAR') AS currency,
     st.created_at,
-    ($4::boolean OR tr.user_id = $3 OR $5::boolean) AS can_edit,
-    (
-      LOWER(TRIM(COALESCE(st.assignee, ''))) = ANY($8::text[])
-      OR LOWER(TRIM(COALESCE(st.follower, ''))) = ANY($8::text[])
-    ) AS is_mine
+    $3::boolean AS can_edit,
+    ${ST_IS_ASSIGNEE} AS is_assignee,
+    (${ST_IS_ASSIGNEE} OR ${ST_IS_FOLLOWER}) AS is_mine
   FROM swot_tasks st
   INNER JOIN swot_custom_goals scg ON scg.id = st.goal_id
   INNER JOIN tool_runs tr ON tr.id = scg.swot_analysis_id
@@ -255,15 +259,14 @@ WITH unified_tasks AS (
   WHERE tr.workspace_id = $1
     AND (tr.plan_id IS NULL OR NOT EXISTS (SELECT 1 FROM plans p2 WHERE p2.id = tr.plan_id AND p2.workspace_id = $1))
     AND (
-      $4::boolean
-      OR tr.user_id = $3
-      OR (tr.visibility = 'department' AND (tr.department_id IS NULL OR tr.department_id = ANY($6::text[])))
-      OR EXISTS (SELECT 1 FROM project_permissions pp WHERE pp.tool_run_id = tr.id AND pp.workspace_member_id = $2)
+      $3::boolean
+      OR ${ST_IS_ASSIGNEE}
+      OR ${ST_IS_FOLLOWER}
     )
 
   UNION ALL
 
-  -- المهام المستقلة: بلا هدف وبلا خطة (LEFT JOIN للأعضاء لعدم إخفاء أي مهمة)
+  -- المهام المستقلة: بلا هدف وبلا خطة
   SELECT
     pt.id,
     pt.title,
@@ -303,13 +306,9 @@ WITH unified_tasks AS (
     pt.cost,
     'SAR'::text AS currency,
     pt.created_at,
-    ($4::boolean OR ($5::boolean AND pt.created_by_id = $3)) AS can_edit,
-    (
-      pt.assignee_member_id = $2
-      OR pt.follower_member_id = $2
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(au.name), ''), NULLIF(TRIM(pt.assignee_name), ''), awm.email, ''))) = ANY($8::text[])
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(fu.name), ''), NULLIF(TRIM(pt.follower_name), ''), fwm.email, ''))) = ANY($8::text[])
-    ) AS is_mine
+    $3::boolean AS can_edit,
+    ${PT_IS_ASSIGNEE} AS is_assignee,
+    (${PT_IS_ASSIGNEE} OR ${PT_IS_FOLLOWER}) AS is_mine
   FROM plan_tasks pt
   LEFT JOIN workspace_members awm ON awm.id = pt.assignee_member_id
   LEFT JOIN users au ON au.id = awm.user_id
@@ -319,12 +318,9 @@ WITH unified_tasks AS (
     AND pt.goal_id IS NULL
     AND pt.workspace_id = $1
     AND (
-      $4::boolean
-      OR pt.created_by_id = $3
-      OR pt.assignee_member_id = $2
-      OR pt.follower_member_id = $2
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(au.name), ''), NULLIF(TRIM(pt.assignee_name), ''), awm.email, ''))) = ANY($8::text[])
-      OR LOWER(TRIM(COALESCE(NULLIF(TRIM(fu.name), ''), NULLIF(TRIM(pt.follower_name), ''), fwm.email, ''))) = ANY($8::text[])
+      $3::boolean
+      OR ${PT_IS_ASSIGNEE}
+      OR ${PT_IS_FOLLOWER}
     )
 )
 `;
@@ -511,6 +507,7 @@ export async function queryTasksPageSql(
       currency: string | null;
       created_at: Date;
       can_edit: boolean;
+      is_assignee: boolean;
       is_mine: boolean;
       total_count: number;
     }>
@@ -522,7 +519,7 @@ export async function queryTasksPageSql(
       plan_id, plan_name, plan_source_type, is_standalone, department_id, department_name,
       assignee_member_id, assignee_name, follower_member_id, follower_name,
       importance, computed_status, computed_progress, due_date, weight, cost, currency,
-      created_at, can_edit, is_mine,
+      created_at, can_edit, is_assignee, is_mine,
       COUNT(*) OVER()::int AS total_count
     FROM unified_tasks
     ${whereSql}
@@ -563,7 +560,8 @@ export async function queryTasksPageSql(
     currency: r.currency || "SAR",
     createdAt: new Date(r.created_at).toISOString(),
     canEdit: Boolean(r.can_edit),
-    canEditProgress: Boolean(r.can_edit || (actor.canWrite && r.is_mine)),
+    // المعني بالمتابعة يشاهد فقط؛ التعديل الجزئي محصور بالمسؤول (is_assignee) أو المالك/المدير
+    canEditProgress: Boolean(r.can_edit || (actor.canWrite && r.is_assignee)),
     canDelete: Boolean(r.can_edit),
     isMine: Boolean(r.is_mine),
   }));
@@ -578,21 +576,105 @@ export async function queryTasksPageSql(
   };
 }
 
-/** 3) استعلام خفيف موازٍ للقوائم المساعدة (الخطط والأهداف) — يُحمَّل كسولاً ويُخزّن مؤقتاً */
+/** 3) القوائم المساعدة للفلاتر (الخطط والأهداف) — للعضو محصورة بما يرتبط بمهامه فقط دون إحصاءات الآخرين */
 export async function queryTaskFilterMetaSql(
   actor: Actor
 ): Promise<{ meta: TaskFilterMetaResult; dbMs: number }> {
   const t0 = performance.now();
-  const baseParams = [
-    actor.workspaceId,
-    actor.memberId,
-    actor.userId,
-    actor.isAdmin,
-    actor.canWrite,
-    actor.departmentIds,
-    actor.headOfDepartmentIds,
-  ];
+  const actorIdentifiers = await resolveActorIdentifiers(actor);
+  const params = buildBaseParams(actor, actorIdentifiers);
 
+  if (!actor.isAdmin) {
+    const [planRows, goalRows] = await Promise.all([
+      prisma.$queryRawUnsafe<
+        Array<{
+          id: string;
+          name: string;
+          source_type: "plan" | "tool";
+          department_id: string | null;
+          department_name: string | null;
+        }>
+      >(
+        `${UNIFIED_TASKS_CTE}
+        SELECT DISTINCT
+          plan_id AS id,
+          plan_name AS name,
+          plan_source_type AS source_type,
+          department_id,
+          department_name
+        FROM unified_tasks
+        WHERE plan_id IS NOT NULL AND plan_name IS NOT NULL
+        ORDER BY plan_name ASC`,
+        ...params
+      ),
+      prisma.$queryRawUnsafe<
+        Array<{
+          id: string;
+          title: string;
+          plan_id: string;
+          plan_name: string;
+          plan_source_type: "plan" | "tool";
+          source_type: "tool" | "management" | "kpi" | "custom";
+          source: string;
+          reference_detail: string | null;
+          tasks_count: number;
+          weight_sum: number;
+        }>
+      >(
+        `${UNIFIED_TASKS_CTE}
+        SELECT
+          goal_id AS id,
+          MAX(goal_title) AS title,
+          MAX(plan_id) AS plan_id,
+          MAX(plan_name) AS plan_name,
+          MAX(plan_source_type) AS plan_source_type,
+          MAX(goal_source_type) AS source_type,
+          MAX(goal_source) AS source,
+          MAX(goal_reference_detail) AS reference_detail,
+          COUNT(*)::int AS tasks_count,
+          COALESCE(SUM(COALESCE(weight, 0)), 0)::int AS weight_sum
+        FROM unified_tasks
+        WHERE goal_id IS NOT NULL
+        GROUP BY goal_id
+        ORDER BY MAX(goal_title) ASC`,
+        ...params
+      ),
+    ]);
+
+    return {
+      meta: {
+        plans: planRows.map((p) => ({
+          id: p.id,
+          name: p.name,
+          sourceType: p.source_type,
+          toolSlug: null,
+          departmentId: p.department_id,
+          departmentName: p.department_name,
+          canEditContent: false,
+          startDate: null,
+          endDate: null,
+        })),
+        goals: goalRows.map((g, idx) => ({
+          id: g.id,
+          goalNumber: idx + 1,
+          title: g.title,
+          planId: g.plan_id,
+          planName: g.plan_name,
+          planSourceType: g.plan_source_type,
+          source: g.source,
+          sourceType: g.source_type,
+          referenceDetail: g.reference_detail,
+          canEdit: false,
+          tasksCount: Number(g.tasks_count ?? 0),
+          currentWeightSum: Number(g.weight_sum ?? 0),
+        })),
+      },
+      dbMs: Math.round((performance.now() - t0) * 10) / 10,
+    };
+  }
+
+  // المالك والمدير: كل خطط وأهداف المساحة (بما فيها الفارغة لتمكين إضافة مهام إليها)
+  const adminParams = [actor.workspaceId];
   const [planRows, goalRows] = await Promise.all([
     prisma.$queryRawUnsafe<
       Array<{
@@ -602,7 +684,6 @@ export async function queryTaskFilterMetaSql(
         tool_slug: string | null;
         department_id: string | null;
         department_name: string | null;
-        can_edit: boolean;
         start_date: Date | null;
         end_date: Date | null;
       }>
@@ -614,14 +695,11 @@ export async function queryTaskFilterMetaSql(
         NULL::text AS tool_slug,
         p.department_id,
         d.name AS department_name,
-        ($5::boolean AND ($4::boolean OR p.department_id = ANY($7::text[]) OR pm.role IN ('lead', 'contributor'))) AS can_edit,
         p.start_date,
         p.end_date
       FROM plans p
       LEFT JOIN departments d ON d.id = p.department_id
-      LEFT JOIN plan_members pm ON pm.plan_id = p.id AND pm.workspace_member_id = $2
       WHERE p.workspace_id = $1
-        AND ($4::boolean OR p.department_id = ANY($6::text[]) OR pm.workspace_member_id IS NOT NULL)
 
       UNION ALL
 
@@ -632,21 +710,14 @@ export async function queryTaskFilterMetaSql(
         tr.tool_slug,
         tr.department_id,
         d.name AS department_name,
-        ($4::boolean OR tr.user_id = $3 OR $5::boolean) AS can_edit,
         tr.created_at AS start_date,
         NULL::timestamptz AS end_date
       FROM tool_runs tr
       LEFT JOIN departments d ON d.id = tr.department_id
       WHERE tr.workspace_id = $1
         AND (tr.plan_id IS NULL OR NOT EXISTS (SELECT 1 FROM plans p2 WHERE p2.id = tr.plan_id AND p2.workspace_id = $1))
-        AND (
-          $4::boolean
-          OR tr.user_id = $3
-          OR (tr.visibility = 'department' AND (tr.department_id IS NULL OR tr.department_id = ANY($6::text[])))
-          OR EXISTS (SELECT 1 FROM project_permissions pp WHERE pp.tool_run_id = tr.id AND pp.workspace_member_id = $2)
-        )
       ORDER BY start_date DESC NULLS LAST`,
-      ...baseParams
+      ...adminParams
     ),
 
     prisma.$queryRawUnsafe<
@@ -659,7 +730,6 @@ export async function queryTaskFilterMetaSql(
         source_type: "tool" | "management" | "kpi" | "custom";
         source: string;
         reference_detail: string | null;
-        can_edit: boolean;
         tasks_count: number;
         weight_sum: number;
       }>
@@ -683,16 +753,13 @@ export async function queryTaskFilterMetaSql(
           ELSE LOWER(COALESCE(NULLIF(pg.tool_slug, ''), NULLIF(pg.reference_type, ''), 'swot'))
         END AS source,
         pg.reference_detail,
-        ($5::boolean AND ($4::boolean OR p.department_id = ANY($7::text[]) OR pm.role IN ('lead', 'contributor'))) AS can_edit,
         COUNT(pt.id)::int AS tasks_count,
         COALESCE(SUM(COALESCE(pt.weight, 0)), 0)::int AS weight_sum
       FROM plan_goals pg
       INNER JOIN plans p ON p.id = pg.plan_id
-      LEFT JOIN plan_members pm ON pm.plan_id = p.id AND pm.workspace_member_id = $2
       LEFT JOIN plan_tasks pt ON pt.goal_id = pg.id
       WHERE p.workspace_id = $1
-        AND ($4::boolean OR p.department_id = ANY($6::text[]) OR pm.workspace_member_id IS NOT NULL)
-      GROUP BY pg.id, p.id, pm.role
+      GROUP BY pg.id, p.id
 
       UNION ALL
 
@@ -715,7 +782,6 @@ export async function queryTaskFilterMetaSql(
           ELSE LOWER(COALESCE(NULLIF(scg.tool_slug, ''), NULLIF(tr.tool_slug, ''), 'swot'))
         END AS source,
         COALESCE(scg.reference_detail, tr.title) AS reference_detail,
-        ($4::boolean OR tr.user_id = $3 OR $5::boolean) AS can_edit,
         COUNT(st.id)::int AS tasks_count,
         COALESCE(SUM(COALESCE(st.weight, 0)), 0)::int AS weight_sum
       FROM swot_custom_goals scg
@@ -724,14 +790,8 @@ export async function queryTaskFilterMetaSql(
       WHERE tr.workspace_id = $1
         AND TRIM(COALESCE(scg.goal_text, '')) <> ''
         AND (tr.plan_id IS NULL OR NOT EXISTS (SELECT 1 FROM plans p2 WHERE p2.id = tr.plan_id AND p2.workspace_id = $1))
-        AND (
-          $4::boolean
-          OR tr.user_id = $3
-          OR (tr.visibility = 'department' AND (tr.department_id IS NULL OR tr.department_id = ANY($6::text[])))
-          OR EXISTS (SELECT 1 FROM project_permissions pp WHERE pp.tool_run_id = tr.id AND pp.workspace_member_id = $2)
-        )
       GROUP BY scg.id, tr.id`,
-      ...baseParams
+      ...adminParams
     ),
   ]);
 
@@ -742,7 +802,7 @@ export async function queryTaskFilterMetaSql(
     toolSlug: p.tool_slug,
     departmentId: p.department_id,
     departmentName: p.department_name,
-    canEditContent: Boolean(p.can_edit),
+    canEditContent: true,
     startDate: p.start_date ? new Date(p.start_date).toISOString() : null,
     endDate: p.end_date ? new Date(p.end_date).toISOString() : null,
   }));
@@ -757,7 +817,7 @@ export async function queryTaskFilterMetaSql(
     source: g.source,
     sourceType: g.source_type,
     referenceDetail: g.reference_detail,
-    canEdit: Boolean(g.can_edit),
+    canEdit: true,
     tasksCount: Number(g.tasks_count ?? 0),
     currentWeightSum: Number(g.weight_sum ?? 0),
   }));
@@ -768,7 +828,7 @@ export async function queryTaskFilterMetaSql(
   };
 }
 
-/** 4) استعلام SQL مجمّع وسريع لصفحة «إدارة الأهداف» مع الترقيم والفلترة من الخادم */
+/** 4) استعلام SQL مجمّع وسريع لصفحة «إدارة الأهداف» — محصور للعضو بمهامه فقط دون إحصاءات الآخرين */
 export async function queryGoalsPageSql(
   actor: Actor,
   filters: GoalQueryFilters = {}
@@ -895,7 +955,7 @@ export async function queryGoalsPageSql(
       COALESCE(pg.due_date, p.end_date) AS due_date,
       pg.created_at,
       pg.status AS raw_status,
-      ($5::boolean AND ($4::boolean OR p.department_id = ANY($7::text[]) OR pm.role IN ('lead', 'contributor'))) AS can_edit,
+      $3::boolean AS can_edit,
       COUNT(pt.id)::int AS tasks_count,
       COUNT(pt.id) FILTER (WHERE LOWER(COALESCE(pt.status, '')) IN ('done', 'completed') OR COALESCE(pt.progress, 0) >= 100)::int AS tasks_done,
       CASE
@@ -939,15 +999,14 @@ export async function queryGoalsPageSql(
     LEFT JOIN tool_runs sr ON sr.id = pg.source_run_id
     LEFT JOIN departments gd ON gd.id = pg.department_id
     LEFT JOIN departments d ON d.id = p.department_id
-    LEFT JOIN plan_members pm ON pm.plan_id = p.id AND pm.workspace_member_id = $2
-    LEFT JOIN plan_tasks pt ON pt.goal_id = pg.id
+    LEFT JOIN plan_tasks pt ON pt.goal_id = pg.id AND ($3::boolean OR ${PT_IS_ASSIGNEE} OR ${PT_IS_FOLLOWER})
     LEFT JOIN workspace_members awm ON awm.id = pt.assignee_member_id
     LEFT JOIN users au ON au.id = awm.user_id
     LEFT JOIN workspace_members fwm ON fwm.id = pt.follower_member_id
     LEFT JOIN users fu ON fu.id = fwm.user_id
     WHERE p.workspace_id = $1
-      AND ($4::boolean OR p.department_id = ANY($6::text[]) OR pm.workspace_member_id IS NOT NULL)
-    GROUP BY pg.id, p.id, sr.id, gd.id, d.id, pm.role
+    GROUP BY pg.id, p.id, sr.id, gd.id, d.id
+    HAVING $3::boolean OR COUNT(pt.id) > 0
 
     UNION ALL
 
@@ -988,7 +1047,7 @@ export async function queryGoalsPageSql(
       NULL::timestamptz AS due_date,
       scg.created_at,
       'not_started'::text AS raw_status,
-      ($4::boolean OR tr.user_id = $3 OR $5::boolean) AS can_edit,
+      $3::boolean AS can_edit,
       COUNT(st.id)::int AS tasks_count,
       COUNT(st.id) FILTER (WHERE LOWER(COALESCE(st.status, '')) IN ('done', 'completed') OR COALESCE(st.progress, 0) >= 100)::int AS tasks_done,
       CASE
@@ -1030,17 +1089,12 @@ export async function queryGoalsPageSql(
     INNER JOIN tool_runs tr ON tr.id = scg.swot_analysis_id
     LEFT JOIN departments gd ON gd.id = scg.department_id
     LEFT JOIN departments d ON d.id = tr.department_id
-    LEFT JOIN swot_tasks st ON st.goal_id = scg.id
+    LEFT JOIN swot_tasks st ON st.goal_id = scg.id AND ($3::boolean OR ${ST_IS_ASSIGNEE} OR ${ST_IS_FOLLOWER})
     WHERE tr.workspace_id = $1
       AND TRIM(COALESCE(scg.goal_text, '')) <> ''
       AND (tr.plan_id IS NULL OR NOT EXISTS (SELECT 1 FROM plans p2 WHERE p2.id = tr.plan_id AND p2.workspace_id = $1))
-      AND (
-        $4::boolean
-        OR tr.user_id = $3
-        OR (tr.visibility = 'department' AND (tr.department_id IS NULL OR tr.department_id = ANY($6::text[])))
-        OR EXISTS (SELECT 1 FROM project_permissions pp WHERE pp.tool_run_id = tr.id AND pp.workspace_member_id = $2)
-      )
     GROUP BY scg.id, tr.id, gd.id, d.id
+    HAVING $3::boolean OR COUNT(st.id) > 0
   ),
   numbered_goals AS (
     SELECT
@@ -1083,7 +1137,6 @@ export async function queryGoalsPageSql(
 
   const rows = await prisma.$queryRawUnsafe<Array<any>>(GOALS_CTE, ...params);
 
-  // إذا كانت النتائج بعد الفلترة فارغة، نقرأ الملخص فقط باستعلام خفيف (أو نرجع أصفار)
   const first = rows[0];
   const filteredTotal = first ? Number(first.filtered_total ?? 0) : 0;
 

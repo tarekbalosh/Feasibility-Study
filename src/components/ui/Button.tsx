@@ -2,7 +2,7 @@ import React from "react"
 import clsx from "clsx"
 import { twMerge } from "tailwind-merge"
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline"
+export type ButtonVariant = "primary" | "secondary" | "dark" | "ghost" | "outline" | "danger"
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -17,17 +17,18 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "inline-flex items-center justify-center px-6 py-2.5 font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2"
+    // Enterplan §6.1 — 14px / 600, 8px radius, 10px 18px padding, 3px brand focus ring
+    "inline-flex items-center justify-center gap-2 px-[18px] py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 focus:outline-none focus-visible:shadow-focus disabled:opacity-50 disabled:cursor-not-allowed"
 
   const variantClasses = {
-    primary:
-      "bg-primary hover:bg-primary-dark text-white focus:ring-primary shadow-sm",
+    primary: "bg-brand-blue hover:bg-brand-blue-hover text-white shadow-sm",
     secondary:
-      "bg-secondary hover:bg-secondary-dark text-white focus:ring-secondary shadow-sm",
-    ghost:
-      "bg-transparent hover:bg-slate-100 text-slate-700 hover:text-slate-900 focus:ring-slate-400",
+      "bg-surface hover:bg-surface-subtle text-ink border border-line hover:border-line-strong",
+    dark: "bg-brand-navy hover:bg-brand-navy-hover text-white",
+    ghost: "bg-transparent hover:bg-surface-subtle text-ink-secondary hover:text-ink",
     outline:
-      "bg-transparent border border-current hover:bg-slate-50 focus:ring-slate-400",
+      "bg-transparent border border-line hover:border-line-strong hover:bg-surface-subtle text-ink",
+    danger: "bg-danger hover:bg-red-600 text-white shadow-sm",
   }
 
   return (

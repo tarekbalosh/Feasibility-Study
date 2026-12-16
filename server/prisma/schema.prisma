@@ -255,6 +255,7 @@ model ToolRun {
 
   @@index([workspaceId, updatedAt])
   @@index([workspaceId, toolSlug])
+  @@index([workspaceId, planId], map: "tool_runs_workspace_plan_idx")
   @@index([departmentId])
   @@index([planId])
   @@map("tool_runs")
@@ -329,6 +330,7 @@ model Plan {
   tasks      PlanTask[]
   toolRuns   ToolRun[]
 
+  @@index([workspaceId], map: "plans_workspace_id_idx")
   @@index([workspaceId, status])
   @@index([departmentId])
   @@map("plans")
@@ -379,6 +381,7 @@ model PlanGoal {
   sourceRun  ToolRun?    @relation(fields: [sourceRunId], references: [id], onDelete: SetNull)
   tasks      PlanTask[]
 
+  @@index([planId], map: "plan_goals_plan_id_idx")
   @@index([planId, order])
   @@index([departmentId])
   @@index([sourceType, toolSlug])
@@ -836,3 +839,29 @@ model Tool {
   @@map("tools")
 }
 
+
+// ——————————————————————————————————————————————
+// رموز التحقق لمرة واحدة (OTP) لتسجيل الدخول وإنشاء الحساب
+// الرمز لا يُخزَّن أبداً كنص صريح — فقط HMAC-SHA256 منه.
+// ——————————————————————————————————————————————
+model AuthOtp {
+  id             String    @id @default(uuid())
+  email          String
+  purpose        String    @default("login") // login | signup
+  codeHash       String    @map("code_hash")
+  attempts       Int       @default(0)
+  expiresAt      DateTime  @map("expires_at")
+  usedAt         DateTime? @map("used_at")
+  invalidatedAt  DateTime? @map("invalidated_at")
+  // false: لم يُرسل بريد فعلياً (البريد غير مسجّل) — يُسجَّل الطلب لتطبيق
+  // الحدود والمهلة بالتساوي حتى لا يُكشف وجود الحساب.
+  deliverable    Boolean   @default(true)
+  pendingName    String?   @map("pending_name")
+  pendingCompany String?   @map("pending_company")
+  ip             String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("auth_otps")
+}

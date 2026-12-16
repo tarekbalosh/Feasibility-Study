@@ -41,7 +41,7 @@ export const ToolUnavailableView: React.FC<ToolUnavailableViewProps> = ({
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold shadow-sm transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold shadow-sm transition-colors"
           >
             <ArrowRight className="w-4 h-4" />
             <span>رجوع</span>

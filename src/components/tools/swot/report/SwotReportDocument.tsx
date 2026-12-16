@@ -26,6 +26,7 @@ import { MAX_PRIORITIES, type SwotAnalysis, type SwotInput } from "@/types/swot"
  */
 
 import { formatNumber } from "@/utils/formatters"
+import { EnterplanMark } from "@/components/brand/EnterplanLogo"
 
 const ar = (value: number): string => formatNumber(value)
 
@@ -38,7 +39,7 @@ export const SwotReportDocument: React.FC<{
     {/* ترويسة تتكرّر في كل صفحة مطبوعة */}
     <div className="swot-doc__header">
       <div className="flex items-center gap-2">
-        <span className="swot-doc__mark">FS</span>
+        <EnterplanMark size={18} className="swot-doc__mark" aria-hidden="true" />
         <span className="text-[11px] font-bold text-slate-700">
           {PLATFORM_NAME}
         </span>

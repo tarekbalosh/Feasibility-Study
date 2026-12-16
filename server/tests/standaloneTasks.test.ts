@@ -297,8 +297,12 @@ describe("المهام المستقلة (linkType = standalone)", () => {
     expect(mockPlanTasks[0]).toMatchObject({ goalId: goal.id, planId: "plan-1", weight: 40 });
   });
 
-  it("2) المهمة «المستقلة» تُنشأ بلا هدف ولا خطة ولا وزن", async () => {
-    const res = await createWorkspaceTasks(saraActor, {
+  it("2) المهمة «المستقلة» تُنشأ للمالك/المدير بلا هدف ولا خطة ولا وزن، وتُرفض للعضو", async () => {
+    await expect(
+      createWorkspaceTasks(saraActor, { ...baseTask, linkType: "standalone" })
+    ).rejects.toThrow("للمالك والمدير فقط");
+
+    const res = await createWorkspaceTasks(ownerActor, {
       ...baseTask,
       linkType: "standalone",
       weight: 40, // يُتجاهل: الوزن حصّة داخل هدف
@@ -311,11 +315,11 @@ describe("المهام المستقلة (linkType = standalone)", () => {
       workspaceId: "ws-1",
       weight: null,
       cost: 1200,
-      createdById: "u-sara",
+      createdById: "u-owner",
     });
   });
 
-  it("3) الخادم يرفض الطلبات المخالفة: goalId مع «مستقلة»، نوع غير صالح، أو مستخدم بلا صلاحية كتابة", async () => {
+  it("3) الخادم يرفض الطلبات المخالفة: goalId مع «مستقلة»، نوع غير صالح، أو غير المدير", async () => {
     const goal = await makeGoal();
     await expect(
       createWorkspaceTasks(ownerActor, { ...baseTask, linkType: "standalone", goalId: goal.id })
@@ -325,7 +329,7 @@ describe("المهام المستقلة (linkType = standalone)", () => {
     ).rejects.toThrow("نوع ارتباط المهمة غير صالح");
     await expect(
       createWorkspaceTasks(viewerActor, { ...baseTask, linkType: "standalone" })
-    ).rejects.toThrow("صلاحيتك لا تسمح");
+    ).rejects.toThrow("للمالك والمدير فقط");
     expect(mockPlanTasks).toHaveLength(0);
   });
 
@@ -351,13 +355,13 @@ describe("المهام المستقلة (linkType = standalone)", () => {
     expect(goals.goals[0].tasks.map((t: any) => t.title)).toEqual(["مرتبطة"]);
   });
 
-  it("5) الظهور: المنشئ والمسؤول والمدير فقط، وفلتر «مستقلة» و«مرتبطة»", async () => {
+  it("5) الظهور: المسؤول والمعني بالمتابعة والمدير فقط، وفلتر «مستقلة» و«مرتبطة»", async () => {
     const goal = await makeGoal();
     await createWorkspaceTasks(ownerActor, { ...baseTask, title: "مرتبطة", linkType: "goal", goalId: goal.id });
-    // أنشأها خالد وأسندها لسارة
-    await createWorkspaceTasks(khalidActor, { ...baseTask, title: "مستقلة لسارة", linkType: "standalone" });
-    // أنشأها خالد وأسندها لنفسه
-    await createWorkspaceTasks(khalidActor, {
+    // أنشأها المدير وأسندها لسارة
+    await createWorkspaceTasks(ownerActor, { ...baseTask, title: "مستقلة لسارة", linkType: "standalone" });
+    // أنشأها المدير وأسندها لخالد
+    await createWorkspaceTasks(ownerActor, {
       ...baseTask,
       title: "مستقلة لخالد",
       linkType: "standalone",
@@ -377,7 +381,7 @@ describe("المهام المستقلة (linkType = standalone)", () => {
     expect(asSara.tasks[0].isMine).toBe(true);
 
     const asKhalid = await listWorkspaceTasks(khalidActor, { linkType: "standalone" });
-    expect(asKhalid.total).toBe(2); // منشئها
+    expect(asKhalid.tasks.map((t) => t.title)).toEqual(["مستقلة لخالد"]);
 
     // مستخدم غير معني لا يراها
     const stranger: Actor = { ...khalidActor, userId: "u-other", memberId: "m-other" };
@@ -414,20 +418,20 @@ describe("المهام المستقلة (linkType = standalone)", () => {
     ).rejects.toThrow("لا يمكن تحديد هدف لمهمة مستقلة");
   });
 
-  it("7) صلاحيات تعديل/حذف المهمة المستقلة: المنشئ والمدير فقط؛ والمسؤول يحدّث التقدّم فقط", async () => {
-    const { ids } = await createWorkspaceTasks(khalidActor, { ...baseTask, linkType: "standalone" });
+  it("7) صلاحيات تعديل/حذف المهمة المستقلة: المالك/المدير فقط؛ والمسؤول يحدّث التقدّم فقط", async () => {
+    const { ids } = await createWorkspaceTasks(ownerActor, { ...baseTask, linkType: "standalone" });
 
     // سارة (المسؤولة) تحدّث التقدّم فقط
     await updateWorkspaceTask(saraActor, ids[0], { progress: 60 });
     expect(mockPlanTasks[0].progress).toBe(60);
-    await expect(updateWorkspaceTask(saraActor, ids[0], { title: "تغيير" })).rejects.toThrow("صلاحيتك");
-    await expect(deleteWorkspaceTask(saraActor, ids[0])).rejects.toThrow("صلاحيتك");
+    await expect(updateWorkspaceTask(saraActor, ids[0], { title: "تغيير" })).rejects.toThrow("حالة المهمة ونسبة إنجازها فقط");
+    await expect(deleteWorkspaceTask(saraActor, ids[0])).rejects.toThrow("للمالك والمدير فقط");
 
-    // غير معني: لا يرى المهمة أصلاً
+    // غير معني: لا يملك صلاحية الوصول
     const stranger: Actor = { ...khalidActor, userId: "u-other", memberId: "m-other" };
     await expect(updateWorkspaceTask(stranger, ids[0], { progress: 10 })).rejects.toThrow();
 
-    await deleteWorkspaceTask(khalidActor, ids[0]);
+    await deleteWorkspaceTask(ownerActor, ids[0]);
     expect(mockPlanTasks).toHaveLength(0);
   });
 });

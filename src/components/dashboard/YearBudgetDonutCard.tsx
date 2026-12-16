@@ -44,8 +44,8 @@ const SYMBOLS: Record<string, string> = {
 
 // باليت ألوان متناسقة للأشهر النشطة (بنفسجي/أرجواني/نيلي)
 const MONTH_COLORS = [
-  '#6366f1', '#7c3aed', '#8b5cf6', '#a855f7',
-  '#c084fc', '#4f46e5', '#4338ca', '#3730a3',
+  '#1A4BE6', '#7c3aed', '#8b5cf6', '#a855f7',
+  '#c084fc', '#1A4BE6', '#143BB8', '#3730a3',
   '#6d28d9', '#5b21b6', '#9333ea', '#7e22ce'
 ];
 
@@ -79,7 +79,7 @@ export function YearBudgetDonutCard({
       value: m.amount,
       displayValue: `${fmt(m.amount)} ${currencySymbol}`,
       percentage: m.percentage,
-      color: isEmpty ? '#f1f5f9' : MONTH_COLORS[idx % MONTH_COLORS.length],
+      color: isEmpty ? '#F1F3F6' : MONTH_COLORS[idx % MONTH_COLORS.length],
       isMuted: isEmpty,
     };
   });

@@ -4,13 +4,10 @@ import { useRouter } from "next/router"
 import {
   Menu,
   X,
-  ArrowLeftRight,
-  ArrowLeft,
   ChevronLeft,
   Mail,
   MapPin,
   Heart,
-  Twitter,
   Linkedin,
   Facebook,
 } from "lucide-react"
@@ -18,6 +15,18 @@ import { useWorkspace } from "@/context/WorkspaceContext"
 import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButton"
 import { AddTeamButton } from "@/components/workspace/AddTeamButton"
 import { Breadcrumb } from "@/components/Breadcrumb"
+import { EnterplanLogo } from "@/components/brand/EnterplanLogo"
+
+const XBrandIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+)
 
 const footerSections = [
   {
@@ -33,13 +42,14 @@ const footerSections = [
     links: [
       { name: "من نحن", path: "/about" },
       { name: "اتصل بنا", path: "/contact" },
+      { name: "سياسة الخصوصية", path: "/privacy" },
       { name: "شروط الخدمة", path: "/terms" },
     ],
   },
 ]
 
 const socialLinks = [
-  { name: "تويتر", href: "#", Icon: Twitter },
+  { name: "إكس (X)", href: "#", Icon: XBrandIcon },
   { name: "لينكد إن", href: "#", Icon: Linkedin },
   { name: "فيسبوك", href: "#", Icon: Facebook },
 ]
@@ -64,20 +74,15 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   const isActive = (path: string) => router.pathname === path
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 font-cairo" dir="rtl">
+    <div className="min-h-screen flex flex-col bg-canvas font-sans" dir="rtl">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200">
+      <header className="sticky top-0 z-50 bg-surface/90 backdrop-blur-md border-b border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo & Workspace Identity */}
             <div className="flex items-center gap-2 min-w-0">
-              <Link href="/" className="flex items-center gap-2 shrink-0 group">
-                <div className="w-10 h-10 shrink-0 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-sm group-hover:bg-indigo-700 transition-colors">
-                  FS
-                </div>
-                <span className="text-base sm:text-xl font-bold text-slate-900 tracking-wide shrink-0 group-hover:text-indigo-600 transition-colors">
-                  Feasibility Suite
-                </span>
+              <Link href="/" aria-label="Enterplan — الصفحة الرئيسية" className="flex items-center shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25">
+                <EnterplanLogo size={28} />
               </Link>
               {workspace && (
                 <span className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -101,8 +106,8 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                   href={link.path}
                   className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                     isActive(link.path)
-                      ? "bg-indigo-50 text-indigo-600"
-                      : "text-slate-600 hover:text-indigo-600 hover:bg-slate-50"
+                      ? "bg-brand-blue-light text-brand-blue font-semibold"
+                      : "text-ink-secondary hover:text-ink hover:bg-surface-subtle"
                   }`}
                 >
                   {link.name}
@@ -113,7 +118,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
             {/* Auth Buttons */}
             <div className="hidden md:flex items-center gap-4">
               <AddTeamButton className="text-sm font-medium text-indigo-600 hover:text-indigo-700 px-3 py-2 transition-colors duration-150" />
-              <StartWorkspaceButton className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-all duration-150 whitespace-nowrap" />
+              <StartWorkspaceButton className="btn-primary whitespace-nowrap" />
             </div>
 
             {/* Mobile menu button */}
@@ -181,27 +186,19 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
       </main>
 
       {/* Footer */}
-      <footer className="relative bg-slate-900 text-slate-400 overflow-hidden">
+      <footer className="relative bg-brand-navy text-[#9BA6BC] overflow-hidden">
         {/* شريط تدرّج علوي */}
-        <div className="h-px w-full bg-gradient-to-l from-transparent via-indigo-500/60 to-transparent" />
-        {/* توهّج خلفي خفيف */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-1/4 h-64 w-64 rounded-full bg-indigo-600/10 blur-3xl"
-        />
+        <div className="h-px w-full bg-white/10" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-10">
             {/* العلامة التجارية */}
             <div className="lg:col-span-4 flex flex-col gap-4">
               <Link href="/" className="flex items-center gap-2 w-fit group">
-                <div className="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-base shadow-lg shadow-indigo-600/25 group-hover:scale-105 transition-transform duration-200">
-                  FS
-                </div>
-                <span className="text-lg font-bold text-white tracking-wide">Feasibility Suite</span>
+                <EnterplanLogo tone="light" size={28} />
               </Link>
-              <p className="text-sm leading-relaxed text-slate-400 max-w-xs">
-                المنصة الذكية الأولى في الوطن العربي لمساعدة رواد الأعمال على إعداد دراسات الجدوى والخطط المالية بالذكاء الاصطناعي.
+              <p className="text-sm leading-relaxed text-[#9BA6BC] max-w-xs">
+                المنصة المتكاملة الأولى في الوطن العربي لمساعدة رواد الأعمال على إعداد الخطط الاستراتيجية ودراسات الجدوى والخطط المالية بدقة وسهولة.
               </p>
 
               {/* شبكات التواصل */}
@@ -214,7 +211,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                     title={name}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-slate-400 hover:text-white hover:bg-indigo-600 hover:border-indigo-500 transition-colors duration-200"
+                    className="w-9 h-9 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#9BA6BC] hover:text-white hover:bg-brand-blue hover:border-brand-blue transition-colors duration-150"
                   >
                     <Icon className="w-4 h-4" />
                   </a>
@@ -224,20 +221,20 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
 
             {/* روابط */}
             {footerSections.map((section) => (
-              <div key={section.title} className="lg:col-span-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-4">
-                  <span className="w-1 h-4 rounded-full bg-indigo-500" />
-                  {section.title}
+              <div key={section.title} className="lg:col-span-2 min-w-0">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-5">
+                  <span className="w-1 h-4 rounded-full bg-brand-blue shrink-0" />
+                  <span>{section.title}</span>
                 </h3>
-                <ul className="space-y-3 text-sm">
+                <ul className="space-y-3.5 text-sm">
                   {section.links.map((link) => (
                     <li key={link.path}>
                       <Link
                         href={link.path}
-                        className="group inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors duration-150"
+                        className="group inline-flex items-center gap-2 text-[#9BA6BC] hover:text-white transition-colors duration-150 leading-normal"
                       >
-                        <ChevronLeft className="w-3.5 h-3.5 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 text-indigo-400 transition-all duration-200" />
-                        {link.name}
+                        <ChevronLeft className="w-3.5 h-3.5 shrink-0 text-[#3B6BFF] opacity-70 group-hover:opacity-100 group-hover:-translate-x-0.5 transition-all duration-150" />
+                        <span>{link.name}</span>
                       </Link>
                     </li>
                   ))}
@@ -246,47 +243,53 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
             ))}
 
             {/* تواصل معنا */}
-            <div className="lg:col-span-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-4">
-                <span className="w-1 h-4 rounded-full bg-indigo-500" />
-                تواصل معنا
+            <div className="lg:col-span-4 min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-5">
+                <span className="w-1 h-4 rounded-full bg-brand-blue shrink-0" />
+                <span>تواصل معنا</span>
               </h3>
-              <ul className="space-y-3 text-sm">
+              <ul className="space-y-3.5 text-sm">
                 <li>
                   <a
-                    href="mailto:support@feasibilitysuite.com"
-                    className="flex items-start gap-2.5 text-slate-400 hover:text-white transition-colors duration-150"
+                    href="mailto:support@enterplan.io"
+                    className="inline-flex items-center gap-2.5 text-[#9BA6BC] hover:text-white transition-colors duration-150"
                   >
-                    <Mail className="w-4 h-4 mt-0.5 shrink-0 text-indigo-400" />
-                    <span dir="ltr" className="text-right">support@feasibilitysuite.com</span>
+                    <Mail className="w-4 h-4 shrink-0 text-[#3B6BFF]" />
+                    <span dir="ltr">support@enterplan.io</span>
                   </a>
                 </li>
-                <li className="flex items-start gap-2.5 text-slate-400">
-                  <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-indigo-400" />
-                  <span>Taman Putra Sulaiman, Selangor, 68000 Ampang.</span>
+                <li className="flex items-start gap-2.5 text-[#9BA6BC]">
+                  <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-[#3B6BFF]" />
+                  <span dir="ltr" className="text-right">Taman Putra Sulaiman, Selangor, 68000 Ampang.</span>
                 </li>
               </ul>
-
-              <StartWorkspaceButton
-                icon={<ArrowLeft className="w-4 h-4" />}
-                className="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-lg shadow-indigo-600/20 transition-all duration-150"
-              />
             </div>
           </div>
 
           {/* الشريط السفلي */}
-          <div className="mt-12 border-t border-slate-800 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-col gap-1 text-center md:text-right">
-              <p className="text-slate-500">
-                &copy; {new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+          <div className="mt-12 border-t border-white/10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+            <div className="flex flex-col items-center md:items-start gap-1.5 text-center md:text-right">
+              <p className="text-[#9BA6BC]">
+                <span dir="ltr" className="inline-block">
+                  &copy; {new Date().getFullYear()} Enterplan.
+                </span>{" "}
+                جميع الحقوق محفوظة.
               </p>
-              <p className="text-slate-400">
-                Developed by <a href="https://www.corelogic-system.my/" target="_blank" rel="noopener" className="hover:text-indigo-400 hover:underline transition-all">CoreLogic Systems</a>
+              <p dir="ltr" className="text-[#8792A8]">
+                Developed by{" "}
+                <a
+                  href="https://www.corelogic-system.my/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#3B6BFF] hover:underline transition-all"
+                >
+                  CoreLogic Systems
+                </a>
               </p>
             </div>
-            <p className="flex items-center gap-1.5 text-slate-500">
+            <p className="flex items-center gap-1.5 text-[#9BA6BC]">
               صُنع بشغف لرواد الأعمال العرب
-              <Heart className="w-3.5 h-3.5 text-indigo-400 fill-indigo-400" />
+              <Heart className="w-3.5 h-3.5 text-[#3B6BFF] fill-[#3B6BFF]" />
             </p>
           </div>
         </div>

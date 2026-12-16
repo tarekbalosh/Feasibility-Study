@@ -15,10 +15,10 @@ export default function ToolsCatalog() {
   return (
     <PublicLayout>
       <Head>
-        <title>كتالوج الأدوات | Feasibility Suite</title>
+        <title>كتالوج الأدوات | Enterplan</title>
         <meta
           name="description"
-          content="استعرض جميع أدوات منصة Feasibility Suite: دراسة الجدوى، تحليل SWOT، وحاسبات مالية للتسعير ونقطة التعادل والتمويل والعائد على الاستثمار."
+          content="استعرض جميع أدوات منصة Enterplan: دراسة الجدوى، تحليل SWOT، وحاسبات مالية للتسعير ونقطة التعادل والتمويل والعائد على الاستثمار."
         />
         <link rel="canonical" href="https://feasibilitysuite.com/tools" />
       </Head>
@@ -32,7 +32,7 @@ export default function ToolsCatalog() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-violet-400/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl"
         />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-5">

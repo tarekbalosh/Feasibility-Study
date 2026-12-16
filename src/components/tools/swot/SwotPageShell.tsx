@@ -32,7 +32,7 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
       dir="rtl"
     >
       <Head>
-        <title>{title} | أداة تحليل SWOT الذكية | Feasibility Suite</title>
+        <title>{title} | أداة تحليل SWOT الذكية | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
 

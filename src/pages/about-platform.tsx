@@ -6,16 +6,16 @@ export default function AboutPlatform() {
   return (
     <PublicLayout>
       <Head>
-        <title>About the Platform | Feasibility Suite</title>
+        <title>About the Platform | Enterplan</title>
         <meta
           name="description"
-          content="Learn about how Feasibility Suite was developed, the results it drives, and the team behind this platform."
+          content="Learn about how Enterplan was developed, the results it drives, and the team behind this platform."
         />
         <link rel="canonical" href="https://feasibilitysuite.com/about-platform" />
-        <meta property="og:title" content="About the Platform | Feasibility Suite" />
+        <meta property="og:title" content="About the Platform | Enterplan" />
         <meta
           property="og:description"
-          content="Learn about how Feasibility Suite was developed, the results it drives, and the team behind this platform."
+          content="Learn about how Enterplan was developed, the results it drives, and the team behind this platform."
         />
         <meta property="og:url" content="https://feasibilitysuite.com/about-platform" />
         <meta property="og:type" content="article" />
@@ -25,12 +25,12 @@ export default function AboutPlatform() {
 
       <div className="py-20 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-8">About Feasibility Suite</h1>
+          <h1 className="text-4xl font-bold text-slate-900 mb-8">About Enterplan</h1>
           
           <section className="mb-12">
             <h2 className="text-2xl font-semibold text-slate-800 mb-4">What This Platform Does</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Feasibility Suite is an intelligent, AI-driven SaaS platform designed specifically for Arab entrepreneurs, startups, and established businesses. Our goal is to streamline the complex process of creating comprehensive feasibility studies, conducting strategic SWOT analyses, and formulating reliable financial projections. 
+              Enterplan is a modern, data-driven strategic planning SaaS platform designed specifically for Arab entrepreneurs, startups, and established businesses. Our goal is to streamline the complex process of creating comprehensive feasibility studies, conducting strategic SWOT analyses, and formulating reliable financial projections. 
               By leveraging cutting-edge automation, what used to take weeks of consulting now takes only minutes, enabling faster and more confident decision-making.
             </p>
           </section>

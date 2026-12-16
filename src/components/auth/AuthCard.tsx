@@ -4,6 +4,7 @@ import { useRouter } from "next/router"
 import clsx from "clsx"
 import { AlertCircle, Loader2, Send } from "lucide-react"
 import { Input } from "@/components/ui/Input"
+import { OtpInput } from "@/components/auth/OtpInput"
 import { useAuth } from "@/context/AuthContext"
 
 export type AuthMode = "login" | "signup"
@@ -13,6 +14,8 @@ export interface AuthCardProps {
   initialMode?: AuthMode
   /** الوجهة بعد نجاح الدخول أو إنشاء الحساب */
   redirectTo?: string
+  /** عند true: لا يُعاد توجيه الصفحة بعد نجاح الدخول (يُبقي المستخدم في مكانه وحالته محفوظة) */
+  stayInPlace?: boolean
   /** هل يجب مزامنة التبويب مع رابط المتصفح (?mode=login / ?mode=signup) */
   syncUrl?: boolean
   /** استدعاء اختياري بعد إتمام الدخول أو التسجيل بنجاح (لإغلاق النافذة المنبثقة مثلاً) */
@@ -30,6 +33,20 @@ const extractErrorMessage = (err: any, fallback: string): string =>
   err?.response?.data?.message ||
   fallback
 
+/** استخراج الثواني المتبقية قبل السماح بإعادة الإرسال من خطأ الخادم */
+const extractRetryAfter = (err: any): number | null => {
+  const value = err?.response?.data?.error?.retryAfter
+  return typeof value === "number" && value > 0 ? Math.ceil(value) : null
+}
+
+const RESEND_SECONDS = 60
+
+type OtpPayload = {
+  mode: AuthMode
+  name?: string
+  companyName?: string
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /**
@@ -39,6 +56,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export const AuthCard: React.FC<AuthCardProps> = ({
   initialMode = "login",
   redirectTo,
+  stayInPlace = false,
   syncUrl = true,
   onSuccess,
   isJoiningWorkspace = false,
@@ -46,7 +64,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
   className = "",
 }) => {
   const router = useRouter()
-  const { instantAccess } = useAuth()
+  const { requestOtp, verifyOtp } = useAuth()
   const baseId = useId()
 
   const [mode, setMode] = useState<AuthMode>(initialMode)
@@ -65,16 +83,25 @@ export const AuthCard: React.FC<AuthCardProps> = ({
     terms?: string
   }>({})
   const [apiError, setApiError] = useState<string | null>(null)
-  const [notRegisteredAlert, setNotRegisteredAlert] = useState(false)
-  const [alreadyRegisteredAlert, setAlreadyRegisteredAlert] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
 
-  // مراجع عناصر التحكم للتركيز ولوحة المفاتيح
-  const loginTabRef = useRef<HTMLButtonElement>(null)
-  const signupTabRef = useRef<HTMLButtonElement>(null)
+  // خطوة إدخال الرمز
+  const [step, setStep] = useState<"form" | "otp">("form")
+  const [otpPayload, setOtpPayload] = useState<OtpPayload>({ mode: initialMode })
+  const [otpNotice, setOtpNotice] = useState("إذا كان البريد مسجلًا فسيصلك رمز")
+  const [code, setCode] = useState("")
+  const [otpError, setOtpError] = useState<string | null>(null)
+  const [otpKey, setOtpKey] = useState(0)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [isResending, setIsResending] = useState(false)
+  const [resendIn, setResendIn] = useState(0)
+  // أقفال متزامنة تمنع الضغط المزدوج قبل أن تتحدث الحالة
+  const sendLock = useRef(false)
+  const verifyLock = useRef(false)
+
+  // مراجع عناصر التحكم للتركيز
   const loginEmailInputRef = useRef<HTMLInputElement>(null)
   const signupNameInputRef = useRef<HTMLInputElement>(null)
-  const isInitialMount = useRef(true)
 
   // قراءة الوضع من الرابط (?mode=signup أو #signup) عند التحميل والتنقل بزر الرجوع
   const resolveModeFromLocation = useCallback((): AuthMode | null => {
@@ -130,8 +157,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       onModeChange?.(modeFromUrl)
       setFieldErrors({})
       setApiError(null)
-      setNotRegisteredAlert(false)
-      setAlreadyRegisteredAlert(false)
     }
 
     window.addEventListener("popstate", handlePopState)
@@ -164,8 +189,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       onModeChange?.(nextMode)
       setFieldErrors({})
       setApiError(null)
-      setNotRegisteredAlert(false)
-      setAlreadyRegisteredAlert(false)
       updateUrlMode(nextMode, false)
 
       if (focusFirstInput) {
@@ -179,37 +202,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       }
     },
     [onModeChange, updateUrlMode]
-  )
-
-  useEffect(() => {
-    isInitialMount.current = false
-  }, [])
-
-  // التنقل بين التبويبين بأسهم لوحة المفاتيح (مع مراعاة RTL) و Home/End
-  const handleTabKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>) => {
-      const { key } = event
-      // في RTL: التبويب الأول (يمين) هو "تسجيل الدخول"، والثاني (يسار) هو "إنشاء حساب جديد"
-      if (key === "ArrowLeft" || key === "ArrowRight") {
-        event.preventDefault()
-        const nextMode: AuthMode = mode === "login" ? "signup" : "login"
-        switchMode(nextMode, false)
-        if (nextMode === "login") {
-          loginTabRef.current?.focus()
-        } else {
-          signupTabRef.current?.focus()
-        }
-      } else if (key === "Home") {
-        event.preventDefault()
-        if (mode !== "login") switchMode("login", false)
-        loginTabRef.current?.focus()
-      } else if (key === "End") {
-        event.preventDefault()
-        if (mode !== "signup") switchMode("signup", false)
-        signupTabRef.current?.focus()
-      }
-    },
-    [mode, switchMode]
   )
 
   // ── دوال التحقق من الحقول ───────────────────────────────────
@@ -246,15 +238,57 @@ export const AuthCard: React.FC<AuthCardProps> = ({
     setFieldErrors((prev) => ({ ...prev, fullName: err }))
   }, [mode, fullName, validateFullNameField])
 
+  // ── عدّاد إعادة الإرسال ──────────────────────────────────────
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const timer = window.setTimeout(() => setResendIn((value) => value - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
+
+  // ── طلب رمز التحقق (للدخول والتسجيل) ───────────────────────
+  const sendCode = useCallback(
+    async (payload: OtpPayload, isResend = false) => {
+      if (sendLock.current) return
+      sendLock.current = true
+      setApiError(null)
+      setOtpError(null)
+      if (isResend) setIsResending(true)
+      else setIsBusy(true)
+
+      try {
+        const result = await requestOtp(email.trim(), payload)
+        setOtpPayload(payload)
+        setOtpNotice(result.message || "إذا كان البريد مسجلًا فسيصلك رمز")
+        setCode("")
+        setOtpKey((value) => value + 1)
+        setResendIn(result.retryAfter || RESEND_SECONDS)
+        setStep("otp")
+      } catch (err: any) {
+        const retryAfter = extractRetryAfter(err)
+        if (retryAfter && err?.response?.data?.error?.code === "OTP_COOLDOWN") {
+          // طُلب رمز قبل قليل: ننتقل لشاشة الإدخال ونكمل العدّ
+          setOtpPayload(payload)
+          setOtpNotice("إذا كان البريد مسجلًا فسيصلك رمز")
+          setResendIn(retryAfter)
+          setStep("otp")
+        }
+        const message = extractErrorMessage(err, "تعذّر إرسال رمز التحقق. حاول مجدداً بعد قليل.")
+        if (isResend || retryAfter) setOtpError(message)
+        else setApiError(message)
+      } finally {
+        sendLock.current = false
+        setIsBusy(false)
+        setIsResending(false)
+      }
+    },
+    [email, requestOtp]
+  )
+
   // ── إرسال نموذج تسجيل الدخول ───────────────────────────────
   const handleLoginSubmit = useCallback(
     async (event: React.FormEvent) => {
       event.preventDefault()
       if (isBusy) return
-
-      setApiError(null)
-      setNotRegisteredAlert(false)
-      setAlreadyRegisteredAlert(false)
 
       const emailErr = validateEmailField(email)
       if (emailErr) {
@@ -264,26 +298,9 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       }
 
       setFieldErrors({})
-      setIsBusy(true)
-
-      try {
-        const result = await instantAccess(email.trim(), undefined, redirectTo, {
-          mode: "login",
-        })
-
-        if (result.notRegistered || result.needsName) {
-          setNotRegisteredAlert(true)
-          return
-        }
-
-        onSuccess?.()
-      } catch (err: any) {
-        setApiError(extractErrorMessage(err, "تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى."))
-      } finally {
-        setIsBusy(false)
-      }
+      await sendCode({ mode: "login" })
     },
-    [isBusy, email, validateEmailField, instantAccess, redirectTo, onSuccess]
+    [isBusy, email, validateEmailField, sendCode]
   )
 
   // ── إرسال نموذج إنشاء حساب جديد ───────────────────────────
@@ -291,10 +308,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
     async (event: React.FormEvent) => {
       event.preventDefault()
       if (isBusy) return
-
-      setApiError(null)
-      setNotRegisteredAlert(false)
-      setAlreadyRegisteredAlert(false)
 
       const fullNameErr = validateFullNameField(fullName)
       const emailErr = validateEmailField(email)
@@ -315,172 +328,157 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       }
 
       setFieldErrors({})
-      setIsBusy(true)
-
-      try {
-        const result = await instantAccess(
-          email.trim(),
-          fullName.trim(),
-          redirectTo,
-          {
-            mode: "signup",
-            companyName: companyName.trim() || undefined,
-          }
-        )
-
-        if (result.alreadyRegistered) {
-          setAlreadyRegisteredAlert(true)
-          return
-        }
-
-        onSuccess?.()
-      } catch (err: any) {
-        setApiError(extractErrorMessage(err, "تعذّر إنشاء الحساب. يرجى المحاولة مرة أخرى."))
-      } finally {
-        setIsBusy(false)
-      }
+      await sendCode({
+        mode: "signup",
+        name: fullName.trim(),
+        companyName: companyName.trim() || undefined,
+      })
     },
-    [
-      isBusy,
-      fullName,
-      email,
-      companyName,
-      agreedToTerms,
-      validateFullNameField,
-      validateEmailField,
-      instantAccess,
-      redirectTo,
-      onSuccess,
-    ]
+    [isBusy, fullName, email, companyName, agreedToTerms, validateFullNameField, validateEmailField, sendCode]
   )
 
-  const loginTabId = `${baseId}-tab-login`
-  const signupTabId = `${baseId}-tab-signup`
+  // ── التحقق من الرمز ──────────────────────────────────────────
+  const handleVerify = useCallback(
+    async (value: string) => {
+      if (verifyLock.current || value.length !== 6) return
+      verifyLock.current = true
+      setIsVerifying(true)
+      setOtpError(null)
+
+      try {
+        await verifyOtp(email.trim(), value, redirectTo, { stayInPlace })
+        onSuccess?.()
+      } catch (err: any) {
+        setOtpError(extractErrorMessage(err, "تعذّر التحقق من الرمز. حاول مرة أخرى."))
+        setCode("")
+        setOtpKey((k) => k + 1) // إعادة تركيب الحقل لإرجاع التركيز لأول خانة
+      } finally {
+        verifyLock.current = false
+        setIsVerifying(false)
+      }
+    },
+    [email, redirectTo, stayInPlace, verifyOtp, onSuccess]
+  )
+
+  const handleChangeEmail = useCallback(() => {
+    setStep("form")
+    setCode("")
+    setOtpError(null)
+    setApiError(null)
+    setOtpKey((k) => k + 1)
+  }, [])
+
   const loginPanelId = `${baseId}-panel-login`
   const signupPanelId = `${baseId}-panel-signup`
   const termsCheckboxId = `${baseId}-terms-checkbox`
 
   const headingTitle =
-    mode === "login"
+    step === "otp"
+      ? "أدخل رمز التحقق"
+      : mode === "login"
       ? isJoiningWorkspace
         ? "انضم إلى مساحة العمل"
-        : "مرحبًا بعودتك"
-      : "إنشاء حسابك"
+        : "تسجيل الدخول"
+      : "إنشاء حساب"
 
   const headingSubtitle =
-    mode === "login"
+    step === "otp"
+      ? otpNotice
+      : mode === "login"
       ? isJoiningWorkspace
-        ? "أدخل بريدك المدعو، وستدخل مباشرةً"
-        : "سجّل دخولك إلى حسابك الحالي."
-      : "أدخل بياناتك لتبدأ."
+        ? "أدخل بريدك المدعو وسنرسل إليك رمز تحقق"
+        : "مرحبًا بعودتك — سجّل دخولك إلى حسابك الحالي."
+      : "أدخل بياناتك لإنشاء حسابك الجديد."
 
   return (
     <div
       dir="rtl"
       className={clsx(
-        "w-full max-w-md mx-auto font-cairo [font-variant-numeric:lining-nums]",
+        "w-full max-w-md mx-auto font-sans [font-variant-numeric:lining-nums]",
         className
       )}
     >
-      {/* 1) شريط التبويبات (Segmented Control) بعرض كامل البطاقة */}
-      <div
-        role="tablist"
-        aria-label="خيارات المصادقة"
-        className="relative grid grid-cols-2 rounded-xl bg-slate-100 p-1.5 border border-slate-200/80 mb-7 select-none"
-      >
-        {/* مؤشر الانتقال المتحرك (Sliding Indicator) مع احترام prefers-reduced-motion */}
-        <span
-          aria-hidden="true"
-          className={clsx(
-            "pointer-events-none absolute top-1.5 bottom-1.5 w-[calc(50%-0.375rem)] rounded-lg bg-white shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none",
-            mode === "login" ? "right-1.5 translate-x-0" : "right-1.5 -translate-x-full"
-          )}
-        />
-
-        {/* التبويب الأول (يمين في RTL): تسجيل الدخول */}
-        <button
-          ref={loginTabRef}
-          id={loginTabId}
-          type="button"
-          role="tab"
-          aria-selected={mode === "login"}
-          aria-controls={loginPanelId}
-          tabIndex={mode === "login" ? 0 : -1}
-          onClick={() => switchMode("login")}
-          onKeyDown={handleTabKeyDown}
-          className={clsx(
-            "relative z-10 flex items-center justify-center rounded-lg py-2.5 px-4 text-sm transition-colors duration-150 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
-            mode === "login"
-              ? "font-bold text-indigo-600"
-              : "font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-          )}
-        >
-          تسجيل الدخول
-        </button>
-
-        {/* التبويب الثاني (يسار في RTL): إنشاء حساب جديد */}
-        <button
-          ref={signupTabRef}
-          id={signupTabId}
-          type="button"
-          role="tab"
-          aria-selected={mode === "signup"}
-          aria-controls={signupPanelId}
-          tabIndex={mode === "signup" ? 0 : -1}
-          onClick={() => switchMode("signup")}
-          onKeyDown={handleTabKeyDown}
-          className={clsx(
-            "relative z-10 flex items-center justify-center rounded-lg py-2.5 px-4 text-sm transition-colors duration-150 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
-            mode === "signup"
-              ? "font-bold text-indigo-600"
-              : "font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-          )}
-        >
-          إنشاء حساب جديد
-        </button>
-      </div>
-
       {/* العنوان والنص الفرعي */}
       <div className="mb-7 text-center">
         <h1 className="text-2xl font-bold text-slate-900">{headingTitle}</h1>
         <p className="mt-2 text-sm text-slate-500">{headingSubtitle}</p>
       </div>
 
-      {/* حاوية التبويبات بارتفاع ثابت/أدنى لمنع قفز التخطيط عند التبديل */}
-      <div className="min-h-[430px] flex flex-col justify-between transition-all duration-200 motion-reduce:transition-none">
-        {/* 2) تبويب "تسجيل الدخول" */}
-        {mode === "login" ? (
-          <div
-            id={loginPanelId}
-            role="tabpanel"
-            aria-labelledby={loginTabId}
-            className="flex flex-col flex-1 justify-between"
+      {step === "otp" ? (
+        <div className="flex flex-col space-y-5" aria-live="polite">
+          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-center">
+            <span dir="ltr" className="break-all text-sm font-semibold text-slate-900">
+              {email.trim()}
+            </span>
+            <button
+              type="button"
+              onClick={handleChangeEmail}
+              disabled={isVerifying}
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded disabled:opacity-60"
+            >
+              تغيير البريد
+            </button>
+          </div>
+
+          {otpError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+              <span>{otpError}</span>
+            </div>
+          )}
+
+          <OtpInput
+            key={otpKey}
+            value={code}
+            onChange={setCode}
+            onComplete={handleVerify}
+            disabled={isVerifying}
+            hasError={Boolean(otpError)}
+          />
+
+          <button
+            type="button"
+            onClick={() => handleVerify(code)}
+            disabled={isVerifying || code.length !== 6}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
+            {isVerifying ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>جارٍ التحقق...</span>
+              </>
+            ) : (
+              <span>تأكيد الرمز</span>
+            )}
+          </button>
+
+          <div className="text-center text-sm text-slate-600">
+            <button
+              type="button"
+              onClick={() => sendCode(otpPayload, true)}
+              disabled={resendIn > 0 || isResending || isVerifying}
+              className="inline-flex items-center gap-2 font-bold text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+            >
+              {isResending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>
+                {resendIn > 0 ? `إعادة إرسال الرمز بعد ${resendIn} ثانية` : "إعادة إرسال الرمز"}
+              </span>
+            </button>
+          </div>
+        </div>
+      ) : (
+      <div className="flex flex-col transition-all duration-200 motion-reduce:transition-none">
+        {/* 1) نموذج "تسجيل الدخول" */}
+        {mode === "login" ? (
+          <div id={loginPanelId} className="flex flex-col">
             <form
               className="space-y-5"
               noValidate
               onSubmit={handleLoginSubmit}
             >
-              {/* رسالة عدم وجود حساب بهذا البريد */}
-              {notRegisteredAlert && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                  <div className="leading-relaxed">
-                    <span>لا يوجد حساب بهذا البريد. هل تريد </span>
-                    <button
-                      type="button"
-                      onClick={() => switchMode("signup")}
-                      className="font-bold text-indigo-600 underline hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
-                    >
-                      إنشاء حساب جديد؟
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {/* أخطاء الخادم العامة */}
               {apiError && (
                 <div
@@ -511,7 +509,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                   if (fieldErrors.email) {
                     setFieldErrors((prev) => ({ ...prev, email: undefined }))
                   }
-                  if (notRegisteredAlert) setNotRegisteredAlert(false)
                 }}
               />
 
@@ -523,23 +520,35 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 {isBusy ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>جارٍ الدخول...</span>
+                    <span>جارٍ الإرسال...</span>
                   </>
                 ) : (
                   <>
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    <span>دخول</span>
+                    <span>إرسال رمز التحقق</span>
                   </>
                 )}
               </button>
 
               <p className="text-center text-xs leading-relaxed text-slate-500">
-                بلا كلمة مرور وبلا رمز تحقق — أدخل بريدك وستدخل مباشرةً.
+                بلا كلمة مرور، سنرسل رمز تحقق إلى بريدك
+              </p>
+
+              {/* رابط الانتقال إلى إنشاء حساب */}
+              <p className="text-center text-sm text-slate-600 pt-1">
+                ليس لديك حساب؟{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("signup")}
+                  className="font-bold text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
+                >
+                  إنشاء حساب
+                </button>
               </p>
             </form>
 
-            {/* سطر الموافقة على الشروط والخصوصية في تبويب الدخول كما هو */}
-            <div className="mt-8 space-y-3 border-t border-slate-200 pt-6 text-center text-sm">
+            {/* سطر الموافقة على الشروط والخصوصية */}
+            <div className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-center text-sm">
               <p className="text-xs leading-relaxed text-slate-400">
                 بمتابعتك فإنك توافق على{" "}
                 <Link
@@ -560,38 +569,13 @@ export const AuthCard: React.FC<AuthCardProps> = ({
             </div>
           </div>
         ) : (
-          /* 3) تبويب "إنشاء حساب جديد" */
-          <div
-            id={signupPanelId}
-            role="tabpanel"
-            aria-labelledby={signupTabId}
-            className="flex flex-col flex-1"
-          >
+          /* 2) نموذج "إنشاء حساب" */
+          <div id={signupPanelId} className="flex flex-col">
             <form
               className="space-y-4"
               noValidate
               onSubmit={handleSignupSubmit}
             >
-              {/* رسالة أن البريد مسجل مسبقاً */}
-              {alreadyRegisteredAlert && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                  <div className="leading-relaxed">
-                    <span>هذا البريد مسجل لدينا بالفعل. </span>
-                    <button
-                      type="button"
-                      onClick={() => switchMode("login")}
-                      className="font-bold text-indigo-600 underline hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
-                    >
-                      سجّل دخولك
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {/* أخطاء الخادم العامة */}
               {apiError && (
                 <div
@@ -643,7 +627,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                   if (fieldErrors.email) {
                     setFieldErrors((prev) => ({ ...prev, email: undefined }))
                   }
-                  if (alreadyRegisteredAlert) setAlreadyRegisteredAlert(false)
                 }}
               />
 
@@ -720,23 +703,36 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 {isBusy ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>جارٍ إنشاء الحساب...</span>
+                    <span>جارٍ الإرسال...</span>
                   </>
                 ) : (
                   <>
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    <span>إنشاء الحساب</span>
+                    <span>إرسال رمز التحقق</span>
                   </>
                 )}
               </button>
 
               <p className="text-center text-xs leading-relaxed text-slate-500">
-                بلا كلمة مرور وبلا رمز تحقق — أدخل بريدك وستدخل مباشرةً.
+                بلا كلمة مرور، سنرسل رمز تحقق إلى بريدك
+              </p>
+
+              {/* رابط العودة إلى تسجيل الدخول */}
+              <p className="text-center text-sm text-slate-600 pt-1">
+                لديك حساب بالفعل؟{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="font-bold text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
+                >
+                  تسجيل الدخول
+                </button>
               </p>
             </form>
           </div>
         )}
       </div>
+      )}
     </div>
   )
 }

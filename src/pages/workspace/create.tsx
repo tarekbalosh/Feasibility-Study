@@ -284,7 +284,7 @@ function CreateWorkspacePage() {
   if (!router.isReady || isWorkspaceLoading) {
     return (
       <div
-        className="flex min-h-screen items-center justify-center bg-slate-50 font-cairo"
+        className="flex min-h-screen items-center justify-center bg-slate-50 font-sans"
         dir="rtl"
       >
         <div className="flex flex-col items-center gap-4">
@@ -296,9 +296,9 @@ function CreateWorkspacePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 font-cairo" dir="rtl">
+    <div className="min-h-screen bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 font-sans" dir="rtl">
       <Head>
-        <title>إنشاء مساحة العمل | Feasibility Suite</title>
+        <title>إنشاء مساحة العمل | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
 

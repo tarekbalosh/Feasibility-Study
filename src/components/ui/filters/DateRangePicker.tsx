@@ -35,6 +35,7 @@ export interface DateRangePickerProps {
   className?: string;
   disabled?: boolean;
   id?: string;
+  compact?: boolean;
 }
 
 export const DateRangePicker: React.FC<DateRangePickerProps> = ({
@@ -47,6 +48,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   className = '',
   disabled = false,
   id,
+  compact = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [monthsExpandedMobile, setMonthsExpandedMobile] = useState(false);
@@ -364,23 +366,27 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={hasValue ? `نطاق التاريخ: ${activeLabel}` : placeholder}
-        className={`h-10 w-[164px] px-3 rounded-xl border text-xs sm:text-sm font-medium transition-[color,background-color,border-color] duration-150 flex items-center justify-between gap-2 outline-none select-none ${disabled
+        className={`${compact ? 'h-9 w-auto max-w-[160px] px-2.5 text-xs gap-1.5' : 'h-10 w-[164px] px-3 text-xs sm:text-sm gap-2'} rounded-xl border font-medium transition-[color,background-color,border-color] duration-150 flex items-center justify-between outline-none select-none whitespace-nowrap ${disabled
             ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
             : hasValue
-              ? 'bg-emerald-50/70 border-emerald-300 text-emerald-800 shadow-xs'
-              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
+              ? compact
+                ? 'bg-indigo-50/70 border-indigo-300 text-indigo-700 shadow-xs'
+                : 'bg-emerald-50/70 border-emerald-300 text-emerald-800 shadow-xs'
+              : compact
+                ? 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500'
+                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
           }`}
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className={`flex items-center truncate ${compact ? 'gap-1.5' : 'gap-2'}`}>
           <CalendarIcon
-            size={15}
-            className={`shrink-0 ${hasValue ? 'text-emerald-600' : 'text-slate-400'}`}
+            size={compact ? 13 : 15}
+            className={`shrink-0 ${hasValue ? (compact ? 'text-indigo-600' : 'text-emerald-600') : 'text-slate-400'}`}
           />
           <span className="truncate">{activeLabel}</span>
         </span>
         <ChevronDown
           size={14}
-          className={`shrink-0 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180 text-emerald-600' : ''
+          className={`shrink-0 text-slate-400 transition-transform duration-150 ${isOpen ? (compact ? 'rotate-180 text-indigo-600' : 'rotate-180 text-emerald-600') : ''
             }`}
         />
       </button>

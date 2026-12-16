@@ -23,22 +23,22 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-sm font-semibold text-slate-700"
+            className="text-sm font-semibold text-ink"
           >
             {label}
           </label>
         )}
-        <div className="relative rounded-lg shadow-sm">
+        <div className="relative">
           <input
             ref={ref}
             id={inputId}
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? errorId : undefined}
             className={clsx(
-              "w-full px-4 py-2.5 border rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all duration-150",
+              "w-full h-10 px-3.5 bg-surface border rounded-lg text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-[3px] transition-colors duration-150 disabled:bg-surface-subtle disabled:cursor-not-allowed",
               error
-                ? "border-red-400 focus:border-red-500 focus:ring-red-500/25"
-                : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/25",
+                ? "border-danger focus:border-danger focus:ring-danger-light"
+                : "border-line hover:border-line-strong focus:border-brand-blue focus:ring-brand-blue-light",
               className
             )}
             {...props}

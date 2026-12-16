@@ -4,9 +4,13 @@ import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import {
   type Actor,
-  computePlanAccess,
+  canUpdateTaskProgress,
+  canViewTask,
+  getActorIdentifiers,
   getPlanWithAccess,
   getRunWithAccess,
+  isTaskAssignee,
+  isTaskFollower,
   planListWhere,
   projectListWhere,
 } from "./accessService";
@@ -279,9 +283,11 @@ export function sourceLabelAr(source: string): string {
 
 /**
  * يعيد قائمة المراجع المخصصة المحفوظة سابقاً داخل مساحة العمل (مُنظّفة ومنزوعة التكرار بدون حساسية لحالة الأحرف).
+ * للعضو: محصورة بالمراجع المرتبطة بمهامه فقط.
  */
 export async function listCustomGoalSources(actor: Actor): Promise<string[]> {
   if (typeof (prisma as any).$queryRawUnsafe === "function") {
+    const actorIds = getActorIdentifiers(actor);
     const rows = await prisma.$queryRawUnsafe<Array<{ label: string }>>(
       `SELECT DISTINCT TRIM(label) AS label FROM (
          SELECT pg.reference_detail AS label
@@ -291,6 +297,19 @@ export async function listCustomGoalSources(actor: Actor): Promise<string[]> {
            AND LOWER(COALESCE(pg.source_type, '')) = 'custom'
            AND pg.reference_detail IS NOT NULL
            AND TRIM(pg.reference_detail) <> ''
+           AND (
+             $3::boolean
+             OR EXISTS (
+               SELECT 1 FROM plan_tasks pt
+               WHERE pt.goal_id = pg.id
+                 AND (
+                   pt.assignee_member_id = $2
+                   OR pt.follower_member_id = $2
+                   OR (pt.assignee_member_id IS NULL AND LOWER(TRIM(COALESCE(pt.assignee_name, ''))) = ANY($4::text[]))
+                   OR (pt.follower_member_id IS NULL AND LOWER(TRIM(COALESCE(pt.follower_name, ''))) = ANY($4::text[]))
+                 )
+             )
+           )
          UNION ALL
          SELECT scg.reference_detail AS label
          FROM swot_custom_goals scg
@@ -299,8 +318,24 @@ export async function listCustomGoalSources(actor: Actor): Promise<string[]> {
            AND LOWER(COALESCE(scg.source_type, '')) = 'custom'
            AND scg.reference_detail IS NOT NULL
            AND TRIM(scg.reference_detail) <> ''
+           AND (
+             $3::boolean
+             OR EXISTS (
+               SELECT 1 FROM swot_tasks st
+               WHERE st.goal_id = scg.id
+                 AND (
+                   TRIM(COALESCE(st.assignee, '')) = $2
+                   OR TRIM(COALESCE(st.follower, '')) = $2
+                   OR LOWER(TRIM(COALESCE(st.assignee, ''))) = ANY($4::text[])
+                   OR LOWER(TRIM(COALESCE(st.follower, ''))) = ANY($4::text[])
+                 )
+             )
+           )
        ) t`,
-      actor.workspaceId
+      actor.workspaceId,
+      actor.memberId,
+      actor.isAdmin,
+      actorIds
     );
     const map = new Map<string, string>();
     for (const r of rows) {
@@ -356,7 +391,7 @@ export function importanceLabelAr(imp: string): string {
 async function loadWorkspaceGoalsAndTasks(actor: Actor) {
   const [plans, toolRuns, actorUser, actorMember] = await Promise.all([
     prisma.plan.findMany({
-      where: planListWhere(actor),
+      where: actor.isAdmin ? planListWhere(actor) : { workspaceId: actor.workspaceId },
       include: {
         members: { select: { workspaceMemberId: true, role: true } },
         department: { select: { id: true, name: true } },
@@ -364,7 +399,7 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
       orderBy: [{ createdAt: "desc" }],
     }),
     prisma.toolRun.findMany({
-      where: projectListWhere(actor),
+      where: actor.isAdmin ? projectListWhere(actor) : { workspaceId: actor.workspaceId },
       include: {
         department: { select: { id: true, name: true } },
       },
@@ -380,19 +415,12 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
     }),
   ]);
 
-  const actorNames = new Set<string>();
-  const addActorIdentifier = (val?: string | null, isEmail = false) => {
-    const clean = val?.trim().toLowerCase();
-    if (!clean) return;
-    actorNames.add(clean);
-    if (isEmail && clean.includes("@")) {
-      const localPart = clean.split("@")[0];
-      if (localPart) actorNames.add(localPart);
-    }
+  const enrichedActor: Actor = {
+    ...actor,
+    userName: actor.userName ?? actorUser?.name ?? null,
+    userEmail: actor.userEmail ?? actorUser?.email ?? null,
+    memberEmail: actor.memberEmail ?? actorMember?.email ?? null,
   };
-  addActorIdentifier(actorUser?.name, false);
-  addActorIdentifier(actorUser?.email, true);
-  addActorIdentifier(actorMember?.email, true);
 
   const planIds = plans.map((p) => p.id);
   const planIdSet = new Set(planIds);
@@ -469,45 +497,25 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
   const unifiedTasks: UnifiedTaskItem[] = [];
   let goalCounter = 1;
 
-  const checkIsMine = (assigneeMemberId: string | null, assigneeName: string | null, followerMemberId: string | null, followerName: string | null) => {
-    if (assigneeMemberId && assigneeMemberId === actor.memberId) return true;
-    if (followerMemberId && followerMemberId === actor.memberId) return true;
-    if (assigneeName && actorNames.has(assigneeName.trim().toLowerCase())) return true;
-    if (followerName && actorNames.has(followerName.trim().toLowerCase())) return true;
-    return false;
-  };
-
   // 1. Formal Plans
   for (const plan of plans) {
-    const access = computePlanAccess(actor, plan);
-    if (!access.canView) continue;
-
-    unifiedPlans.push({
-      id: plan.id,
-      name: plan.name,
-      sourceType: "plan",
-      toolSlug: null,
-      departmentId: plan.department?.id ?? plan.departmentId ?? null,
-      departmentName: plan.department?.name ?? null,
-      canEditContent: access.canEditContent,
-      startDate: plan.startDate ? plan.startDate.toISOString() : null,
-      endDate: plan.endDate ? plan.endDate.toISOString() : null,
-    });
-
     const pGoals = planGoalsByPlan.get(plan.id) ?? [];
+    let planHasVisibleTasks = false;
+
     for (const g of pGoals) {
       const rawGoalTasks = (planTasksByGoal.get(g.id) ?? []).filter((t) =>
-        access.canManage
-          ? true
-          : checkIsMine(
-              t.assigneeMemberId,
-              t.assigneeName || (t.assignee ? toMember(t.assignee).name : null),
-              t.followerMemberId,
-              t.followerName || (t.follower ? toMember(t.follower).name : null)
-            )
+        canViewTask(enrichedActor, {
+          assigneeMemberId: t.assigneeMemberId,
+          assigneeName: t.assigneeName || (t.assignee ? toMember(t.assignee).name : null),
+          assigneeEmail: t.assignee?.email ?? null,
+          followerMemberId: t.followerMemberId,
+          followerName: t.followerName || (t.follower ? toMember(t.follower).name : null),
+          followerEmail: t.follower?.email ?? null,
+        })
       );
 
-      if (!access.canManage && rawGoalTasks.length === 0) continue;
+      if (!actor.isAdmin && rawGoalTasks.length === 0) continue;
+      if (rawGoalTasks.length > 0) planHasVisibleTasks = true;
 
       const srcInfo = resolveGoalSourceSlug({
         sourceType: (g as any).sourceType,
@@ -539,7 +547,16 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
         const computedProgress = t.status === "done" ? 100 : t.progress ?? 0;
         const computedStatus = computeTaskStatus(t.status, computedProgress, t.dueDate);
         const importance = normalizeImportance(t.priority);
-        const isMine = checkIsMine(t.assigneeMemberId, assigneeName, t.followerMemberId, followerName);
+        const ownership = {
+          assigneeMemberId: t.assigneeMemberId,
+          assigneeName,
+          assigneeEmail: t.assignee?.email ?? null,
+          followerMemberId: t.followerMemberId,
+          followerName,
+          followerEmail: t.follower?.email ?? null,
+        };
+        const isAssignee = isTaskAssignee(enrichedActor, ownership);
+        const isMine = isAssignee || isTaskFollower(enrichedActor, ownership);
 
         const preview: UnifiedGoalTaskPreview = {
           id: t.id,
@@ -587,9 +604,9 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
           cost: t.cost ?? null,
           currency: "SAR",
           createdAt: t.createdAt.toISOString(),
-          canEdit: access.canEditContent,
-          canEditProgress: access.canEditContent || (actor.canWrite && isMine),
-          canDelete: access.canEditContent,
+          canEdit: actor.isAdmin,
+          canEditProgress: canUpdateTaskProgress(enrichedActor, ownership),
+          canDelete: actor.isAdmin,
           isMine,
         });
       }
@@ -623,33 +640,45 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
             : null,
         dueDate: g.dueDate ? g.dueDate.toISOString() : plan.endDate ? plan.endDate.toISOString() : null,
         createdAt: g.createdAt.toISOString(),
-        canEdit: access.canEditContent,
-        canDelete: access.canEditContent,
+        canEdit: actor.isAdmin,
+        canDelete: actor.isAdmin,
         tasks: taskPreviews,
+      });
+    }
+
+    if (actor.isAdmin || planHasVisibleTasks) {
+      unifiedPlans.push({
+        id: plan.id,
+        name: plan.name,
+        sourceType: "plan",
+        toolSlug: null,
+        departmentId: plan.department?.id ?? plan.departmentId ?? null,
+        departmentName: plan.department?.name ?? null,
+        canEditContent: actor.isAdmin,
+        startDate: plan.startDate ? plan.startDate.toISOString() : null,
+        endDate: plan.endDate ? plan.endDate.toISOString() : null,
       });
     }
   }
 
   // 2. Standalone ToolRun Plans
   for (const run of standaloneRuns) {
-    const canEditContent = Boolean(actor.isAdmin || run.userId === actor.userId || actor.canWrite);
-
-    unifiedPlans.push({
-      id: run.id,
-      name: run.title,
-      sourceType: "tool",
-      toolSlug: run.toolSlug,
-      departmentId: run.department?.id ?? run.departmentId ?? null,
-      departmentName: run.department?.name ?? null,
-      canEditContent,
-      startDate: run.createdAt.toISOString(),
-      endDate: null,
-    });
-
     const runGoals = customGoalsByRun.get(run.id) ?? [];
+    let runHasVisibleTasks = false;
+
     for (const cg of runGoals) {
       const normalizedTitle = cg.goalText.trim();
       if (!normalizedTitle) continue;
+
+      const visibleSwotTasks = cg.tasks.filter((st) =>
+        canViewTask(enrichedActor, {
+          assigneeName: st.assignee?.trim() || null,
+          followerName: st.follower?.trim() || null,
+        })
+      );
+
+      if (!actor.isAdmin && visibleSwotTasks.length === 0) continue;
+      if (visibleSwotTasks.length > 0) runHasVisibleTasks = true;
 
       const srcInfo = resolveGoalSourceSlug({
         sourceType: cg.sourceType,
@@ -672,13 +701,15 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
 
       const taskPreviews: UnifiedGoalTaskPreview[] = [];
 
-      for (const st of cg.tasks) {
+      for (const st of visibleSwotTasks) {
         const assigneeName = st.assignee?.trim() || null;
         const followerName = st.follower?.trim() || null;
         const computedProgress = st.status === "completed" ? 100 : st.progress ?? 0;
         const computedStatus = computeTaskStatus(st.status, computedProgress, st.dueDate);
         const importance = normalizeImportance(st.priority);
-        const isMine = checkIsMine(null, assigneeName, null, followerName);
+        const ownership = { assigneeName, followerName };
+        const isAssignee = isTaskAssignee(enrichedActor, ownership);
+        const isMine = isAssignee || isTaskFollower(enrichedActor, ownership);
 
         const preview: UnifiedGoalTaskPreview = {
           id: st.id,
@@ -726,9 +757,9 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
           cost: st.cost ?? null,
           currency: st.currency || "SAR",
           createdAt: st.createdAt.toISOString(),
-          canEdit: canEditContent,
-          canEditProgress: canEditContent || (actor.canWrite && isMine),
-          canDelete: canEditContent,
+          canEdit: actor.isAdmin,
+          canEditProgress: canUpdateTaskProgress(enrichedActor, ownership),
+          canDelete: actor.isAdmin,
           isMine,
         });
       }
@@ -758,9 +789,23 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
         startDate: run.createdAt.toISOString(),
         dueDate: null,
         createdAt: cg.createdAt.toISOString(),
-        canEdit: canEditContent,
-        canDelete: canEditContent,
+        canEdit: actor.isAdmin,
+        canDelete: actor.isAdmin,
         tasks: taskPreviews,
+      });
+    }
+
+    if (actor.isAdmin || runHasVisibleTasks) {
+      unifiedPlans.push({
+        id: run.id,
+        name: run.title,
+        sourceType: "tool",
+        toolSlug: run.toolSlug,
+        departmentId: run.department?.id ?? run.departmentId ?? null,
+        departmentName: run.department?.name ?? null,
+        canEditContent: actor.isAdmin,
+        startDate: run.createdAt.toISOString(),
+        endDate: null,
       });
     }
   }
@@ -770,14 +815,20 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
     if (t.planId || t.goalId || t.workspaceId !== actor.workspaceId) continue;
     const assigneeName = (t.assignee ? toMember(t.assignee).name : null) || t.assigneeName || null;
     const followerName = (t.follower ? toMember(t.follower).name : null) || t.followerName || null;
-    const isMine = checkIsMine(t.assigneeMemberId, assigneeName, t.followerMemberId, followerName);
-    const isCreator = t.createdById === actor.userId;
-    // الظهور: المنشئ، المسؤول، المعني بالمتابعة، أو مدير مساحة العمل
-    if (!actor.isAdmin && !isCreator && !isMine) continue;
+    const ownership = {
+      assigneeMemberId: t.assigneeMemberId,
+      assigneeName,
+      assigneeEmail: t.assignee?.email ?? null,
+      followerMemberId: t.followerMemberId,
+      followerName,
+      followerEmail: t.follower?.email ?? null,
+    };
+    if (!canViewTask(enrichedActor, ownership)) continue;
 
+    const isAssignee = isTaskAssignee(enrichedActor, ownership);
+    const isMine = isAssignee || isTaskFollower(enrichedActor, ownership);
     const computedProgress = t.status === "done" ? 100 : t.progress ?? 0;
     const computedStatus = computeTaskStatus(t.status, computedProgress, t.dueDate);
-    const canEdit = Boolean(actor.isAdmin || (actor.canWrite && isCreator));
     unifiedTasks.push({
       id: t.id,
       title: t.title,
@@ -807,9 +858,9 @@ async function loadWorkspaceGoalsAndTasks(actor: Actor) {
       cost: t.cost ?? null,
       currency: "SAR",
       createdAt: t.createdAt.toISOString(),
-      canEdit,
-      canEditProgress: canEdit || (actor.canWrite && isMine),
-      canDelete: canEdit,
+      canEdit: actor.isAdmin,
+      canEditProgress: canUpdateTaskProgress(enrichedActor, ownership),
+      canDelete: actor.isAdmin,
       isMine,
     });
   }
@@ -977,6 +1028,10 @@ export async function createWorkspaceGoal(
     weight?: number;
   }
 ) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("إنشاء الأهداف متاح للمالك والمدير فقط.");
+  }
+
   const title = input.title?.trim();
   if (!title) {
     throw ApiError.invalidInput("نص الهدف مطلوب.");
@@ -1209,6 +1264,10 @@ export async function updateWorkspaceGoal(
     status?: string;
   }
 ) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("تعديل الأهداف متاح للمالك والمدير فقط.");
+  }
+
   const planGoal = await prisma.planGoal.findUnique({
     where: { id: goalId },
     select: {
@@ -1417,6 +1476,10 @@ export async function updateWorkspaceGoal(
 }
 
 export async function deleteWorkspaceGoal(actor: Actor, goalId: string) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("حذف الأهداف متاح للمالك والمدير فقط.");
+  }
+
   const planGoal = await prisma.planGoal.findUnique({
     where: { id: goalId },
     select: { id: true, planId: true },
@@ -1748,6 +1811,214 @@ export interface TaskAssigneeInput {
   invite?: boolean;
 }
 
+/**
+ * جلب مهمة واحدة بالمعرّف — يرفض طلب العضو لأي مهمة لا تخصه (غير مسؤول عنها ولا معني بمتابعتها).
+ */
+export async function getWorkspaceTaskById(actor: Actor, taskId: string): Promise<UnifiedTaskItem> {
+  const enrichedActor = await enrichActorIdentity(actor);
+
+  const planTask = await prisma.planTask.findUnique({
+    where: { id: taskId },
+    include: {
+      assignee: { select: memberSelect },
+      follower: { select: memberSelect },
+      goal: {
+        include: {
+          sourceRun: { select: { id: true, title: true, toolSlug: true } },
+          department: { select: { id: true, name: true } },
+        },
+      },
+      plan: {
+        include: {
+          department: { select: { id: true, name: true } },
+        },
+      },
+    },
+  });
+
+  if (planTask) {
+    const taskWorkspaceId = planTask.plan?.workspaceId ?? planTask.workspaceId;
+    if (taskWorkspaceId !== actor.workspaceId) {
+      throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
+    }
+
+    const assigneeName =
+      (planTask.assignee ? toMember(planTask.assignee).name : null) || planTask.assigneeName || null;
+    const followerName =
+      (planTask.follower ? toMember(planTask.follower).name : null) || planTask.followerName || null;
+    const ownership = {
+      assigneeMemberId: planTask.assigneeMemberId,
+      assigneeName,
+      assigneeEmail: planTask.assignee?.email ?? null,
+      followerMemberId: planTask.followerMemberId,
+      followerName,
+      followerEmail: planTask.follower?.email ?? null,
+    };
+
+    if (!canViewTask(enrichedActor, ownership)) {
+      throw ApiError.accessDenied("ليس لديك صلاحية الوصول إلى هذه المهمة.");
+    }
+
+    const isStandalone = !planTask.goalId;
+    const srcInfo = !isStandalone && planTask.goal
+      ? resolveGoalSourceSlug({
+          sourceType: (planTask.goal as any).sourceType,
+          toolSlug: (planTask.goal as any).toolSlug,
+          referenceType: planTask.goal.referenceType,
+          sourceRun: planTask.goal.sourceRun,
+        })
+      : null;
+
+    const effectiveDeptId =
+      planTask.goal?.department?.id ??
+      planTask.goal?.departmentId ??
+      planTask.plan?.department?.id ??
+      planTask.plan?.departmentId ??
+      null;
+    const effectiveDeptName =
+      planTask.goal?.department?.name ?? planTask.plan?.department?.name ?? null;
+    const computedProgress = planTask.status === "done" ? 100 : planTask.progress ?? 0;
+    const computedStatus = computeTaskStatus(planTask.status, computedProgress, planTask.dueDate);
+    const isMine = isTaskAssignee(enrichedActor, ownership) || isTaskFollower(enrichedActor, ownership);
+
+    return {
+      id: planTask.id,
+      title: planTask.title,
+      description: planTask.description ?? null,
+      goalId: planTask.goalId,
+      goalTitle: planTask.goal?.title ?? null,
+      goalSourceType: isStandalone ? "standalone" : srcInfo?.sourceType ?? "tool",
+      goalToolSlug: isStandalone ? null : srcInfo?.toolSlug ?? null,
+      goalSource: isStandalone ? "standalone" : srcInfo?.source ?? "swot",
+      goalReferenceType: isStandalone ? null : planTask.goal?.referenceType || srcInfo?.source || null,
+      goalReferenceDetail: isStandalone ? null : planTask.goal?.referenceDetail ?? effectiveDeptName ?? null,
+      planId: planTask.plan?.id ?? null,
+      planName: planTask.plan?.name ?? null,
+      planSourceType: planTask.plan ? "plan" : null,
+      isStandalone,
+      departmentId: isStandalone ? null : effectiveDeptId,
+      departmentName: isStandalone ? null : effectiveDeptName,
+      assigneeMemberId: planTask.assigneeMemberId,
+      assigneeName,
+      followerMemberId: planTask.followerMemberId,
+      followerName,
+      importance: normalizeImportance(planTask.priority),
+      status: computedStatus,
+      progress: computedProgress,
+      dueDate: planTask.dueDate ? planTask.dueDate.toISOString() : null,
+      weight: isStandalone ? null : planTask.weight ?? null,
+      cost: planTask.cost ?? null,
+      currency: "SAR",
+      createdAt: planTask.createdAt.toISOString(),
+      canEdit: actor.isAdmin,
+      canEditProgress: canUpdateTaskProgress(enrichedActor, ownership),
+      canDelete: actor.isAdmin,
+      isMine,
+    };
+  }
+
+  const swotTask = await prisma.swotTask.findUnique({
+    where: { id: taskId },
+    include: {
+      goal: {
+        include: {
+          department: { select: { id: true, name: true } },
+          toolRun: {
+            include: {
+              department: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!swotTask || swotTask.goal.toolRun.workspaceId !== actor.workspaceId) {
+    throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
+  }
+
+  const assigneeName = swotTask.assignee?.trim() || null;
+  const followerName = swotTask.follower?.trim() || null;
+  const ownership = { assigneeName, followerName };
+
+  if (!canViewTask(enrichedActor, ownership)) {
+    throw ApiError.accessDenied("ليس لديك صلاحية الوصول إلى هذه المهمة.");
+  }
+
+  const run = swotTask.goal.toolRun;
+  const srcInfo = resolveGoalSourceSlug({
+    sourceType: swotTask.goal.sourceType,
+    toolSlug: swotTask.goal.toolSlug || run.toolSlug,
+    referenceType: swotTask.goal.sourceType === "tool" ? (swotTask.goal.toolSlug || run.toolSlug) : swotTask.goal.sourceType,
+  });
+  const computedProgress = swotTask.status === "completed" ? 100 : swotTask.progress ?? 0;
+  const computedStatus = computeTaskStatus(swotTask.status, computedProgress, swotTask.dueDate);
+  const isMine = isTaskAssignee(enrichedActor, ownership) || isTaskFollower(enrichedActor, ownership);
+
+  return {
+    id: swotTask.id,
+    title: swotTask.title,
+    description: null,
+    goalId: swotTask.goalId,
+    goalTitle: swotTask.goal.goalText.trim(),
+    goalSourceType: srcInfo.sourceType,
+    goalToolSlug: srcInfo.toolSlug,
+    goalSource: srcInfo.source,
+    goalReferenceType: srcInfo.source,
+    goalReferenceDetail: swotTask.goal.referenceDetail || run.title,
+    planId: run.id,
+    planName: run.title,
+    planSourceType: "tool",
+    isStandalone: false,
+    departmentId: swotTask.goal.department?.id ?? run.department?.id ?? null,
+    departmentName: swotTask.goal.department?.name ?? run.department?.name ?? null,
+    assigneeMemberId: null,
+    assigneeName,
+    followerMemberId: null,
+    followerName,
+    importance: normalizeImportance(swotTask.priority),
+    status: computedStatus,
+    progress: computedProgress,
+    dueDate: swotTask.dueDate ? swotTask.dueDate.toISOString() : null,
+    weight: swotTask.weight ?? null,
+    cost: swotTask.cost ?? null,
+    currency: swotTask.currency || "SAR",
+    createdAt: swotTask.createdAt.toISOString(),
+    canEdit: actor.isAdmin,
+    canEditProgress: canUpdateTaskProgress(enrichedActor, ownership),
+    canDelete: actor.isAdmin,
+    isMine,
+  };
+}
+
+async function enrichActorIdentity(actor: Actor): Promise<Actor> {
+  if (actor.userName !== undefined && actor.userEmail !== undefined && actor.memberEmail !== undefined) {
+    return actor;
+  }
+  const [user, member] = await Promise.all([
+    prisma.user.findUnique({ where: { id: actor.userId }, select: { name: true, email: true } }),
+    prisma.workspaceMember.findUnique({ where: { id: actor.memberId }, select: { email: true } }),
+  ]);
+  return {
+    ...actor,
+    userName: user?.name ?? null,
+    userEmail: user?.email ?? null,
+    memberEmail: member?.email ?? null,
+  };
+}
+
+function assertOnlyProgressUpdateFields(input: Record<string, unknown>) {
+  const providedKeys = Object.entries(input)
+    .filter(([, value]) => value !== undefined)
+    .map(([key]) => key);
+  const allowed = new Set(["status", "progress"]);
+  if (providedKeys.length === 0 || !providedKeys.every((k) => allowed.has(k))) {
+    throw ApiError.accessDenied(
+      "يمكن للعضو تحديث حالة المهمة ونسبة إنجازها فقط، ولا يُسمح بتغيير المسؤول أو الأهمية أو التاريخ أو باقي الحقول."
+    );
+  }
+}
+
 export async function createWorkspaceTasks(
   actor: Actor,
   input: {
@@ -1773,6 +2044,10 @@ export async function createWorkspaceTasks(
     currency?: string | null;
   }
 ) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("إنشاء وإسناد المهام متاح للمالك والمدير فقط.");
+  }
+
   const linkType = parseTaskLinkType(input.linkType);
   const goalId = typeof input.goalId === "string" ? input.goalId.trim() : "";
   const isStandalone = linkType === "standalone";
@@ -2174,40 +2449,47 @@ export async function updateWorkspaceTask(
     throw ApiError.invalidInput("يجب ربط المهمة بهدف.");
   }
 
+  const enrichedActor = await enrichActorIdentity(actor);
+
   // Check PlanTask first
   const planTask = await prisma.planTask.findUnique({
     where: { id: taskId },
     include: {
       assignee: { select: memberSelect },
+      follower: { select: memberSelect },
       goal: { select: { id: true, title: true } },
-      plan: { select: { id: true, name: true } },
+      plan: { select: { id: true, name: true, workspaceId: true } },
     },
   });
 
   if (planTask) {
-    const wasStandalone = !planTask.planId;
-    const isAssignee = actor.canWrite && planTask.assigneeMemberId === actor.memberId;
-    let canEditContent: boolean;
-    if (planTask.planId) {
-      const { access } = await getPlanWithAccess(actor, planTask.planId);
-      canEditContent = access.canEditContent;
-    } else {
-      // مهمة مستقلة: يراها المنشئ والمسؤول والمعني بالمتابعة والمدير فقط
-      if (planTask.workspaceId !== actor.workspaceId) {
-        throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
-      }
-      const isCreator = planTask.createdById === actor.userId;
-      const isFollower = Boolean(planTask.followerMemberId && planTask.followerMemberId === actor.memberId);
-      if (!actor.isAdmin && !isCreator && !isAssignee && !isFollower) {
-        throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
-      }
-      canEditContent = Boolean(actor.isAdmin || (actor.canWrite && isCreator));
+    const taskWorkspaceId = planTask.plan?.workspaceId ?? planTask.workspaceId;
+    if (taskWorkspaceId !== actor.workspaceId) {
+      throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
     }
-    if (!canEditContent) {
-      const onlyProgress = Object.keys(input).every((k) => k === "status" || k === "progress");
-      if (!isAssignee || !onlyProgress) {
+
+    const wasStandalone = !planTask.planId;
+    if (!actor.isAdmin) {
+      const ownership = {
+        assigneeMemberId: planTask.assigneeMemberId,
+        assigneeName: (planTask.assignee ? toMember(planTask.assignee).name : null) || planTask.assigneeName || null,
+        assigneeEmail: planTask.assignee?.email ?? null,
+        followerMemberId: planTask.followerMemberId,
+        followerName: (planTask.follower ? toMember(planTask.follower).name : null) || planTask.followerName || null,
+        followerEmail: planTask.follower?.email ?? null,
+      };
+      const isAssignee = isTaskAssignee(enrichedActor, ownership);
+      const isFollower = isTaskFollower(enrichedActor, ownership);
+      if (!isAssignee && !isFollower) {
+        throw ApiError.accessDenied("ليس لديك صلاحية الوصول إلى هذه المهمة.");
+      }
+      if (!isAssignee) {
+        throw ApiError.accessDenied("المعني بالمتابعة يملك صلاحية المشاهدة فقط.");
+      }
+      if (!actor.canWrite) {
         throw ApiError.accessDenied("صلاحيتك لا تسمح بتعديل هذه المهمة.");
       }
+      assertOnlyProgressUpdateFields(input as Record<string, unknown>);
     }
 
     // تحديد الارتباط الجديد (تحويل بين «مستقلة» و«مرتبطة بهدف»)
@@ -2359,18 +2641,42 @@ export async function updateWorkspaceTask(
   // Otherwise check SwotTask
   const swotTask = await prisma.swotTask.findUnique({
     where: { id: taskId },
-    include: { goal: { select: { swotAnalysisId: true } } },
+    include: {
+      goal: {
+        select: {
+          swotAnalysisId: true,
+          toolRun: { select: { workspaceId: true } },
+        },
+      },
+    },
   });
 
-  if (!swotTask) {
+  if (!swotTask || swotTask.goal.toolRun.workspaceId !== actor.workspaceId) {
     throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
+  }
+
+  if (!actor.isAdmin) {
+    const ownership = {
+      assigneeName: swotTask.assignee?.trim() || null,
+      followerName: swotTask.follower?.trim() || null,
+    };
+    const isAssignee = isTaskAssignee(enrichedActor, ownership);
+    const isFollower = isTaskFollower(enrichedActor, ownership);
+    if (!isAssignee && !isFollower) {
+      throw ApiError.accessDenied("ليس لديك صلاحية الوصول إلى هذه المهمة.");
+    }
+    if (!isAssignee) {
+      throw ApiError.accessDenied("المعني بالمتابعة يملك صلاحية المشاهدة فقط.");
+    }
+    if (!actor.canWrite) {
+      throw ApiError.accessDenied("صلاحيتك لا تسمح بتعديل هذه المهمة.");
+    }
+    assertOnlyProgressUpdateFields(input as Record<string, unknown>);
   }
 
   if (requestedLinkType === "standalone") {
     throw ApiError.badRequest("لا يمكن تحويل مهمة مرتبطة بأداة تحليل إلى مهمة مستقلة. أنشئ مهمة مستقلة جديدة بدلاً من ذلك.");
   }
-
-  await getRunWithAccess(actor, swotTask.goal.swotAnalysisId, "view");
 
   let nextAssignee = input.assigneeName;
   if (input.assigneeMemberId && !nextAssignee) {
@@ -2442,6 +2748,10 @@ export async function updateWorkspaceTask(
 }
 
 export async function deleteWorkspaceTask(actor: Actor, taskId: string) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("حذف المهام متاح للمالك والمدير فقط.");
+  }
+
   const planTask = await prisma.planTask.findUnique({
     where: { id: taskId },
     select: { id: true, planId: true, workspaceId: true, createdById: true },
@@ -2496,6 +2806,7 @@ export async function buildTasksExcel(actor: Actor, filters: TaskQueryFilters = 
     { header: "الهدف التابعة له", key: "goalTitle", width: 34 },
     { header: "مرجع الهدف", key: "goalSource", width: 20 },
     { header: "الخطة", key: "planName", width: 26 },
+    { header: "القسم", key: "departmentName", width: 20 },
     { header: "المسؤول", key: "assigneeName", width: 20 },
     { header: "المعني بالمتابعة", key: "followerName", width: 20 },
     { header: "الأهمية", key: "importance", width: 14 },
@@ -2508,7 +2819,7 @@ export async function buildTasksExcel(actor: Actor, filters: TaskQueryFilters = 
 
   ws.columns = columns;
 
-  ws.mergeCells("A1:L1");
+  ws.mergeCells("A1:M1");
   const titleCell = ws.getCell("A1");
   titleCell.value = "سجل إدارة المهام — جميع الخطط";
   titleCell.font = { name: "Cairo", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
@@ -2532,6 +2843,7 @@ export async function buildTasksExcel(actor: Actor, filters: TaskQueryFilters = 
       goalTitle: t.isStandalone ? "مهمة مستقلة" : t.goalTitle,
       goalSource: t.isStandalone ? "—" : sourceLabelAr(t.goalSource),
       planName: t.planName || "—",
+      departmentName: t.departmentName || "—",
       assigneeName: t.assigneeName || "—",
       followerName: t.followerName || "—",
       importance: importanceLabelAr(t.importance),

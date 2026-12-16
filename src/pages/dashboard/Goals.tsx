@@ -28,31 +28,36 @@ import {
   useSourceFilterConfig,
 } from '@/components/ui/filters';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import {
+  GROUP_BG,
+  GROUP_ACCENTS,
+  UNIFIED_TABLE_CLASSES,
+  UNIFIED_STATUS_STYLES,
+  UNIFIED_PILL_BASE,
+  ManagementPageHeader,
+  ManagementQuickTabs,
+  UnifiedProgressBar,
+  ManagementTableSkeleton,
+  ManagementErrorState,
+  ManagementEmptyState,
+  ManagementPagination,
+} from '@/components/dashboard/ManagementPagePrimitives';
 import { formatDate, formatNumber } from '@/utils/formatters';
 import { toast } from 'react-hot-toast';
 import {
   Target,
   Plus,
-  Download,
-  LayoutGrid,
-  Table2,
   Briefcase,
   Building2,
   CheckCircle2,
   Clock,
-  Circle,
   Pencil,
   Trash2,
   ExternalLink,
   X,
-  Loader2,
   ListChecks,
   User,
   Calendar,
-  AlertCircle,
-  RotateCcw,
-  ChevronRight,
-  ChevronLeft,
 } from 'lucide-react';
 
 // ——————————————————————————————————————————————
@@ -62,11 +67,11 @@ import {
 const SOURCE_BADGES: Record<string, { label: string; className: string }> = {
   management: {
     label: 'الإدارة',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
   kpi: {
     label: 'KPI',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className: 'bg-amber-100 text-amber-800 border-amber-200',
   },
   custom: {
     label: 'مخصص',
@@ -74,32 +79,35 @@ const SOURCE_BADGES: Record<string, { label: string; className: string }> = {
   },
   swot: {
     label: 'تحليل SWOT',
-    className: 'bg-sky-50 text-sky-700 border-sky-200',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
   },
   pest: {
     label: 'تحليل PEST',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
   },
   pestel: {
     label: 'تحليل PEST',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
   },
   porter: {
     label: 'تحليل قوى بورتر',
-    className: 'bg-violet-50 text-violet-700 border-violet-200',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
   },
   'feasibility-study': {
     label: 'دراسة الجدوى',
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
   },
 };
 
-export function renderGoalSourceBadge(goal: {
-  source: string;
-  sourceType: string;
-  referenceDetail?: string | null;
-  sourceRun?: { id: string; title: string; toolSlug: string } | null;
-}) {
+export function renderGoalSourceBadge(
+  goal: {
+    source: string;
+    sourceType: string;
+    referenceDetail?: string | null;
+    sourceRun?: { id: string; title: string; toolSlug: string } | null;
+  },
+  allowOpenTool: boolean = true
+) {
   const key = (goal.sourceType === 'custom' ? 'custom' : goal.source || 'swot').toLowerCase();
   const meta = SOURCE_BADGES[key] || {
     label: key.toUpperCase(),
@@ -107,34 +115,32 @@ export function renderGoalSourceBadge(goal: {
   };
 
   const runHref =
-    goal.sourceRun && goal.sourceType === 'tool'
+    allowOpenTool && goal.sourceRun && goal.sourceType === 'tool'
       ? goal.sourceRun.toolSlug === 'swot'
         ? `/tools/swot/${goal.sourceRun.id}/strategies`
         : `/tools/${goal.sourceRun.toolSlug}?runId=${goal.sourceRun.id}`
       : null;
 
   return (
-    <div className="flex flex-col items-start gap-1 max-w-[180px]">
+    <div className="flex flex-col items-center gap-1 max-w-[160px] mx-auto">
       {runHref ? (
         <Link
           href={runHref}
           onClick={(e) => e.stopPropagation()}
-          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${meta.className} hover:opacity-85 transition-opacity`}
+          className={`${UNIFIED_PILL_BASE} gap-1 ${meta.className} hover:opacity-85 transition-opacity`}
           title="فتح التحليل الأصلي"
         >
           <span>{meta.label}</span>
           <ExternalLink size={10} />
         </Link>
       ) : (
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${meta.className}`}
-        >
+        <span className={`${UNIFIED_PILL_BASE} ${meta.className}`}>
           {meta.label}
         </span>
       )}
       {goal.referenceDetail ? (
         <span
-          className="text-[11px] text-slate-500 truncate max-w-full"
+          className="text-[11px] text-gray-500 truncate max-w-full"
           title={goal.referenceDetail}
         >
           {goal.referenceDetail}
@@ -150,26 +156,26 @@ const GOAL_STATUS_META: Record<
 > = {
   completed: {
     label: 'مكتمل',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: UNIFIED_STATUS_STYLES.completed,
     dotColor: '#10B981',
   },
   in_progress: {
     label: 'قيد التنفيذ',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    dotColor: '#3B82F6',
+    badgeClass: UNIFIED_STATUS_STYLES.in_progress,
+    dotColor: '#1A4BE6',
   },
   not_started: {
     label: 'لم يبدأ',
-    badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
-    dotColor: '#94A3B8',
+    badgeClass: UNIFIED_STATUS_STYLES.not_started,
+    dotColor: '#8792A8',
   },
 };
 
 const TASK_STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  completed: { label: 'أُنجزت', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  in_progress: { label: 'قيد الإنجاز', className: 'bg-blue-50 text-blue-700 border-blue-200' },
-  overdue: { label: 'متأخرة', className: 'bg-red-50 text-red-700 border-red-200' },
-  not_started: { label: 'لم تبدأ', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  completed: { label: 'أُنجزت', className: UNIFIED_STATUS_STYLES.completed },
+  in_progress: { label: 'قيد الإنجاز', className: UNIFIED_STATUS_STYLES.in_progress },
+  overdue: { label: 'متأخرة', className: UNIFIED_STATUS_STYLES.overdue },
+  not_started: { label: 'لم تبدأ', className: UNIFIED_STATUS_STYLES.not_started },
 };
 
 // ——————————————————————————————————————————————
@@ -178,6 +184,7 @@ const TASK_STATUS_BADGE: Record<string, { label: string; className: string }> = 
 
 interface GoalDetailDrawerProps {
   goal: UnifiedGoalItem | null;
+  allowOpenTool: boolean;
   onClose: () => void;
   onEdit: (goal: UnifiedGoalItem) => void;
   onDelete: (goal: UnifiedGoalItem) => void;
@@ -186,6 +193,7 @@ interface GoalDetailDrawerProps {
 
 const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
   goal,
+  allowOpenTool,
   onClose,
   onEdit,
   onDelete,
@@ -211,7 +219,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100 bg-slate-50/60">
           <div className="flex items-start gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-black text-sm shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-black text-sm shrink-0">
               #{formatNumber(goal.goalNumber)}
             </span>
             <div className="min-w-0">
@@ -244,7 +252,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <span className="text-[11px] text-slate-400 block mb-1">مرجع الهدف</span>
-              {renderGoalSourceBadge(goal)}
+              {renderGoalSourceBadge(goal, allowOpenTool)}
             </div>
             <div>
               <span className="text-[11px] text-slate-400 block mb-1">الخطة التابع لها</span>
@@ -271,13 +279,13 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
           <div className="p-4 rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700">نسبة إنجاز الهدف</span>
-              <span className="text-sm font-black text-emerald-700">
+              <span className="text-sm font-black text-indigo-700 tabular-nums">
                 {formatNumber(goal.progress)}%
               </span>
             </div>
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                className="h-full bg-indigo-600 rounded-full transition-all duration-300"
                 style={{ width: `${Math.min(100, Math.max(0, goal.progress))}%` }}
               />
             </div>
@@ -291,29 +299,33 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <ListChecks size={16} className="text-emerald-600" />
+                <ListChecks size={16} className="text-indigo-600" />
                 <span>مهام الهدف ({formatNumber(goal.tasks.length)})</span>
               </h4>
-              <button
-                type="button"
-                onClick={() => onAddTask(goal)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors"
-              >
-                <Plus size={13} />
-                <span>إضافة مهمة لهذا الهدف</span>
-              </button>
+              {goal.canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onAddTask(goal)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                >
+                  <Plus size={13} />
+                  <span>إضافة مهمة لهذا الهدف</span>
+                </button>
+              )}
             </div>
 
             {goal.tasks.length === 0 ? (
               <div className="py-8 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
                 <p className="text-xs text-slate-500 mb-2">لا توجد مهام مسجلة تحت هذا الهدف حتى الآن.</p>
-                <button
-                  type="button"
-                  onClick={() => onAddTask(goal)}
-                  className="text-xs font-bold text-indigo-600 hover:underline"
-                >
-                  + أضف أول مهمة الآن
-                </button>
+                {goal.canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onAddTask(goal)}
+                    className="text-xs font-bold text-indigo-600 hover:underline"
+                  >
+                    + أضف أول مهمة الآن
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -349,11 +361,11 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-emerald-600 rounded-full"
+                            className="h-full bg-indigo-600 rounded-full"
                             style={{ width: `${t.progress}%` }}
                           />
                         </div>
-                        <span className="text-xs font-bold text-slate-700 w-9 text-left">
+                        <span className="text-xs font-bold text-slate-700 w-9 text-left tabular-nums">
                           {formatNumber(t.progress)}%
                         </span>
                       </div>
@@ -388,7 +400,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
                   onClose();
                   onDelete(goal);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
               >
                 <Trash2 size={13} />
                 <span>حذف</span>
@@ -399,7 +411,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
           <div className="flex items-center gap-2">
             <Link
               href={`/dashboard/plans/${goal.planId}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs"
             >
               <ExternalLink size={13} />
               <span>فتح الخطة</span>
@@ -429,8 +441,9 @@ export default function GoalsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { workspace, isLoading: wsLoading } = useWorkspace();
   const isSessionReady = isAuthenticated && !authLoading && !wsLoading && Boolean(workspace?.id);
+  const isAdmin = workspace?.role === 'owner' || workspace?.role === 'admin';
   const { data: departments = [] } = useDepartments();
-  const { data: orgMembers } = useOrgMembers(isSessionReady);
+  const { data: orgMembers } = useOrgMembers(isSessionReady && isAdmin);
 
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [search, setSearch] = useState('');
@@ -476,8 +489,8 @@ export default function GoalsPage() {
     if (typeof router.query.planId === 'string') setPlanFilter(router.query.planId);
     if (typeof router.query.departmentId === 'string') setDeptFilter(router.query.departmentId);
     if (typeof router.query.status === 'string') setStatusFilter(router.query.status);
-    if (router.query.action === 'new') setModalOpen(true);
-  }, [router.isReady, router.query]);
+    if (router.query.action === 'new' && isAdmin) setModalOpen(true);
+  }, [router.isReady, router.query, isAdmin]);
 
   const queryParams = useMemo(
     () => ({
@@ -548,8 +561,8 @@ export default function GoalsPage() {
       isAllOptionLabel: 'كل الحالات',
       options: [
         { value: 'completed', label: 'مكتمل', dotColor: '#10B981' },
-        { value: 'in_progress', label: 'قيد التنفيذ', dotColor: '#3B82F6' },
-        { value: 'not_started', label: 'لم يبدأ', dotColor: '#94A3B8' },
+        { value: 'in_progress', label: 'قيد التنفيذ', dotColor: '#1A4BE6' },
+        { value: 'not_started', label: 'لم يبدأ', dotColor: '#8792A8' },
       ],
     });
 
@@ -660,94 +673,74 @@ export default function GoalsPage() {
       </Head>
 
       <div className="space-y-6" dir="rtl">
-        {/* Top Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
-              <Target size={22} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">سجل الأهداف</h2>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {formatNumber(data?.total ?? 0)} هدف
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                متوسط الإنجاز العام: {formatNumber(data?.summary?.avgProgress ?? 0)}%
-              </p>
-            </div>
-          </div>
+        {/* Top Action Bar (موحّد مع صفحة إدارة المهام) */}
+        <ManagementPageHeader
+          icon={Target}
+          title="إدارة الأهداف"
+          count={data?.allCount ?? data?.total ?? 0}
+          countLabel="هدف"
+          subtitle={`متوسط الإنجاز العام: ${formatNumber(data?.summary?.avgProgress ?? 0)}% • مكتملة: ${formatNumber(data?.summary?.completedGoals ?? 0)} • قيد التنفيذ: ${formatNumber(data?.summary?.inProgressGoals ?? 0)}`}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onExportExcel={handleExportExcel}
+          exportDisabled={goals.length === 0}
+          exporting={exporting}
+          addLabel={isAdmin ? 'إضافة هدف' : undefined}
+          onAdd={
+            isAdmin
+              ? () => {
+                  setEditingGoal(null);
+                  setModalOpen(true);
+                }
+              : undefined
+          }
+        />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* View Toggle (Table / Cards) */}
-            <div
-              className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200"
-              role="group"
-              aria-label="تبديل طريقة العرض"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Table2 size={14} />
-                <span>جدول</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  viewMode === 'cards'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <LayoutGrid size={14} />
-                <span>بطاقات</span>
-              </button>
-            </div>
-
-            {/* Export to Excel */}
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={exporting || goals.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-700 bg-white border border-emerald-300 hover:bg-emerald-50 disabled:opacity-50 transition-colors"
-            >
-              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-              <span>تصدير إلى Excel</span>
-            </button>
-
-            {/* Add Goal Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setEditingGoal(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs"
-            >
-              <Plus size={16} />
-              <span>إضافة هدف</span>
-            </button>
-          </div>
-        </div>
-
-        {/* FilterBar (مثبّت في الأعلى عند التمرير) */}
-        <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-sm p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+        {/* Quick Tabs + FilterBar (مدمج بسطر واحد للفلاتر دون فراغات زائدة) */}
+        <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-sm p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
           <FilterBar
+            compact={true}
+            leadingSlot={
+              <ManagementQuickTabs
+                ariaLabel="تبويبات الأهداف السريعة"
+                activeKey={
+                  statusFilter === 'in_progress' || statusFilter === 'completed'
+                    ? statusFilter
+                    : 'all'
+                }
+                onChange={(nextKey) => {
+                  setPage(1);
+                  setStatusFilter(nextKey === 'all' ? '' : nextKey);
+                }}
+                tabs={[
+                  {
+                    key: 'all',
+                    label: 'كل الأهداف',
+                    count: data?.allCount ?? data?.summary?.totalGoals ?? totalGoals,
+                    icon: Target,
+                  },
+                  {
+                    key: 'in_progress',
+                    label: 'قيد التنفيذ',
+                    count: data?.summary?.inProgressGoals ?? 0,
+                    icon: Clock,
+                  },
+                  {
+                    key: 'completed',
+                    label: 'المكتملة',
+                    count: data?.summary?.completedGoals ?? 0,
+                    icon: CheckCircle2,
+                  },
+                ]}
+              />
+            }
             filters={filterConfigs}
             values={filterValues}
             onChange={handleFilterChange}
             onClearAll={handleClearAll}
             searchValue={search}
             onSearchChange={setSearch}
-            searchPlaceholder="ابحث في نص الهدف، المرجع، أو الخطة..."
+            searchPlaceholder="ابحث في الهدف، المرجع، أو الخطة..."
             totalResults={totalGoals}
             resultsLabel="هدف"
             isLoading={isFetching}
@@ -757,204 +750,170 @@ export default function GoalsPage() {
 
         {/* Content: Skeleton / Error / Empty / Table or Cards */}
         {!isSessionReady || (isLoading && !data) ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden" aria-busy="true" aria-label="جاري تحميل الأهداف">
-            <div className="h-11 bg-emerald-800/90" />
-            <div className="divide-y divide-slate-100">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-3 px-4 py-4 items-center animate-pulse">
-                  <div className="col-span-1 h-4 bg-slate-200 rounded-md" />
-                  <div className="col-span-4 h-4 bg-slate-200 rounded-md" />
-                  <div className="col-span-2 h-6 bg-slate-100 rounded-lg" />
-                  <div className="col-span-2 h-4 bg-slate-100 rounded-md" />
-                  <div className="col-span-2 h-4 bg-slate-200 rounded-full" />
-                  <div className="col-span-1 h-4 bg-slate-100 rounded-md" />
-                </div>
-              ))}
-            </div>
-          </div>
+          <ManagementTableSkeleton label="جاري تحميل الأهداف" />
         ) : isError && !data ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-10 text-center flex flex-col items-center">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3">
-              <AlertCircle size={22} />
-            </div>
-            <p className="text-sm font-bold text-slate-900 mb-1">تعذّر تحميل قائمة الأهداف</p>
-            <p className="text-xs text-slate-500 mb-4">حدث تأخر مؤقت في الاتصال بالخادم. يمكنك إعادة المحاولة دون فقدان الفلاتر الحالية.</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
-            >
-              <RotateCcw size={14} />
-              <span>إعادة المحاولة</span>
-            </button>
-          </div>
+          <ManagementErrorState
+            title="تعذّر تحميل قائمة الأهداف"
+            onRetry={() => refetch()}
+          />
         ) : goals.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center flex flex-col items-center">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-              <Target size={26} />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 mb-1">لا توجد أهداف مطابقة</h3>
-            <p className="text-xs text-slate-500 max-w-md mb-5">
-              يمكنك إضافة هدف جديد وربطه بأي خطة تشغيلية أو تغيير خيارات الفلترة الحالية.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingGoal(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
-            >
-              <Plus size={15} />
-              <span>إضافة هدف</span>
-            </button>
-          </div>
+          <ManagementEmptyState
+            icon={Target}
+            title="لا توجد أهداف مطابقة"
+            description={
+              isAdmin
+                ? 'يمكنك إضافة هدف جديد وربطه بأي خطة تشغيلية أو تغيير خيارات الفلترة الحالية.'
+                : 'لا توجد أهداف مرتبطة بمهامك حالياً ضمن الفلاتر المحددة.'
+            }
+            actionLabel={isAdmin ? 'إضافة هدف' : undefined}
+            onAction={
+              isAdmin
+                ? () => {
+                    setEditingGoal(null);
+                    setModalOpen(true);
+                  }
+                : undefined
+            }
+          />
         ) : viewMode === 'table' ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse">
-                <thead>
-                  <tr className="bg-emerald-800 text-white text-xs font-bold">
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-20 text-center">
-                      رقم الهدف
+          <div className={UNIFIED_TABLE_CLASSES.shell}>
+            <table className="w-full min-w-[1080px] border-collapse">
+              <thead>
+                <tr className={UNIFIED_TABLE_CLASSES.theadRow}>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-20`}>
+                    رقم الهدف
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[230px]`}>
+                    الهدف
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[130px]`}>
+                    مرجع الهدف
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[150px]`}>
+                    الخطة التابع لها
+                  </th>
+                  {hasDepartments && (
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[115px]`}>
+                      الإدارة / القسم
                     </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 min-w-[240px]">
-                      الهدف
-                    </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-44">
-                      مرجع الهدف
-                    </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-48">
-                      الخطة التابع لها
-                    </th>
-                    {hasDepartments && (
-                      <th className="py-3.5 px-4 border-l border-emerald-700/60 w-36">
-                        القسم
-                      </th>
-                    )}
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-28 text-center">
-                      عدد المهام
-                    </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-36 text-center">
-                      نسبة الإنجاز
-                    </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-28 text-center">
-                      الحالة
-                    </th>
-                    <th className="py-3.5 px-4 border-l border-emerald-700/60 w-32 text-center">
-                      تاريخ الإنشاء
-                    </th>
-                    <th className="py-3.5 px-4 w-28 text-center">إجراءات</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {goals.map((g) => {
-                    const stMeta = GOAL_STATUS_META[g.status] || GOAL_STATUS_META.not_started;
-                    return (
-                      <tr
-                        key={g.id}
-                        onClick={() => setSelectedGoal(g)}
-                        className="hover:bg-emerald-50/40 cursor-pointer transition-colors group"
+                  )}
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-24`}>
+                    عدد المهام
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                    نسبة الإنجاز
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                    الحالة
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                    تاريخ الإنشاء
+                  </th>
+                  <th className={`${UNIFIED_TABLE_CLASSES.th} w-28`}>
+                    إجراءات
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={UNIFIED_TABLE_CLASSES.tbody}>
+                {goals.map((g, idx) => {
+                  const stMeta = GOAL_STATUS_META[g.status] || GOAL_STATUS_META.not_started;
+                  const bg = GROUP_BG[idx % GROUP_BG.length];
+                  const accentColor = GROUP_ACCENTS[idx % GROUP_ACCENTS.length];
+                  return (
+                    <tr
+                      key={g.id}
+                      onClick={() => setSelectedGoal(g)}
+                      style={{ backgroundColor: bg }}
+                      className={`border-t border-t-gray-300 ${UNIFIED_TABLE_CLASSES.tr} cursor-pointer group`}
+                    >
+                      <td
+                        style={{ backgroundColor: bg, borderInlineStart: `4px solid ${accentColor}` }}
+                        className={`${UNIFIED_TABLE_CLASSES.td} font-bold text-gray-700 tabular-nums`}
                       >
-                        <td className="py-3.5 px-4 text-center font-bold text-slate-600">
-                          {formatNumber(g.goalNumber)}
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900 leading-relaxed">
-                          <div className="line-clamp-2" title={g.title}>
-                            {g.title}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">{renderGoalSourceBadge(g)}</td>
-                        <td
-                          className="py-3.5 px-4"
-                          onClick={(e) => e.stopPropagation()}
+                        {formatNumber(g.goalNumber)}
+                      </td>
+                      <td className={`${UNIFIED_TABLE_CLASSES.td} text-right font-semibold text-gray-900 leading-relaxed`}>
+                        <div className="line-clamp-2" title={g.title}>
+                          {g.title}
+                        </div>
+                      </td>
+                      <td className={UNIFIED_TABLE_CLASSES.td}>{renderGoalSourceBadge(g, isAdmin)}</td>
+                      <td
+                        className={`${UNIFIED_TABLE_CLASSES.td} font-semibold`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link
+                          href={`/dashboard/plans/${g.planId}`}
+                          className="text-emerald-800 hover:underline inline-flex items-center gap-1"
                         >
+                          <span className="truncate max-w-[150px]" title={g.planName}>
+                            {g.planName}
+                          </span>
+                        </Link>
+                      </td>
+                      {hasDepartments && (
+                        <td className={`${UNIFIED_TABLE_CLASSES.td} font-semibold text-gray-800`}>
+                          {g.departmentName || '—'}
+                        </td>
+                      )}
+                      <td className={`${UNIFIED_TABLE_CLASSES.td} font-bold text-gray-800 tabular-nums`}>
+                        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-800">
+                          {formatNumber(g.tasksCount)}
+                        </span>
+                      </td>
+                      <td className={UNIFIED_TABLE_CLASSES.td}>
+                        <UnifiedProgressBar value={g.progress} />
+                      </td>
+                      <td className={UNIFIED_TABLE_CLASSES.td}>
+                        <span className={`${UNIFIED_PILL_BASE} ${stMeta.badgeClass}`}>
+                          {stMeta.label}
+                        </span>
+                      </td>
+                      <td className={`${UNIFIED_TABLE_CLASSES.td} text-gray-600 tabular-nums`}>
+                        {formatDate(g.createdAt)}
+                      </td>
+                      <td
+                        className={UNIFIED_TABLE_CLASSES.td}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
                           <Link
                             href={`/dashboard/plans/${g.planId}`}
-                            className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                            className="p-1.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-600 hover:text-emerald-700 hover:bg-white transition-colors"
+                            title="فتح الخطة"
                           >
-                            <Briefcase size={13} className="shrink-0" />
-                            <span className="truncate max-w-[160px]" title={g.planName}>
-                              {g.planName}
-                            </span>
+                            <ExternalLink size={13} />
                           </Link>
-                        </td>
-                        {hasDepartments && (
-                          <td className="py-3.5 px-4 text-slate-600">
-                            {g.departmentName || '—'}
-                          </td>
-                        )}
-                        <td className="py-3.5 px-4 text-center font-bold text-slate-700">
-                          <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                            {formatNumber(g.tasksCount)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex flex-col items-center gap-1">
-                            <span className="font-bold text-slate-800">
-                              {formatNumber(g.progress)}%
-                            </span>
-                            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-emerald-600 rounded-full"
-                                style={{ width: `${Math.min(100, Math.max(0, g.progress))}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stMeta.badgeClass}`}
-                          >
-                            {stMeta.label}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center text-slate-500">
-                          {formatDate(g.createdAt)}
-                        </td>
-                        <td
-                          className="py-3.5 px-4 text-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="inline-flex items-center gap-1">
-                            <Link
-                              href={`/dashboard/plans/${g.planId}`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
-                              title="فتح الخطة"
+                          {g.canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingGoal(g);
+                                setModalOpen(true);
+                              }}
+                              className="p-1.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-600 hover:text-emerald-700 hover:bg-white transition-colors"
+                              title="تعديل الهدف"
                             >
-                              <ExternalLink size={14} />
-                            </Link>
-                            {g.canEdit && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingGoal(g);
-                                  setModalOpen(true);
-                                }}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                                title="تعديل الهدف"
-                              >
-                                <Pencil size={14} />
-                              </button>
-                            )}
-                            {g.canDelete && (
-                              <button
-                                type="button"
-                                onClick={() => setDeletingGoal(g)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                title="حذف الهدف"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                              <Pencil size={13} />
+                            </button>
+                          )}
+                          {g.canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingGoal(g)}
+                              className="p-1.5 rounded-md bg-white/75 border border-gray-200/80 text-gray-600 hover:text-rose-600 hover:bg-white transition-colors"
+                              title="حذف الهدف"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           /* Cards View */
@@ -965,17 +924,15 @@ export default function GoalsPage() {
                 <div
                   key={g.id}
                   onClick={() => setSelectedGoal(g)}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer flex flex-col justify-between gap-4"
+                  className={`${UNIFIED_TABLE_CLASSES.card} cursor-pointer`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-black">
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-black tabular-nums">
                         #{formatNumber(g.goalNumber)}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stMeta.badgeClass}`}
-                        >
+                        <span className={`${UNIFIED_PILL_BASE} ${stMeta.badgeClass}`}>
                           {stMeta.label}
                         </span>
                       </div>
@@ -986,7 +943,7 @@ export default function GoalsPage() {
                     </h3>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      {renderGoalSourceBadge(g)}
+                      {renderGoalSourceBadge(g, isAdmin)}
                       <div
                         className="text-xs"
                         onClick={(e) => e.stopPropagation()}
@@ -1008,13 +965,13 @@ export default function GoalsPage() {
                         <span className="text-slate-500">
                           المهام: {formatNumber(g.tasksDone)} / {formatNumber(g.tasksCount)}
                         </span>
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-bold text-emerald-700 tabular-nums">
                           {formatNumber(g.progress)}%
                         </span>
                       </div>
                       <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-emerald-600 rounded-full"
+                          className="h-full bg-emerald-500 rounded-full"
                           style={{ width: `${Math.min(100, Math.max(0, g.progress))}%` }}
                         />
                       </div>
@@ -1024,7 +981,7 @@ export default function GoalsPage() {
                       className="flex items-center justify-between text-[11px] text-slate-400"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <span>{formatDate(g.createdAt)}</span>
+                      <span className="tabular-nums">{formatDate(g.createdAt)}</span>
                       <div className="flex items-center gap-1">
                         <Link
                           href={`/dashboard/plans/${g.planId}`}
@@ -1039,7 +996,7 @@ export default function GoalsPage() {
                               setEditingGoal(g);
                               setModalOpen(true);
                             }}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                             title="تعديل"
                           >
                             <Pencil size={13} />
@@ -1049,7 +1006,7 @@ export default function GoalsPage() {
                           <button
                             type="button"
                             onClick={() => setDeletingGoal(g)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                             title="حذف"
                           >
                             <Trash2 size={13} />
@@ -1065,42 +1022,16 @@ export default function GoalsPage() {
         )}
 
         {/* ترقيم صفحات الأهداف */}
-        {totalPages > 1 && (
-          <div
-            className={`flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-xs text-xs transition-opacity ${
-              isPlaceholderData ? 'opacity-60' : 'opacity-100'
-            }`}
-          >
-            <span className="text-slate-500 font-medium">
-              عرض {formatNumber((page - 1) * GOALS_PAGE_SIZE + 1)}–
-              {formatNumber(Math.min(page * GOALS_PAGE_SIZE, totalGoals))} من أصل{' '}
-              {formatNumber(totalGoals)} هدف
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1 || isFetching}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
-              >
-                <ChevronRight size={14} />
-                <span>السابق</span>
-              </button>
-              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
-                {formatNumber(page)} / {formatNumber(totalPages)}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages || isFetching}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
-              >
-                <span>التالي</span>
-                <ChevronLeft size={14} />
-              </button>
-            </div>
-          </div>
-        )}
+        <ManagementPagination
+          page={page}
+          totalPages={totalPages}
+          pageSize={GOALS_PAGE_SIZE}
+          totalItems={totalGoals}
+          itemLabel="هدف"
+          isFetching={isFetching}
+          isPlaceholderData={isPlaceholderData}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Add / Edit Goal Modal (Shared GoalFormModal) */}
@@ -1123,17 +1054,21 @@ export default function GoalsPage() {
             ? goals.find((g) => g.id === selectedGoal.id) ?? selectedGoal
             : null
         }
+        allowOpenTool={isAdmin}
         onClose={() => setSelectedGoal(null)}
         onEdit={(g) => {
           setEditingGoal(g);
           setModalOpen(true);
         }}
         onDelete={(g) => setDeletingGoal(g)}
-        onAddTask={(g) => setTaskTargetGoal(g)}
+        onAddTask={(g) => {
+          if (!isAdmin || !g.canEdit) return;
+          setTaskTargetGoal(g);
+        }}
       />
 
       {/* Unified Add Task Modal for Selected Goal */}
-      {taskTargetGoal && (
+      {isAdmin && taskTargetGoal && (
         <TaskFormModal
           open={Boolean(taskTargetGoal)}
           onClose={() => setTaskTargetGoal(null)}

@@ -32,7 +32,7 @@ import type {
  */
 
 /** اسم المنصة كما يظهر في التقرير المصدَّر */
-export const PLATFORM_NAME = "Feasibility Suite"
+export const PLATFORM_NAME = "Enterplan"
 
 /** عرض كل ربع: العنوان، وصفه، وألوانه */
 export const QUADRANTS: {
@@ -159,7 +159,7 @@ export const DISCLAIMER_TEXT =
 /** وصف مصدر التوليد بلغة يفهمها المستخدم النهائي */
 export const sourceLabel = (analysis: SwotAnalysis): string =>
   analysis.source === "ai"
-    ? "مُعدّ بالذكاء الاصطناعي بناءً على بيانات مشروعك"
+    ? "مُعدّ تلقائياً بناءً على بيانات مشروعك"
     : "مُعدّ بقواعد تحليل جاهزة حسب قطاع مشروعك ومرحلته"
 
 // ─────────────────────────────────────────────────────────────

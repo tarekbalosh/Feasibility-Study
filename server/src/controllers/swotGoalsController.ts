@@ -1,13 +1,15 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma";
+import { canViewTask } from "../services/accessService";
 import { cleanCustomSourceLabel, resolveCanonicalCustomLabel } from "../services/planService";
 
 export const getGoalsBySwotAnalysisId = async (req: Request, res: Response) => {
   try {
     const { swotAnalysisId } = req.params;
     const workspaceId = req.workspace?.id;
+    const actor = req.actor;
 
-    if (!workspaceId) {
+    if (!workspaceId || !actor) {
       return res.status(401).json({ message: "Workspace required." });
     }
 
@@ -26,10 +28,22 @@ export const getGoalsBySwotAnalysisId = async (req: Request, res: Response) => {
       return res.status(200).json({ goals: [] });
     }
 
-    const goals = await prisma.swotCustomGoal.findMany({
+    if (actor.isAdmin) {
+      const goals = await prisma.swotCustomGoal.findMany({
+        where: { swotAnalysisId: toolRun.id },
+        orderBy: { createdAt: 'asc' }
+      });
+      return res.status(200).json({ goals });
+    }
+
+    const rawGoals = await prisma.swotCustomGoal.findMany({
       where: { swotAnalysisId: toolRun.id },
+      include: { tasks: { select: { assignee: true, follower: true } } },
       orderBy: { createdAt: 'asc' }
     });
+    const goals = rawGoals
+      .filter((g) => g.tasks.some((t) => canViewTask(actor, { assigneeName: t.assignee, followerName: t.follower })))
+      .map(({ tasks: _ignored, ...goal }) => goal);
 
     return res.status(200).json({ goals });
   } catch (error) {
@@ -43,6 +57,9 @@ export const createGoal = async (req: Request, res: Response) => {
     const { swotAnalysisId } = req.params;
     const workspaceId = req.workspace?.id;
     const userId = req.user?.userId;
+    if (!req.actor?.isAdmin) {
+      return res.status(403).json({ message: "إنشاء الأهداف متاح للمالك والمدير فقط." });
+    }
     const {
       goalText,
       sourceType,
@@ -169,6 +186,9 @@ export const updateGoal = async (req: Request, res: Response) => {
     if (!workspaceId) {
       return res.status(401).json({ message: "Workspace required." });
     }
+    if (!req.actor?.isAdmin) {
+      return res.status(403).json({ message: "تعديل الأهداف متاح للمالك والمدير فقط." });
+    }
 
     const goalToUpdate = await prisma.swotCustomGoal.findUnique({
       where: { id },
@@ -229,6 +249,9 @@ export const deleteGoal = async (req: Request, res: Response) => {
 
     if (!workspaceId) {
       return res.status(401).json({ message: "Workspace required." });
+    }
+    if (!req.actor?.isAdmin) {
+      return res.status(403).json({ message: "حذف الأهداف متاح للمالك والمدير فقط." });
     }
     
     const goalToDelete = await prisma.swotCustomGoal.findUnique({

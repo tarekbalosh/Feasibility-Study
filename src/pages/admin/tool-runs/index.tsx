@@ -29,7 +29,7 @@ export default function AdminToolRuns() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">سجل استخدام الأدوات</h1>
-            <p className="text-gray-500 mt-1">تتبع عمليات توليد الذكاء الاصطناعي</p>
+            <p className="text-gray-500 mt-1">تتبع عمليات تشغيل الأدوات</p>
           </div>
           <SourceFilter
             value={source}

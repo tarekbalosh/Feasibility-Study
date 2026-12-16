@@ -593,7 +593,7 @@ export const PestTable: React.FC<PestTableProps> = ({
                   rows={3}
                   value={metaDesc}
                   onChange={(e) => setMetaDesc(e.target.value)}
-                  placeholder="نبذة عن المشروع لمساعدة الذكاء الاصطناعي في تقديم تحليلات دقيقة..."
+                  placeholder="نبذة عن المشروع للحصول على تحليلات أكثر دقة..."
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium resize-none"
                 />
               </div>

@@ -713,7 +713,7 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
             type="button"
             onClick={() => void handleGeneratePlan()}
             disabled={isGeneratingPlan || allGoalsList.length === 0}
-            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
           >
             {isGeneratingPlan ? (
               <>

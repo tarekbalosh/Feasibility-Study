@@ -52,7 +52,7 @@ const VARIANT_STYLES: Record<
   info: {
     circle:
       "bg-indigo-50 ring-4 ring-indigo-100/90 dark:bg-indigo-500/15 dark:ring-indigo-500/20",
-    iconColor: "text-[#5452F6] dark:text-indigo-400",
+    iconColor: "text-[#1A4BE6] dark:text-indigo-400",
     Icon: Info,
   },
 }
@@ -137,7 +137,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const isCancelPrimary = primaryAction === "cancel"
 
   const focusRingClass =
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5452F6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A4BE6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
 
   const cancelButton = (
     <button
@@ -145,11 +145,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       type="button"
       onClick={onCancel}
       className={clsx(
-        "w-full min-h-[44px] inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[0.98]",
+        "w-full min-h-[42px] inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors duration-150",
         focusRingClass,
         isCancelPrimary
-          ? "sm:flex-[1.3] bg-[#5452F6] hover:bg-[#4338CA] text-white shadow-md shadow-indigo-500/20"
-          : "sm:flex-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200"
+          ? "sm:flex-[1.3] bg-brand-blue hover:bg-brand-blue-hover text-white shadow-sm"
+          : "sm:flex-1 border border-line dark:border-slate-700 bg-surface dark:bg-slate-800 hover:bg-surface-subtle hover:border-line-strong dark:hover:bg-slate-700/70 text-ink dark:text-slate-200"
       )}
     >
       {cancelLabel}
@@ -162,15 +162,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       type="button"
       onClick={onConfirm}
       className={clsx(
-        "w-full min-h-[44px] inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[0.98]",
+        "w-full min-h-[42px] inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors duration-150",
         focusRingClass,
         resolvedVariant === "danger" && !isCancelPrimary
-          ? "sm:flex-[1.3] bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20"
+          ? "sm:flex-[1.3] bg-danger hover:bg-red-600 text-white shadow-sm"
           : resolvedVariant === "danger"
-          ? "sm:flex-1 border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400"
+          ? "sm:flex-1 border border-red-200 dark:border-red-900/60 bg-surface dark:bg-slate-800 hover:bg-danger-light dark:hover:bg-red-950/40 text-red-600 dark:text-red-400"
           : !isCancelPrimary
-          ? "sm:flex-[1.3] bg-[#5452F6] hover:bg-[#4338CA] text-white shadow-md shadow-indigo-500/20"
-          : "sm:flex-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200"
+          ? "sm:flex-[1.3] bg-brand-blue hover:bg-brand-blue-hover text-white shadow-sm"
+          : "sm:flex-1 border border-line dark:border-slate-700 bg-surface dark:bg-slate-800 hover:bg-surface-subtle hover:border-line-strong dark:hover:bg-slate-700/80 text-ink dark:text-slate-200"
       )}
     >
       {confirmLabel}
@@ -195,7 +195,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        className="relative w-[92%] max-w-[460px] rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22),0_4px_16px_-4px_rgba(15,23,42,0.08)] animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none"
+        className="relative w-[92%] max-w-[460px] rounded-xl bg-surface dark:bg-slate-900 border border-line dark:border-slate-800 p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none"
       >
         {/* زر الإغلاق في الزاوية العلوية اليسرى (RTL) */}
         <button

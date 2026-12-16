@@ -507,7 +507,7 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
             type="button"
             onClick={handleGenerateSmart}
             disabled={isGenerating}
-            className="py-3.5 px-10 bg-[#5452F6] hover:bg-[#4338CA] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base rounded-full transition-all duration-300 shadow-[0_10px_30px_-10px_rgba(84,82,246,0.8)] hover:shadow-[0_15px_35px_-10px_rgba(84,82,246,0.9)] hover:-translate-y-0.5 focus:ring-4 focus:ring-[#5452F6]/30 focus:outline-none flex justify-center items-center gap-2.5"
+            className="py-3.5 px-10 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base rounded-full transition-all duration-300 shadow-[0_10px_30px_-10px_rgba(84,82,246,0.8)] hover:shadow-[0_15px_35px_-10px_rgba(84,82,246,0.9)] hover:-translate-y-0.5 focus:ring-4 focus:ring-[#1A4BE6]/30 focus:outline-none flex justify-center items-center gap-2.5"
           >
             {isGenerating ? (
               <>

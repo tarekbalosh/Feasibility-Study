@@ -4,9 +4,13 @@ import {
   type Actor,
   type PlanAccess,
   assertCanCreatePlanIn,
+  canUpdateTaskProgress,
   computePlanAccess,
   getPlanWithAccess,
   getRunWithAccess,
+  isTaskAssignee,
+  isTaskFollower,
+  memberPlanTaskWhere,
   planListWhere,
   projectListWhere,
 } from "./accessService";
@@ -120,14 +124,22 @@ function summarizePlan(
 }
 
 function planInclude(actor: Actor) {
+  const taskFilter = actor.isAdmin ? undefined : memberPlanTaskWhere(actor);
   return {
     department: departmentBrief,
     members: {
+      where: actor.isAdmin ? undefined : { workspaceMemberId: actor.memberId },
       orderBy: [{ role: "asc" as const }, { createdAt: "asc" as const }],
       include: { workspaceMember: { select: memberSelect } },
     },
-    goals: { select: { id: true, status: true } },
-    tasks: { select: { weight: true, progress: true, status: true, dueDate: true } },
+    goals: {
+      where: actor.isAdmin ? undefined : { tasks: { some: memberPlanTaskWhere(actor) } },
+      select: { id: true, status: true },
+    },
+    tasks: {
+      where: taskFilter,
+      select: { weight: true, progress: true, status: true, dueDate: true },
+    },
     _count: { select: { toolRuns: { where: projectListWhere(actor) } } },
   };
 }
@@ -786,9 +798,7 @@ export interface TaskInput {
 
 /** شرط «الوسائل المسندة إليّ»: مسؤول أو معني بالمتابعة */
 function memberTaskWhere(actor: Actor) {
-  return {
-    OR: [{ assigneeMemberId: actor.memberId }, { followerMemberId: actor.memberId }],
-  };
+  return memberPlanTaskWhere(actor);
 }
 
 export async function listTasks(
@@ -944,15 +954,41 @@ export async function updateTask(actor: Actor, planId: string, taskId: string, i
 
   const task = await prisma.planTask.findFirst({
     where: { id: taskId, planId },
-    select: { id: true, assigneeMemberId: true },
+    select: {
+      id: true,
+      assigneeMemberId: true,
+      assigneeName: true,
+      followerMemberId: true,
+      followerName: true,
+    },
   });
   if (!task) throw ApiError.notFound("المهمة المطلوبة غير موجودة.");
 
-  // المكلَّف بالمهمة يحدّث حالتها وتقدّمها حتى لو لم يكن محرراً للخطة
-  const isAssignee = actor.canWrite && task.assigneeMemberId === actor.memberId;
-  if (!access.canEditContent) {
-    const onlyProgress = Object.keys(input).every((k) => k === "status" || k === "progress");
-    if (!isAssignee || !onlyProgress) requireEdit(access);
+  // المالك/المدير يعدّل كل الحقول؛ العضو المسؤول يحدّث الحالة والإنجاز فقط؛ المتابع يشاهد فقط
+  if (!actor.isAdmin) {
+    const ownership = {
+      assigneeMemberId: task.assigneeMemberId,
+      assigneeName: task.assigneeName,
+      followerMemberId: task.followerMemberId,
+      followerName: task.followerName,
+    };
+    const isAssignee = isTaskAssignee(actor, ownership);
+    const isFollower = isTaskFollower(actor, ownership);
+    if (!isAssignee && !isFollower) {
+      throw ApiError.accessDenied("ليس لديك صلاحية الوصول إلى هذه المهمة.");
+    }
+    if (!isAssignee) {
+      throw ApiError.accessDenied("المعني بالمتابعة يملك صلاحية المشاهدة فقط.");
+    }
+    if (!canUpdateTaskProgress(actor, ownership)) {
+      throw ApiError.accessDenied("صلاحيتك لا تسمح بتعديل هذه المهمة.");
+    }
+    const providedKeys = Object.entries(input)
+      .filter(([, value]) => value !== undefined)
+      .map(([k]) => k);
+    if (providedKeys.length === 0 || !providedKeys.every((k) => k === "status" || k === "progress")) {
+      throw ApiError.accessDenied("يمكن للعضو تحديث حالة المهمة ونسبة إنجازها فقط.");
+    }
   }
 
   await validateTaskRefs(actor, planId, input);
@@ -1040,6 +1076,9 @@ export interface ImportGoalInput {
  * قائمة فارغة وتعتمد الواجهة على اقتراح الذكاء الاصطناعي.
  */
 export async function getGoalCandidates(actor: Actor, planId: string, runId: string) {
+  if (!actor.isAdmin) {
+    throw ApiError.accessDenied("استيراد الأهداف متاح للمالك والمدير فقط.");
+  }
   await getPlanWithAccess(actor, planId);
   const { run } = await getRunWithAccess(actor, runId, "view");
 

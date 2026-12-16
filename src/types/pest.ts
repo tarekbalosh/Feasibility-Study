@@ -217,14 +217,14 @@ export const PEST_DIMENSION_CONFIG: Record<PestDimension, DimensionMeta> = {
     description: "قوانين العمل وحماية المستهلك، التراخيص والمطابقة، حقوق الملكية الفكرية والبيئة.",
     colors: {
       bgLight: "bg-slate-50/40",
-      bgHeader: "bg-[#e2e8f0] text-[#334155]",
-      border: "border-[#cbd5e1]",
+      bgHeader: "bg-[#E2E6ED] text-[#3B465C]",
+      border: "border-[#CBD2DF]",
       text: "text-slate-900",
       badge: "bg-slate-200 text-slate-800",
       accent: "text-slate-600",
       inputBg: "focus:bg-slate-100/50",
-      zebraBg: "bg-[#f8fafc]",
-      printBg: "#e2e8f0",
+      zebraBg: "bg-[#F8F9FA]",
+      printBg: "#E2E6ED",
     },
   },
 }
@@ -241,7 +241,7 @@ export const CREATION_MODE_LABELS: Record<PestCreationMode, { label: string; col
     color: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   ai: {
-    label: "ذكاء اصطناعي",
+    label: "توليد تلقائي",
     color: "bg-indigo-50 text-indigo-700 border-indigo-200",
   },
   hybrid: {

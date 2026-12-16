@@ -67,6 +67,24 @@ const ST_LABEL: Record<string, { text: string; cls: string }> = {
   not_started: { text: 'لم تبدأ', cls: 'bg-gray-100 text-gray-700' },
 };
 
+const PLAN_STATUS_PAYLOAD: Record<string, 'todo' | 'in_progress' | 'review' | 'done'> = {
+  not_started: 'todo',
+  todo: 'todo',
+  in_progress: 'in_progress',
+  overdue: 'in_progress',
+  review: 'review',
+  completed: 'done',
+  done: 'done',
+};
+
+const PLAN_PRIORITY_PAYLOAD: Record<string, 'low' | 'medium' | 'high' | 'urgent'> = {
+  normal: 'low',
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  urgent: 'urgent',
+};
+
 const formatLatin = (n: number) => Number(n || 0).toLocaleString('en-US');
 
 export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
@@ -167,6 +185,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
             : r.sourceRun?.title || '')
     );
     const openHref =
+      (canEditAny || r.canEdit) &&
       r.sourceType !== 'management' &&
       r.sourceType !== 'kpi' &&
       r.sourceType !== 'custom' &&
@@ -247,52 +266,77 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
 
       if (addTaskTarget.isSwotRunGoal && addTaskTarget.sourceRunId) {
         if (realGoalId.startsWith('strategy-')) {
-          const goalRes = await api.post(`/swot-goals/${addTaskTarget.sourceRunId}`, {
-            goalText: addTaskTarget.goalTitle,
-          });
-          realGoalId = goalRes.data?.data?.id || realGoalId;
+          const goalRes = await api.post(
+            `/swot-goals/${addTaskTarget.sourceRunId}`,
+            { goalText: addTaskTarget.goalTitle },
+            { skipToast: true } as any
+          );
+          realGoalId =
+            goalRes.data?.goal?.id ||
+            goalRes.data?.data?.goal?.id ||
+            goalRes.data?.data?.id ||
+            realGoalId;
         }
         for (const item of items) {
-          await api.post(`/swot-tasks`, {
-            swotAnalysisId: addTaskTarget.sourceRunId,
-            customGoalId: realGoalId,
-            title: item.title,
-            assignee: item.assignee || undefined,
-            follower: item.follower || undefined,
-            priority: item.priority || 'normal',
-            status: item.status || 'not_started',
-            progress: Number(item.progress ?? 0),
-            weight: item.weight !== undefined && item.weight !== null ? Number(item.weight) : undefined,
-            cost: item.cost !== undefined && item.cost !== null ? Number(item.cost) : undefined,
-            dueDate: item.dueDate || undefined,
-          });
+          await api.post(
+            `/swot-tasks/${realGoalId}`,
+            { ...item, goalIndex: addTaskTarget.goalIndex },
+            { skipToast: true } as any
+          );
         }
       } else {
         for (const item of items) {
-          const assigneeMember = modalMembers.find((m) => m.name === item.assignee);
-          const followerMember = modalMembers.find((m) => m.name === item.follower);
+          const assigneeMember = modalMembers.find(
+            (m) =>
+              (item.assigneeMemberId && m.id === item.assigneeMemberId) ||
+              m.name === item.assignee ||
+              (m.email && m.email === item.assignee)
+          );
+          const followerMember = modalMembers.find(
+            (m) =>
+              (item.followerMemberId && m.id === item.followerMemberId) ||
+              m.name === item.follower ||
+              (m.email && m.email === item.follower)
+          );
+          const mappedPriority = PLAN_PRIORITY_PAYLOAD[item.priority || 'normal'] ?? 'low';
+          const mappedStatus = PLAN_STATUS_PAYLOAD[item.status || 'not_started'] ?? 'todo';
+          const weightVal =
+            item.weight !== undefined && item.weight !== null && String(item.weight).trim() !== '' && !Number.isNaN(Number(item.weight))
+              ? Number(item.weight)
+              : undefined;
+          const costVal =
+            item.cost !== undefined && item.cost !== null && String(item.cost).trim() !== '' && !Number.isNaN(Number(item.cost))
+              ? Number(item.cost)
+              : undefined;
+
           await api.post(`/plans/${addTaskTarget.planId}/tasks`, {
             goalId: realGoalId,
             title: item.title,
-            assigneeMemberId: assigneeMember?.id || undefined,
-            assigneeName: item.assignee || undefined,
-            followerMemberId: followerMember?.id || undefined,
-            followerName: item.follower || undefined,
-            priority: item.priority || 'normal',
-            status: item.status || 'not_started',
+            assigneeMemberId: item.assigneeMemberId || assigneeMember?.id || undefined,
+            assigneeName: assigneeMember?.name || item.assignee || undefined,
+            followerMemberId: item.followerMemberId || followerMember?.id || undefined,
+            followerName: followerMember?.name || item.follower || undefined,
+            priority: mappedPriority,
+            status: mappedStatus,
             progress: Number(item.progress ?? 0),
-            weight: item.weight !== undefined && item.weight !== null ? Number(item.weight) : undefined,
-            cost: item.cost !== undefined && item.cost !== null ? Number(item.cost) : undefined,
+            weight: weightVal,
+            cost: costVal,
             dueDate: item.dueDate || undefined,
           });
         }
       }
 
       toast.success(items.length > 1 ? `تمت إضافة ${items.length} مهام بنجاح` : 'تمت إضافة المهمة بنجاح');
-      queryClient.invalidateQueries({ queryKey: ['plan-sheet'] });
-      queryClient.invalidateQueries({ queryKey: ['plans'] });
-      queryClient.invalidateQueries({ queryKey: ['workspace-goals'] });
-      queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['plan-sheet'] }),
+        queryClient.invalidateQueries({ queryKey: ['plans'] }),
+        queryClient.invalidateQueries({ queryKey: ['plan'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspace-goals'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['orgOverview'] }),
+        queryClient.invalidateQueries({ queryKey: ['org-overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['tool-runs'] }),
+      ]);
       if (!addAnother) {
         setAddTaskTarget(null);
       } else {
@@ -392,8 +436,8 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
   };
 
   const th =
-    'bg-emerald-800 text-white font-bold text-xs px-3 py-2.5 border border-emerald-900/40 whitespace-nowrap sticky top-0 z-20 text-center';
-  const td = 'border border-gray-200 px-3 py-2 text-xs text-gray-800 align-middle text-center';
+    'bg-brand-navy text-white font-semibold text-xs px-3 py-2.5 border border-white/10 whitespace-nowrap sticky top-0 z-20 text-center';
+  const td = 'border border-line px-3 py-2 text-xs text-ink align-middle text-center';
 
   return (
     <div dir="rtl" className="space-y-4 pb-12">
@@ -438,7 +482,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
             <button
               type="button"
               onClick={onClearFilters}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-brand-blue-light text-brand-blue border border-brand-blue-border hover:bg-indigo-100 transition-colors"
             >
               مسح الفلاتر
             </button>
@@ -495,7 +539,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
                           className={`${td} text-right font-semibold`}
                         >
                           {r.planId ? (
-                            <Link href={planHref} className="text-emerald-800 hover:underline">
+                            <Link href={planHref} className="text-brand-blue hover:underline font-semibold">
                               {r.planName || '—'}
                             </Link>
                           ) : (
@@ -518,12 +562,13 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <span>{r.goalTitle || '—'}</span>
-                            {canEditPlan && r.goalId && r.taskId && (
+                            {canEditPlan && r.goalId && (
                               <button
                                 type="button"
                                 onClick={() => handleOpenAddTask(r)}
                                 title="إضافة مهام لهذا الهدف"
-                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-300/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 transition-colors"
+                                aria-label="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-brand-blue-border bg-surface text-brand-blue hover:bg-brand-blue-light transition-colors"
                               >
                                 <Plus size={12} />
                               </button>
@@ -549,20 +594,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
                         {r.taskId ? (
                           <span>{r.meansTitle || '—'}</span>
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-gray-400 text-xs">— بلا مهام —</span>
-                            {canEditPlan && r.goalId && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenAddTask(r)}
-                                title="إضافة مهام لهذا الهدف"
-                                aria-label="إضافة مهام لهذا الهدف"
-                                className="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 rounded border border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 transition-colors"
-                              >
-                                <Plus size={13} />
-                              </button>
-                            )}
-                          </div>
+                          <span className="text-gray-400 text-xs">— بلا مهام —</span>
                         )}
                       </td>
 
@@ -640,7 +672,7 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
                 type="button"
                 disabled={isFetchingMore}
                 onClick={handleLoadMoreClick}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold transition-colors shadow-xs disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-line bg-surface text-ink hover:bg-surface-subtle hover:border-line-strong text-xs sm:text-sm font-semibold transition-colors shadow-sm disabled:opacity-60"
               >
                 {isFetchingMore && <Loader2 size={15} className="animate-spin" />}
                 <span>

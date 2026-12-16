@@ -195,8 +195,8 @@ export const TasksDashboard: React.FC<TasksDashboardProps> = ({
                 value={filters.status || ""}
                 onChange={(val) => onFiltersChange({ ...filters, status: val ? String(val) : undefined })}
                 options={[
-                  { value: "not_started", label: "لم تبدأ", dotColor: "#94A3B8" },
-                  { value: "in_progress", label: "قيد الإنجاز", dotColor: "#3B82F6" },
+                  { value: "not_started", label: "لم تبدأ", dotColor: "#8792A8" },
+                  { value: "in_progress", label: "قيد الإنجاز", dotColor: "#1A4BE6" },
                   { value: "overdue", label: "متأخرة", dotColor: "#EF4444" },
                   { value: "completed", label: "أُنجزت", dotColor: "#10B981" },
                 ]}
@@ -215,7 +215,7 @@ export const TasksDashboard: React.FC<TasksDashboardProps> = ({
                 options={[
                   { value: "high", label: "عالية", dotColor: "#EF4444" },
                   { value: "medium", label: "متوسطة", dotColor: "#F59E0B" },
-                  { value: "normal", label: "عادية", dotColor: "#6B7280" },
+                  { value: "normal", label: "عادية", dotColor: "#6B7790" },
                 ]}
               />
             </div>

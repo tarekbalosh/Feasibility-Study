@@ -184,9 +184,9 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
                 >
                   <defs>
                     <linearGradient id="gen-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#5452F6" />
+                      <stop offset="0%" stopColor="#1A4BE6" />
                       <stop offset="60%" stopColor="#8B5CF6" />
-                      <stop offset="100%" stopColor="#5452F6" stopOpacity="0.1" />
+                      <stop offset="100%" stopColor="#1A4BE6" stopOpacity="0.1" />
                     </linearGradient>
                   </defs>
                   <circle
@@ -200,7 +200,7 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
                   />
                 </svg>
               )}
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5452F6] to-violet-600 text-white shadow-lg shadow-indigo-500/30 animate-pulse motion-reduce:animate-none">
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1A4BE6] to-indigo-600 text-white shadow-lg shadow-indigo-500/30 animate-pulse motion-reduce:animate-none">
                 <Sparkles className="h-8 w-8" />
               </div>
             </>
@@ -245,7 +245,7 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
                   "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
                   status === "success"
                     ? "bg-emerald-500"
-                    : "bg-gradient-to-l from-[#5452F6] to-violet-500"
+                    : "bg-gradient-to-l from-[#1A4BE6] to-indigo-500"
                 )}
                 style={{ width: `${progress}%` }}
               />
@@ -262,7 +262,7 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
                     className={clsx(
                       "h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none",
                       isCurrent
-                        ? "w-5 bg-[#5452F6]"
+                        ? "w-5 bg-[#1A4BE6]"
                         : isDone
                         ? "w-2 bg-emerald-500"
                         : "w-1.5 bg-slate-200 dark:bg-slate-700"
@@ -281,7 +281,7 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#5452F6] hover:bg-[#4338CA] text-white text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5452F6] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A4BE6] focus-visible:ring-offset-2"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>إعادة المحاولة</span>
@@ -291,7 +291,7 @@ export const GenerationOverlay: React.FC<GenerationOverlayProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5452F6] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A4BE6] focus-visible:ring-offset-2"
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>رجوع</span>

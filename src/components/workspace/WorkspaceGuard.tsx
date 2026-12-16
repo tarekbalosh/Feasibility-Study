@@ -15,7 +15,7 @@ interface WorkspaceGuardProps {
 
 const Waiting: React.FC<{ message: string }> = ({ message }) => (
   <div
-    className="min-h-screen flex items-center justify-center bg-slate-50 font-cairo"
+    className="min-h-screen flex items-center justify-center bg-slate-50 font-sans"
     dir="rtl"
   >
     <div className="flex flex-col items-center gap-4">

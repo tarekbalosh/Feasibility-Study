@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
       <Head>
-        <title>لوحة الإدارة - Feasibility Suite</title>
+        <title>لوحة الإدارة - Enterplan</title>
       </Head>
 
       <div className="space-y-6">

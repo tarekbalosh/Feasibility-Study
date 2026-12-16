@@ -21,10 +21,10 @@ export default function PorterPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>تحليل قوى بورتر الخمس — البيئة التنافسية | Feasibility Suite</title>
+        <title>تحليل قوى بورتر الخمس — البيئة التنافسية | Enterplan</title>
         <meta
           name="description"
-          content="حلل البيئة التنافسية لقطاعك وقس مدى جاذبيته عبر قوى بورتر، يدوياً أو باستخدام الذكاء الاصطناعي."
+          content="حلل البيئة التنافسية لقطاعك وقس مدى جاذبيته عبر قوى بورتر، يدوياً أو بالتوليد التلقائي."
         />
       </Head>
       <ToolRouteGuard slug="porter">

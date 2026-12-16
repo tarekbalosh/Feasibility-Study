@@ -8,6 +8,7 @@ import {
   type PorterFactorItem,
 } from "@/types/porter";
 import { formatDate } from "@/utils/formatters";
+import { EnterplanMark } from "@/components/brand/EnterplanLogo";
 
 interface PorterPrintDocumentProps {
   title: string;
@@ -92,15 +93,16 @@ export const PorterPrintDocument: React.FC<PorterPrintDocumentProps> = ({
   return (
     <div className="hidden print:block text-right bg-white p-6" dir="rtl">
       {/* ── Document Header ── */}
-      <div className="border-b-2 border-slate-900 pb-5 mb-6 flex justify-between items-start">
+      <div className="border-b-2 border-brand-navy pb-5 mb-6 flex justify-between items-start">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-              Feasibility Suite — أداة التفكير الاستراتيجي
+            <EnterplanMark size={18} aria-hidden="true" />
+            <span className="text-xs font-bold tracking-[-0.01em] text-ink">
+              Enterplan — أداة التفكير الاستراتيجي
             </span>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-slate-700">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-line bg-surface-subtle text-ink-secondary">
               {creationMode === "ai"
-                ? "ذكاء اصطناعي"
+                ? "توليد تلقائي"
                 : creationMode === "hybrid"
                 ? "مختلط"
                 : "يدوي"}
@@ -194,7 +196,7 @@ export const PorterPrintDocument: React.FC<PorterPrintDocumentProps> = ({
 
       {/* Print Footer */}
       <div className="mt-8 pt-4 border-t border-slate-300 text-center text-xs text-slate-400">
-        تم إعداد هذا التقرير عبر منصة Feasibility Suite — نموذج تحليل قوى بورتر الخمس
+        تم إعداد هذا التقرير عبر منصة Enterplan — نموذج تحليل قوى بورتر الخمس
       </div>
     </div>
   );

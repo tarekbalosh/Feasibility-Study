@@ -10,7 +10,7 @@ export default function Features() {
   const mainFeatures = [
     {
       icon: <BrainCircuit className="w-8 h-8 text-indigo-600" />,
-      title: "تحليل السوق بالذكاء الاصطناعي",
+      title: "تحليل السوق والمنافسين",
       description: "توليد نصوص متقدمة تدرس قطاع مشروعك بناءً على موقعك الجغرافي وتصيغ لك تحليل SWOT والمنافسين ونقاط القوة بدقة وعلمية عالية.",
     },
     {
@@ -46,24 +46,24 @@ export default function Features() {
   return (
     <PublicLayout>
       <Head>
-        <title>المميزات | Feasibility Suite</title>
-        <meta name="description" content="اكتشف مميزات منصة Feasibility Suite: دراسة جدوى، تحليل المنافسين، والخطط المالية باستخدام أحدث تقنيات الذكاء الاصطناعي." />
+        <title>المميزات | Enterplan</title>
+        <meta name="description" content="اكتشف مميزات منصة Enterplan: دراسة جدوى، تحليل المنافسين، والخطط المالية بدقة عالية وخلال دقائق." />
         <link rel="canonical" href="https://feasibilitysuite.com/features" />
-        <meta property="og:title" content="المميزات | Feasibility Suite" />
-        <meta property="og:description" content="اكتشف مميزات منصة Feasibility Suite: دراسة جدوى، تحليل المنافسين، والخطط المالية باستخدام أحدث تقنيات الذكاء الاصطناعي." />
+        <meta property="og:title" content="المميزات | Enterplan" />
+        <meta property="og:description" content="اكتشف مميزات منصة Enterplan: دراسة جدوى، تحليل المنافسين، والخطط المالية بدقة عالية وخلال دقائق." />
         <meta property="og:url" content="https://feasibilitysuite.com/features" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Feasibility Suite" />
+        <meta property="og:site_name" content="Enterplan" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="المميزات | Feasibility Suite" />
-        <meta name="twitter:description" content="اكتشف مميزات منصة Feasibility Suite: دراسة جدوى، تحليل المنافسين، والخطط المالية باستخدام أحدث تقنيات الذكاء الاصطناعي." />
+        <meta name="twitter:title" content="المميزات | Enterplan" />
+        <meta name="twitter:description" content="اكتشف مميزات منصة Enterplan: دراسة جدوى، تحليل المنافسين، والخطط المالية بدقة عالية وخلال دقائق." />
         <meta name="author" content="CoreLogic Systems" />
         <link rel="author" href="https://www.corelogic-system.my/" />
       </Head>
       {/* Header Section */}
       <section className="bg-slate-50 border-b border-slate-200 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-4">
-          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">مميزات منصة Feasibility Suite</h1>
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">مميزات منصة Enterplan</h1>
           <p className="text-lg text-slate-600 max-w-2xl leading-relaxed">
             استكشف الأدوات والحلول التقنية المبتكرة التي نوفرها لمساعدتك في بناء دراسات الجدوى بشكل ذكي ومهني وسريع.
           </p>
@@ -102,16 +102,16 @@ export default function Features() {
           {/* Highlight 1 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="flex flex-col items-start gap-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">الذكاء الاصطناعي المحلّي</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">التحليل الجغرافي والسوقي</span>
               <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">دراسة سوقية متكاملة بناءً على موقعك الجغرافي</h3>
               <p className="text-slate-600 leading-relaxed text-sm sm:text-base">
                 يقوم المحرك الذكي بتحليل معطيات المنطقة التي تنشئ مشروعك بها، ليتعرف على متوسط القوة الشرائية ويفصل سلوك المنافسين ويوضح العقبات والفرص التي يجب عليك اغتنامها في دراسة السوق.
               </p>
             </div>
-            <div className="bg-indigo-900 text-indigo-200 p-8 rounded-2xl shadow-lg relative flex flex-col gap-4">
-              <span className="text-xs text-indigo-400 font-bold">التقرير المولّد</span>
+            <div className="bg-brand-navy text-[#9BA6BC] p-8 rounded-xl border border-white/10 shadow-md relative flex flex-col gap-4">
+              <span className="text-xs text-[#3B6BFF] font-semibold">التقرير المولّد</span>
               <h4 className="text-lg font-bold text-white">تحليل المنافسين المتوقعين</h4>
-              <p className="text-xs leading-relaxed text-indigo-100">
+              <p className="text-xs sm:text-sm leading-relaxed text-[#9BA6BC]">
                 تظهر نتائج الفحص وجود متجرين منافسين في محيط 5 كيلومتر، يعتمدان على الأسعار المرتفعة، مما يتيح لمشروعك فرصة التنافس السعري الفعال في البداية...
               </p>
             </div>
@@ -119,10 +119,10 @@ export default function Features() {
 
           {/* Highlight 2 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center lg:flex-row-reverse">
-            <div className="bg-emerald-900 text-emerald-100 p-8 rounded-2xl shadow-lg flex flex-col gap-4 lg:order-last">
-              <span className="text-xs text-emerald-400 font-bold">المؤشرات الرياضية</span>
+            <div className="bg-brand-navy text-[#9BA6BC] p-8 rounded-xl border border-white/10 shadow-md flex flex-col gap-4 lg:order-last">
+              <span className="text-xs text-success font-semibold">المؤشرات الرياضية</span>
               <h4 className="text-lg font-bold text-white">فترة الاسترداد ونقطة التعادل</h4>
-              <p className="text-xs leading-relaxed text-emerald-100">
+              <p className="text-xs sm:text-sm leading-relaxed text-[#9BA6BC]">
                 نقطة التعادل الشهرية المقدرة: 12,400 ريال سعودي.
                 معدل المبيعات اليومي المطلوب لتفادي الخسارة: 413 ريال.
                 فترة الاسترداد المتوقعة لرأس المال: 11 شهراً.

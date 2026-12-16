@@ -3,6 +3,7 @@ import { body, param } from "express-validator";
 import * as swotTasksController from "../controllers/swotTasksController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireWorkspace } from "../middleware/workspaceMiddleware";
+import { attachActor } from "../middleware/actorMiddleware";
 import { requirePermission } from "../middleware/rbacMiddleware";
 import { validateRequest } from "../middleware/validateRequest";
 import { requireToolEnabled } from "../middleware/toolEnabledMiddleware";
@@ -11,6 +12,7 @@ const router = Router();
 
 router.use(authMiddleware);
 router.use(requireWorkspace);
+router.use(attachActor);
 
 const swotGuard = requireToolEnabled("swot");
 router.use((req, res, next) => {

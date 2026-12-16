@@ -68,7 +68,7 @@ export const PorterAiModal: React.FC<PorterAiModalProps> = ({
                 التوليد الذكي لقوى بورتر الخمس
               </h3>
               <p className="text-xs text-slate-500">
-                صِف مشروعك وسيتولى الذكاء الاصطناعي استنتاج القوى الخمس وانعكاساتها
+                صِف مشروعك ليتم استنتاج القوى الخمس وانعكاساتها تلقائياً
               </p>
             </div>
           </div>
@@ -162,7 +162,7 @@ export const PorterAiModal: React.FC<PorterAiModalProps> = ({
               {descTrimmed.length === 0 ? (
                 <div className="flex items-center gap-1.5 text-slate-500 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
                   <Info className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span>يرجى إدخال 15 حرفاً على الأقل لتمكين التحليل الدقيق بالذكاء الاصطناعي.</span>
+                  <span>يرجى إدخال 15 حرفاً على الأقل لتمكين التحليل التلقائي الدقيق.</span>
                 </div>
               ) : descTrimmed.length < 15 ? (
                 <div className="flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
@@ -172,7 +172,7 @@ export const PorterAiModal: React.FC<PorterAiModalProps> = ({
               ) : (
                 <div className="flex items-center gap-1.5 text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span>الوصف كافٍ، يمكنك الآن توليد القوى الخمس بالذكاء الاصطناعي.</span>
+                  <span>الوصف كافٍ، يمكنك الآن توليد القوى الخمس تلقائياً.</span>
                 </div>
               )}
             </div>

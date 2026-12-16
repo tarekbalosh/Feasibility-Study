@@ -10,6 +10,7 @@ export interface SearchInputProps {
   autoFocus?: boolean;
   enableSlashShortcut?: boolean;
   id?: string;
+  compact?: boolean;
 }
 
 export const SearchInput: React.FC<SearchInputProps> = ({
@@ -21,6 +22,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   autoFocus = false,
   enableSlashShortcut = true,
   id,
+  compact = false,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const [isFocused, setIsFocused] = useState(false);
@@ -89,7 +91,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         onBlur={() => setIsFocused(false)}
         placeholder={placeholder}
         autoFocus={autoFocus}
-        className={`w-full h-10 pr-10 pl-11 bg-white border rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 font-cairo outline-none transition-all duration-200 ${
+        className={`w-full ${compact ? 'h-9 text-xs' : 'h-10 text-xs sm:text-sm'} pr-10 pl-11 bg-white border rounded-xl text-slate-900 placeholder:text-slate-400 font-sans outline-none transition-all duration-200 ${
           isFocused
             ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
             : 'border-slate-200 hover:border-slate-300 shadow-xs'

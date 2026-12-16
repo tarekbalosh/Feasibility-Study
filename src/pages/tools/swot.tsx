@@ -32,7 +32,7 @@ const START_PATH = getToolStartPath("swot")
 const FEATURES = [
   {
     icon: BrainCircuit,
-    title: "مصفوفة رباعية بالذكاء الاصطناعي",
+    title: "مصفوفة رباعية متكاملة",
     description:
       "يقرأ المحرك وصف مشروعك وقطاعه ومرحلته، ثم يفصل ما تملكه فعلاً (قوة وضعف) عمّا يحيط بك في السوق (فرص وتهديدات) — وهو الخطأ الأشيع في تحليلات SWOT اليدوية.",
   },
@@ -179,10 +179,10 @@ export default function SwotLanding() {
   return (
     <PublicLayout>
       <Head>
-        <title>أداة تحليل SWOT الذكية | Feasibility Suite</title>
+        <title>أداة تحليل SWOT الذكية | Enterplan</title>
         <meta
           name="description"
-          content="ما هو تحليل SWOT (التحليل الرباعي / مصفوفة سوات)؟ وأنشئ مصفوفتك الرباعية بالذكاء الاصطناعي: نقاط القوة والضعف والفرص والتهديدات، مع استراتيجيات عملية مستخرجة من تقاطعات المصفوفة — مجاناً داخل مساحة عملك."
+          content="ما هو تحليل SWOT (التحليل الرباعي / مصفوفة سوات)؟ أنشئ مصفوفتك الرباعية بدقة عالية: نقاط القوة والضعف والفرص والتهديدات، مع استراتيجيات عملية مستخرجة من تقاطعات المصفوفة — مجاناً داخل مساحة عملك."
         />
         <link rel="canonical" href="https://feasibilitysuite.com/tools/swot" />
       </Head>
@@ -195,7 +195,7 @@ export default function SwotLanding() {
             {/* Text Content */}
             <div className="flex flex-col items-start gap-7 text-right">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-100">
-                🧭 تحليل استراتيجي بالذكاء الاصطناعي
+                🧭 تحليل استراتيجي متكامل
               </span>
               <h1 className="text-3xl/[1.8] sm:text-4xl/[1.8] lg:text-5xl/[1.8] font-black text-slate-900 tracking-tight py-1">
                 تحليل فكرة مشروعك إلى رؤية واضحة في{" "}
@@ -397,7 +397,7 @@ export default function SwotLanding() {
                 <ArrowDown className="w-5 h-5 text-slate-400" />
               </div>
 
-              <div className="rounded-xl bg-sky-900 text-white p-4 flex items-center gap-3">
+              <div className="rounded-xl bg-brand-navy text-white p-4 flex items-center gap-3">
                 <span className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
                   <Grid2x2 className="w-4 h-4" />
                 </span>
@@ -504,20 +504,28 @@ export default function SwotLanding() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-sky-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-sky-800 via-sky-950 to-slate-950 opacity-90" />
+      <section className="py-20 bg-brand-navy text-white relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <h2 className="text-3xl sm:text-4xl font-bold">
+          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
             أين يقف مشروعك الآن؟
           </h2>
-          <p className="text-sky-200 max-w-xl text-base leading-relaxed">
+          <p className="text-[#9BA6BC] max-w-xl text-base leading-relaxed">
             صِف مشروعك في سطرين، واحصل على مصفوفة SWOT كاملة واستراتيجياتها خلال
             ثوانٍ — مجاناً داخل مساحة عملك.
           </p>
           <Link href={START_PATH} passHref>
             <Button
-              variant="secondary"
-              className="px-8 py-3 text-base font-bold shadow-lg shadow-emerald-950/20"
+              variant="primary"
+              className="px-8 py-3 text-base"
             >
               ابدأ تحليلك مجاناً
             </Button>

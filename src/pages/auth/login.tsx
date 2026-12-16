@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <>
       <Head>
-        <title>جارٍ التحويل — Feasibility Suite</title>
+        <title>جارٍ التحويل — Enterplan</title>
       </Head>
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />

@@ -124,7 +124,7 @@ export const OtpInput: React.FC<OtpInputProps> = ({
           onPaste={handlePaste}
           onFocus={(event) => event.target.select()}
           className={clsx(
-            "h-14 w-11 sm:h-16 sm:w-13 rounded-xl border-2 bg-white text-center text-2xl font-bold text-slate-900 shadow-sm transition-all duration-150 focus:outline-none",
+            "h-14 w-11 sm:h-16 sm:w-14 rounded-xl border-2 bg-white text-center text-2xl font-bold text-slate-900 shadow-sm transition-all duration-150 focus:outline-none",
             hasError
               ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-100"
               : "border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100",

@@ -450,7 +450,7 @@ export default function PlanSheet({
   };
 
   const th =
-    'sticky top-0 z-20 bg-emerald-700 text-white text-[11px] font-bold px-3 py-2.5 text-right border border-emerald-800/40 whitespace-nowrap';
+    'sticky top-0 z-20 bg-brand-navy text-white text-[11px] font-semibold px-3 py-2.5 text-right border border-white/10 whitespace-nowrap';
   const td = 'border border-gray-300/70 px-3 py-2 text-right align-middle text-[11px] leading-snug';
 
   const { filterConfig: sourceFilterConfig } = useSourceFilterConfig({ key: 'source' });
@@ -506,8 +506,8 @@ export default function PlanSheet({
       isAllOptionLabel: 'كل الحالات',
       options: [
         { value: 'completed', label: 'أنجزت', dotColor: '#10B981' },
-        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6' },
-        { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
+        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#1A4BE6' },
+        { value: 'not_started', label: 'لم تبدأ', dotColor: '#8792A8' },
         { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
       ],
     });
@@ -687,6 +687,7 @@ export default function PlanSheet({
             : r.sourceRun?.title || '')
     );
     const openHref =
+      canEditPlan &&
       r.sourceType !== 'management' &&
       r.sourceType !== 'kpi' &&
       r.sourceType !== 'custom' &&
@@ -762,7 +763,7 @@ export default function PlanSheet({
                 <button
                   type="button"
                   onClick={() => setIsGoalModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-3.5 h-10 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition-all shrink-0 shadow-xs"
+                  className="inline-flex items-center gap-1.5 bg-brand-blue text-white px-3.5 h-10 rounded-lg text-xs sm:text-sm font-semibold hover:bg-brand-blue-hover transition-colors shrink-0 shadow-sm"
                 >
                   <Plus size={16} /> إضافة هدف
                 </button>
@@ -771,7 +772,7 @@ export default function PlanSheet({
                 id="sheet-export"
                 onClick={exportXlsx}
                 disabled={exporting || rows.length === 0}
-                className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-4 h-10 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
+                className="inline-flex items-center gap-2 border border-line bg-surface text-ink px-4 h-10 rounded-lg text-xs sm:text-sm font-semibold hover:bg-surface-subtle hover:border-line-strong disabled:opacity-50 transition-colors shrink-0"
               >
                 {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} تصدير إلى Excel
               </button>
@@ -864,7 +865,7 @@ export default function PlanSheet({
                       {allMode && span && (
                         <td {...span} style={stripeStyle} className={`${td} font-semibold`}>
                           {r.planId ? (
-                            <Link href={planHref} className="text-emerald-800 hover:underline">
+                            <Link href={planHref} className="text-brand-blue hover:underline font-semibold">
                               {r.planName || '—'}
                             </Link>
                           ) : (
@@ -893,12 +894,13 @@ export default function PlanSheet({
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <span>{r.goalTitle ?? '—'}</span>
-                            {canEditPlan && r.goalId && r.meansTitle && (
+                            {canEditPlan && r.goalId && (
                               <button
                                 type="button"
                                 onClick={() => handleOpenAddTask(r)}
                                 title="إضافة مهام لهذا الهدف"
-                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-300/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 transition-colors"
+                                aria-label="إضافة مهام لهذا الهدف"
+                                className="print:hidden shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-brand-blue-border bg-surface text-brand-blue hover:bg-brand-blue-light transition-colors"
                               >
                                 <Plus size={12} />
                               </button>
@@ -920,20 +922,7 @@ export default function PlanSheet({
                         {r.meansTitle ? (
                           r.meansTitle
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-gray-400 text-xs">— بلا مهام —</span>
-                            {canEditPlan && r.goalId && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenAddTask(r)}
-                                title="إضافة مهام لهذا الهدف"
-                                aria-label="إضافة مهام لهذا الهدف"
-                                className="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 rounded border border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 transition-colors"
-                              >
-                                <Plus size={13} />
-                              </button>
-                            )}
-                          </div>
+                          <span className="text-gray-400 text-xs">— بلا مهام —</span>
                         )}
                       </td>
 
@@ -985,13 +974,13 @@ export default function PlanSheet({
                 <tr>
                   <td
                     colSpan={columnHeaders.length - 1}
-                    className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center"
+                    className="sticky bottom-0 z-10 bg-surface-subtle border border-line px-4 py-2 text-xs sm:text-sm font-bold text-ink text-center"
                   >
                     مجموع الموازنة
                   </td>
                   <td
                     id="sheet-total"
-                    className="sticky bottom-0 z-10 bg-emerald-100 border border-gray-300 px-2 py-2 text-xs sm:text-sm font-bold text-emerald-900 text-center tabular-nums"
+                    className="sticky bottom-0 z-10 bg-surface-subtle border border-line px-2 py-2 text-xs sm:text-sm font-bold text-ink text-center tabular-nums"
                   >
                     {num(totalBudget)}
                   </td>
@@ -1005,7 +994,7 @@ export default function PlanSheet({
               <button
                 type="button"
                 onClick={() => setVisibleRowLimit((prev) => prev + ROW_BATCH_SIZE)}
-                className="px-5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-semibold hover:bg-emerald-100 transition-colors"
+                className="px-5 py-2 rounded-lg border border-line bg-surface text-ink text-xs sm:text-sm font-semibold hover:bg-surface-subtle hover:border-line-strong transition-colors"
               >
                 تحميل المزيد (عرض {formatNumber(visibleRows.length)} من {formatNumber(rows.length)} صف)
               </button>

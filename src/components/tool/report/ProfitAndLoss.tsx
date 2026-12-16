@@ -32,16 +32,16 @@ export default function ProfitAndLoss({ report }: Props) {
         <div className="h-64 w-full" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} barSize={8}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 8 }} interval={2} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 10 }}
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E6ED" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 8 }} interval={2} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 10 }}
                 tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 formatter={(value: number) => [fmtCurrency(value), 'صافي الربح']}
               />
               <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="3 3" />
-              <Bar dataKey="netProfit" fill="#3b82f6"
+              <Bar dataKey="netProfit" fill="#1A4BE6"
                 radius={[2, 2, 0, 0]}
                 // Color bars based on profit/loss
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,7 +1,9 @@
 import { prisma } from "../config/prisma";
 import {
   type Actor,
+  canViewTask,
   departmentListWhere,
+  memberPlanTaskWhere,
   planListWhere,
   projectListWhere,
 } from "./accessService";
@@ -28,14 +30,16 @@ export async function getMyContext(actor: Actor) {
       ...d,
       isHead: actor.headOfDepartmentIds.includes(d.id),
     })),
-    canCreatePlans: actor.isAdmin || (actor.canWrite && actor.headOfDepartmentIds.length > 0),
+    canCreatePlans: actor.isAdmin,
   };
 }
 
-/** الأعضاء الفعّالون مع أقسامهم وأحمال مهامهم — لمنتقي الأعضاء وصفحة الأعضاء */
+/** الأعضاء الفعّالون مع أقسامهم وأحمال مهامهم — للعضو العادي يعيد نفسه فقط دون إحصاءات الآخرين */
 export async function listOrgMembers(actor: Actor) {
   const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId: actor.workspaceId, status: "active" },
+    where: actor.isAdmin
+      ? { workspaceId: actor.workspaceId, status: "active" }
+      : { workspaceId: actor.workspaceId, id: actor.memberId, status: "active" },
     orderBy: { joinedAt: "asc" },
     select: {
       ...memberSelect,
@@ -84,11 +88,20 @@ export async function getOverview(actor: Actor) {
           departmentId: true,
           department: { select: { id: true, name: true, color: true, icon: true } },
           members: {
+            where: actor.isAdmin ? undefined : { workspaceMemberId: actor.memberId },
             take: 5,
             select: { workspaceMember: { select: memberSelect } },
           },
-          _count: { select: { members: true, goals: true } },
-          tasks: { select: { weight: true, progress: true, status: true, dueDate: true } },
+          _count: {
+            select: {
+              members: actor.isAdmin ? true : { where: { workspaceMemberId: actor.memberId } },
+              goals: actor.isAdmin ? true : { where: { tasks: { some: memberPlanTaskWhere(actor) } } },
+            },
+          },
+          tasks: {
+            where: actor.isAdmin ? undefined : memberPlanTaskWhere(actor),
+            select: { weight: true, progress: true, status: true, dueDate: true },
+          },
         },
       }),
       prisma.toolRun.count({ where: projectListWhere(actor) }),
@@ -106,9 +119,11 @@ export async function getOverview(actor: Actor) {
           plan: { select: { id: true, name: true } },
         },
       }),
-      prisma.workspaceMember.count({ where: { workspaceId: actor.workspaceId, status: "active" } }),
+      actor.isAdmin
+        ? prisma.workspaceMember.count({ where: { workspaceId: actor.workspaceId, status: "active" } })
+        : Promise.resolve(1),
       prisma.planTask.findMany({
-        where: { assigneeMemberId: actor.memberId, status: { not: "done" } },
+        where: { ...memberPlanTaskWhere(actor), status: { not: "done" } },
         orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }],
         take: 8,
         select: {
@@ -123,30 +138,42 @@ export async function getOverview(actor: Actor) {
       }),
       // توزيع التكلفة الشهري لكل مهام الأهداف (SWOT) — مجمَّعاً حسب العملة
       prisma.swotTask.findMany({
-        where: { cost: { gt: 0 }, goal: { toolRun: projectListWhere(actor) } },
+        where: { cost: { gt: 0 }, goal: { toolRun: { workspaceId: actor.workspaceId } } },
         select: {
+          assignee: true,
+          follower: true,
           cost: true,
           currency: true,
           budgetDistribution: true,
         },
       }),
       prisma.swotTask.findMany({
-        where: { goal: { toolRun: projectListWhere(actor) } },
-        select: { title: true, assignee: true, status: true, progress: true, dueDate: true },
+        where: { goal: { toolRun: { workspaceId: actor.workspaceId } } },
+        select: { title: true, assignee: true, follower: true, status: true, progress: true, dueDate: true },
       }),
       prisma.workspaceMember.findMany({
-        where: { workspaceId: actor.workspaceId },
+        where: actor.isAdmin
+          ? { workspaceId: actor.workspaceId }
+          : { workspaceId: actor.workspaceId, id: actor.memberId },
         select: memberSelect,
       })
     ]);
+  const scopedSwotBudgetTasks = actor.isAdmin
+    ? swotTasks
+    : swotTasks.filter((t) => canViewTask(actor, { assigneeName: t.assignee, followerName: t.follower }));
+  const scopedWorkloadTasks = actor.isAdmin
+    ? workloadTasks
+    : workloadTasks.filter((t) => canViewTask(actor, { assigneeName: t.assignee, followerName: t.follower }));
   const memberNames = new Map(wsMembers.map((m) => [m.id, toMember(m).name]));
   const workloadMap = new Map<
     string,
     { name: string; total: number; completed: number; inProgress: number; notStarted: number; overdue: number; tasks: { title: string; state: string; progress: number }[] }
   >();
-  for (const t of workloadTasks) {
+  for (const t of scopedWorkloadTasks) {
     const key = t.assignee || "غير مُسندة";
-    const name = memberNames.get(key) ?? key;
+    const name = actor.isAdmin
+      ? (memberNames.get(key) ?? key)
+      : (memberNames.get(actor.memberId) ?? actor.userName ?? key);
     const e = workloadMap.get(name) ?? {
       name, total: 0, completed: 0, inProgress: 0, notStarted: 0, overdue: 0, tasks: [],
     };
@@ -163,7 +190,7 @@ export async function getOverview(actor: Actor) {
   }
   const workloadByAssignee = [...workloadMap.values()].sort((a, b) => b.total - a.total);
   const byCurrency = new Map<string, { monthly: number[]; total: number; tasks: number }>();
-  for (const t of swotTasks) {
+  for (const t of scopedSwotBudgetTasks) {
     const dist = t.budgetDistribution as { monthly?: unknown } | null;
     const monthly = Array.isArray(dist?.monthly) ? (dist!.monthly as unknown[]) : null;
     if (!monthly) continue;

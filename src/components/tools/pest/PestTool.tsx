@@ -61,7 +61,7 @@ export const PestTool: React.FC = () => {
   return (
     <div className="bg-slate-50 min-h-screen py-6 sm:py-10" dir="rtl">
       <Head>
-        <title>أداة تحليل PEST | Feasibility Suite</title>
+        <title>أداة تحليل PEST | Enterplan</title>
         <meta
           name="description"
           content="تحليل البيئة الخارجية والمؤشرات السياسية والاقتصادية والاجتماعية والتقنية والقانونية لمشروعك."

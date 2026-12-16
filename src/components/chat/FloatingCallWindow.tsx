@@ -80,7 +80,7 @@ const ParticipantTrackRenderer: React.FC<{
       {!participant.isLocal && <audio ref={audioRef} autoPlay />}
 
       {/* اسم المشارك وحالة التحدث */}
-      <div className="absolute bottom-1 right-1 left-1 flex items-center justify-between px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[10px] text-white">
+      <div className="absolute bottom-1 right-1 left-1 flex items-center justify-between px-1.5 py-0.5 rounded bg-brand-navy/60 backdrop-blur-xs text-[10px] text-white">
         <span className="truncate max-w-[60px]">{participant.name}</span>
         {participant.isSpeaking && (
           <Volume2 size={12} className="text-blue-400 animate-pulse shrink-0" />
@@ -114,7 +114,7 @@ export const FloatingCallWindow: React.FC = () => {
   if (isMinimized) {
     return (
       <div
-        className="fixed bottom-6 left-6 z-50 bg-slate-900/95 text-white p-3 rounded-2xl shadow-2xl border border-slate-700 backdrop-blur-md flex items-center gap-3 animate-fade-in font-cairo"
+        className="fixed bottom-6 left-6 z-50 bg-slate-900/95 text-white p-3 rounded-2xl shadow-2xl border border-slate-700 backdrop-blur-md flex items-center gap-3 animate-fade-in font-sans"
         dir="rtl"
       >
         <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export const FloatingCallWindow: React.FC = () => {
   // الوضع الموسع (Expanded floating window)
   return (
     <div
-      className="fixed bottom-6 left-6 z-50 w-[420px] sm:w-[480px] max-w-[95vw] h-[520px] max-h-[85vh] bg-slate-900/95 text-white rounded-3xl shadow-2xl border border-slate-700/80 backdrop-blur-md flex flex-col overflow-hidden animate-fade-in-up font-cairo"
+      className="fixed bottom-6 left-6 z-50 w-[420px] sm:w-[480px] max-w-[95vw] h-[520px] max-h-[85vh] bg-slate-900/95 text-white rounded-3xl shadow-2xl border border-slate-700/80 backdrop-blur-md flex flex-col overflow-hidden animate-fade-in-up font-sans"
       dir="rtl"
     >
       {/* ترويسة نافذة المكالمة */}

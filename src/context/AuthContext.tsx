@@ -19,35 +19,36 @@ interface AuthState {
   isLoading: boolean
 }
 
-export interface InstantAccessOptions {
-  companyName?: string
+export interface RequestOtpOptions {
   mode?: "login" | "signup"
+  name?: string
+  companyName?: string
 }
 
-export interface InstantAccessResult {
-  needsName: boolean
-  notRegistered?: boolean
-  alreadyRegistered?: boolean
+export interface RequestOtpResult {
+  /** الرسالة الموحّدة من الخادم (لا تكشف إن كان البريد مسجلاً) */
+  message: string
+  /** الثواني قبل السماح بإعادة الإرسال */
+  retryAfter: number
+}
+
+export interface VerifyOtpOptions {
+  /** عند true: يُفعّل الجلسة في مكانه دون إعادة توجيه (للحفاظ على حالة الشاشة الحالية كمسودة الدراسة) */
+  stayInPlace?: boolean
 }
 
 interface AuthContextType extends AuthState {
-  login: (email: string, password: string, rememberMe?: boolean, redirectUrl?: string) => Promise<void>
-  register: (fullName: string, email: string, password: string, redirectUrl?: string) => Promise<any>
-  /**
-   * دخول فوري بالبريد — بلا كلمة مرور وبلا رمز تحقق.
-   * يدعم mode: "login" (دخول فقط دون إنشاء حساب تلقائي) و "signup" (إنشاء حساب جديد).
-   */
-  instantAccess: (
+  /** يطلب رمز تحقق (OTP) يُرسل إلى البريد — لا تُنشأ جلسة في هذه الخطوة */
+  requestOtp: (email: string, options?: RequestOtpOptions) => Promise<RequestOtpResult>
+  /** يتحقق من الرمز؛ عند صحته فقط تُنشأ الجلسة */
+  verifyOtp: (
     email: string,
-    name?: string,
+    code: string,
     redirectUrl?: string,
-    options?: InstantAccessOptions
-  ) => Promise<InstantAccessResult>
+    options?: VerifyOtpOptions
+  ) => Promise<void>
   logout: () => void
-  forgotPassword: (email: string) => Promise<void>
-  resetPassword: (token: string, password: string) => Promise<void>
   updateUser: (data: Partial<User>) => void
-  resendVerification: (email: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -85,6 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch {
         localStorage.removeItem("accessToken")
+        localStorage.removeItem("refreshToken")
         localStorage.removeItem("user")
         setState({
           user: null,
@@ -95,141 +97,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Load initially
     loadAuthFromStorage()
 
-    // Sync across tabs
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'accessToken' || e.key === 'user') {
+      if (e.key === "accessToken" || e.key === "user") {
         loadAuthFromStorage()
       }
     }
 
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
+    window.addEventListener("storage", handleStorageChange)
+    return () => window.removeEventListener("storage", handleStorageChange)
   }, [])
 
-  // ——— تسجيل الدخول ———
-  const login = useCallback(
-    async (email: string, password: string, rememberMe?: boolean, redirectUrl?: string) => {
-      const { data: res } = await apiClient.post("/auth/login", { email, password })
-      const { token, data: user, hasWorkspace } = res
-
-      localStorage.setItem("accessToken", token)
-      localStorage.setItem("user", JSON.stringify(user))
-
-      setState({
-        user,
-        token,
-        isAuthenticated: true,
-        isLoading: false,
-      })
-
-      if (redirectUrl) {
-        router.push(redirectUrl)
-      } else if (hasWorkspace === false) {
-        router.push("/auth/register")
-      } else {
-        router.push("/dashboard")
-      }
-    },
-    [router]
-  )
-
-  // ——— إنشاء حساب ———
-  const register = useCallback(
-    async (fullName: string, email: string, password: string, redirectUrl?: string) => {
-      const { data: res } = await apiClient.post("/auth/register", {
-        name: fullName,
+  // ——— طلب رمز التحقق ———
+  const requestOtp = useCallback(
+    async (email: string, options?: RequestOtpOptions): Promise<RequestOtpResult> => {
+      const { data: res } = await apiClient.post("/auth/otp/request", {
         email,
-        password,
+        ...(options?.mode ? { mode: options.mode } : {}),
+        ...(options?.name ? { name: options.name } : {}),
+        ...(options?.companyName ? { companyName: options.companyName } : {}),
       })
-      
-      if (res.needsVerification) {
-        return res; // Return early, don't set tokens or redirect
-      }
-
-      const { token, data: user } = res
-
-      localStorage.setItem("accessToken", token)
-      localStorage.setItem("user", JSON.stringify(user))
-
-      setState({
-        user,
-        token,
-        isAuthenticated: true,
-        isLoading: false,
-      })
-
-      if (redirectUrl) {
-        router.push(redirectUrl)
-      } else {
-        router.push("/dashboard")
-      }
-      return res;
+      return { message: res.message, retryAfter: res.retryAfter ?? 60 }
     },
-    [router]
+    []
   )
 
-  // ——— الدخول الفوري (بريد + اسم، بلا كلمة مرور ولا رمز تحقق) ———
-  const instantAccess = useCallback(
+  // ——— التحقق من الرمز وإنشاء الجلسة ———
+  const verifyOtp = useCallback(
     async (
       email: string,
-      name?: string,
+      code: string,
       redirectUrl?: string,
-      options?: InstantAccessOptions
-    ): Promise<InstantAccessResult> => {
-      const { data: res } = await apiClient.post("/auth/instant-access", {
-        email,
-        ...(name ? { name } : {}),
-        ...(options?.companyName ? { companyName: options.companyName } : {}),
-        ...(options?.mode ? { mode: options.mode } : {}),
-      })
-
-      if (res.notRegistered) {
-        return {
-          needsName: false,
-          notRegistered: true,
-          alreadyRegistered: false,
-        }
-      }
-
-      if (res.alreadyRegistered) {
-        return {
-          needsName: false,
-          notRegistered: false,
-          alreadyRegistered: true,
-        }
-      }
-
-      // بريد جديد بلا اسم بعد: الشاشة تطلبه قبل إنشاء الحساب
-      if (res.needsName) {
-        return {
-          needsName: true,
-          notRegistered: false,
-          alreadyRegistered: false,
-        }
-      }
-
-      const { token, data: user, hasWorkspace } = res
+      options?: VerifyOtpOptions
+    ) => {
+      const { data: res } = await apiClient.post("/auth/otp/verify", { email, code })
+      const { token, refreshToken, data: user, hasWorkspace } = res
 
       localStorage.setItem("accessToken", token)
+      if (refreshToken) {
+        localStorage.setItem("refreshToken", refreshToken)
+      }
       localStorage.setItem("user", JSON.stringify(user))
 
       setState({ user, token, isAuthenticated: true, isLoading: false })
 
+      if (options?.stayInPlace) {
+        return
+      }
+
       if (redirectUrl) {
         router.push(redirectUrl)
       } else if (hasWorkspace === false) {
         router.push("/auth/register")
       } else {
         router.push("/dashboard")
-      }
-
-      return {
-        needsName: false,
-        notRegistered: false,
-        alreadyRegistered: false,
       }
     },
     [router]
@@ -238,6 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // ——— تسجيل الخروج ———
   const logout = useCallback(() => {
     localStorage.removeItem("accessToken")
+    localStorage.removeItem("refreshToken")
     localStorage.removeItem("user")
     localStorage.removeItem("active_workspace_id")
     setState({
@@ -249,16 +172,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     router.push("/")
   }, [router])
 
-  // ——— نسيت كلمة المرور ———
-  const forgotPassword = useCallback(async (email: string) => {
-    await apiClient.post("/auth/forgot-password", { email })
-  }, [])
-
-  // ——— إعادة تعيين كلمة المرور ———
-  const resetPassword = useCallback(async (resetToken: string, password: string) => {
-    await apiClient.post("/auth/reset-password", { token: resetToken, password })
-  }, [])
-
   // ——— تحديث بيانات المستخدم محلياً ———
   const updateUser = useCallback((data: Partial<User>) => {
     setState((prev) => {
@@ -269,23 +182,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
   }, [])
 
-  // ——— إعادة إرسال رابط التوثيق ———
-  const resendVerification = useCallback(async (email: string) => {
-    await apiClient.post("/auth/resend-verification", { email })
-  }, [])
-
   return (
     <AuthContext.Provider
       value={{
         ...state,
-        login,
-        register,
-        instantAccess,
+        requestOtp,
+        verifyOtp,
         logout,
-        forgotPassword,
-        resetPassword,
         updateUser,
-        resendVerification,
       }}
     >
       {children}

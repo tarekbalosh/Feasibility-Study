@@ -32,16 +32,16 @@ export default function SalesStudy({ report }: Props) {
         <div className="h-72 w-full" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 11 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 11 }}
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E6ED" />
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 11 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 11 }}
                 tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 formatter={(value: number) => [fmtCurrency(value), '']}
               />
               <Legend />
-              <Line type="monotone" dataKey="السنة 1" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="السنة 1" stroke="#1A4BE6" strokeWidth={2} dot={{ r: 3 }} />
               <Line type="monotone" dataKey="السنة 2" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
               <Line type="monotone" dataKey="السنة 3" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>

@@ -14,6 +14,7 @@ export interface FilterSelectProps {
   className?: string;
   disabled?: boolean;
   id?: string;
+  compact?: boolean;
 }
 
 export const FilterSelect: React.FC<FilterSelectProps> = ({
@@ -28,6 +29,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
   className = '',
   disabled = false,
   id: propId,
+  compact = false,
 }) => {
   const generatedId = useId();
   const id = propId || generatedId;
@@ -159,17 +161,17 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-label={`${label}: ${hasActiveValue ? selectedOption?.label || value : isAllOptionLabel}`}
-        className={`h-10 w-[148px] sm:w-[156px] px-3 rounded-xl border text-xs sm:text-sm font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between gap-2 outline-none select-none ${disabled
+        className={`${compact ? 'h-9 w-auto max-w-[144px] px-2.5 text-xs gap-1.5' : 'h-10 w-[148px] sm:w-[156px] px-3 text-xs sm:text-sm gap-2'} rounded-xl border font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between outline-none select-none whitespace-nowrap ${disabled
             ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
             : hasActiveValue
               ? 'bg-indigo-50/70 border-indigo-300 text-indigo-700 shadow-xs'
               : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500'
           }`}
       >
-        <div className="flex items-center gap-2 truncate">
+        <div className={`flex items-center truncate ${compact ? 'gap-1.5' : 'gap-2'}`}>
           {Icon && (
             <Icon
-              size={15}
+              size={compact ? 13 : 15}
               className={`shrink-0 transition-colors ${hasActiveValue ? 'text-indigo-600' : 'text-slate-400'
                 }`}
             />

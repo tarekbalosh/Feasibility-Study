@@ -194,10 +194,10 @@ export const SwotTool: React.FC = () => {
       dir="rtl"
     >
       <Head>
-        <title>أداة تحليل SWOT الذكية | Feasibility Suite</title>
+        <title>أداة تحليل SWOT الذكية | Enterplan</title>
         <meta
           name="description"
-          content="أنشئ مصفوفة SWOT رباعية لمشروعك بالذكاء الاصطناعي، مع استراتيجيات مستخرجة من تقاطعات المصفوفة."
+          content="أنشئ مصفوفة SWOT رباعية لمشروعك بدقة عالية، مع استراتيجيات مستخرجة من تقاطعات المصفوفة."
         />
       </Head>
 

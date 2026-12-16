@@ -13,6 +13,7 @@ import { AllPlansSheet } from '@/components/plans/AllPlansSheet';
 import { ToolRunCard } from '@/components/dashboard/ToolRunCard';
 import { ProjectCard, ProjectCardSkeleton } from '@/components/dashboard/ProjectCard';
 import { useAuth } from '@/context/AuthContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { getAvailableTools } from '@/config/tools.registry';
 import { useEnabledTools } from '@/hooks/useEnabledTools';
 import { FilterBar, FilterItemConfig, FilterValues, DateRangeValue, useSourceFilterConfig } from '@/components/ui/filters';
@@ -36,10 +37,12 @@ import {
 export default function Plans() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
+  const { workspace } = useWorkspace();
+  const isAdmin = workspace?.role === 'owner' || workspace?.role === 'admin';
   const { data: projects, isLoading, isError } = useProjects();
   const { data: toolRuns, isLoading: isLoadingRuns, isError: isErrorRuns } = useToolRuns({ enabled: isAuthenticated });
   const { data: departments } = useDepartments();
-  const { data: orgMembers } = useOrgMembers(isAuthenticated);
+  const { data: orgMembers } = useOrgMembers(isAuthenticated && isAdmin);
 
   const [viewMode, setViewMode] = useState<'cards' | 'all'>('cards');
   const [viewHydrated, setViewHydrated] = useState(false);
@@ -193,10 +196,12 @@ export default function Plans() {
 
   const memberOptions = useMemo(() => {
     const map = new Map<string, string>();
-    (Array.isArray(orgMembers) ? orgMembers : []).forEach((m: any) => {
-      const name = m.name || m.user?.name || m.email;
-      if (m.id && name) map.set(m.id, name);
-    });
+    if (isAdmin) {
+      (Array.isArray(orgMembers) ? orgMembers : []).forEach((m: any) => {
+        const name = m.name || m.user?.name || m.email;
+        if (m.id && name) map.set(m.id, name);
+      });
+    }
     (workspaceSheet?.rows ?? []).forEach((r: any) => {
       if (r.assignee?.id && r.assignee?.name) map.set(r.assignee.id, r.assignee.name);
       else if (r.assigneeName) map.set(r.assigneeName, r.assigneeName);
@@ -206,22 +211,24 @@ export default function Plans() {
       label,
       initials: label.trim().slice(0, 2),
     }));
-  }, [orgMembers, workspaceSheet?.rows]);
+  }, [isAdmin, orgMembers, workspaceSheet?.rows]);
 
   const departmentOptions = useMemo(() => {
     const map = new Map<string, string>();
-    (Array.isArray(departments) ? departments : []).forEach((d: any) => {
-      if (d?.id && d?.name && d.name.trim() !== '' && d.name.trim() !== '—') {
-        map.set(d.id, d.name);
-      }
-    });
+    if (isAdmin) {
+      (Array.isArray(departments) ? departments : []).forEach((d: any) => {
+        if (d?.id && d?.name && d.name.trim() !== '' && d.name.trim() !== '—') {
+          map.set(d.id, d.name);
+        }
+      });
+    }
     (workspaceSheet?.plans ?? []).forEach((p: any) => {
       if (p?.departmentId && p?.departmentName && p.departmentName.trim() !== '' && p.departmentName.trim() !== '—') {
         map.set(p.departmentId, p.departmentName);
       }
     });
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
-  }, [departments, workspaceSheet?.plans]);
+  }, [isAdmin, departments, workspaceSheet?.plans]);
 
   const planOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -271,15 +278,17 @@ export default function Plans() {
         });
       }
 
-      list.push({
-        key: 'assignee',
-        label: 'المسؤول',
-        type: 'select',
-        icon: User,
-        isAllOptionLabel: 'كل المسؤولين',
-        options: memberOptions,
-        searchThreshold: 5,
-      });
+      if (isAdmin || memberOptions.length > 1) {
+        list.push({
+          key: 'assignee',
+          label: 'المسؤول',
+          type: 'select',
+          icon: User,
+          isAllOptionLabel: 'كل المسؤولين',
+          options: memberOptions,
+          searchThreshold: 5,
+        });
+      }
 
       list.push({
         key: 'status',
@@ -289,8 +298,8 @@ export default function Plans() {
         isAllOptionLabel: 'كل الحالات',
         options: [
           { value: 'completed', label: 'أنجزت', dotColor: '#10B981' },
-          { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6' },
-          { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
+          { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#1A4BE6' },
+          { value: 'not_started', label: 'لم تبدأ', dotColor: '#8792A8' },
           { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
         ],
       });
@@ -325,8 +334,8 @@ export default function Plans() {
       isAllOptionLabel: 'كل الحالات',
       options: [
         { value: 'completed', label: 'أنجزت', dotColor: '#10B981' },
-        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6' },
-        { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8' },
+        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#1A4BE6' },
+        { value: 'not_started', label: 'لم تبدأ', dotColor: '#8792A8' },
         { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444' },
       ],
     });
@@ -529,81 +538,83 @@ export default function Plans() {
 
   const showFilterBar = !isLoading && !isLoadingRuns && totalCount > 0;
   const filterBarNode = showFilterBar ? (
-    <FilterBar
-      className={viewMode === 'all' ? '!mb-0' : '!mb-0'}
-      filters={filterConfigs}
-      values={currentFilterValues}
-      onChange={handleFilterChange}
-      onClearAll={handleClearAll}
-      searchValue={search}
-      onSearchChange={(q) => {
-        setSheetPage(1);
-        setSearch(q);
-      }}
-      searchPlaceholder="ابحث في الخطط والمشاريع..."
-      totalResults={viewMode === 'all' ? (workspaceSheet?.summary?.totalPlans ?? totalFilteredCount) : totalFilteredCount}
-      resultsLabel="خطة"
-      isLoading={isLoading || isLoadingRuns || (viewMode === 'all' && isFetchingSheet)}
-      extraActions={
-        <div className="flex items-center gap-2">
-          {/* مفتاح تبديل العرض: البطاقات / جميع الخطط */}
+    <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <FilterBar
+        compact={true}
+        className="!mb-0"
+        leadingSlot={
+          /* مفتاح تبديل العرض: البطاقات / جميع الخطط */
           <div
             role="group"
             aria-label="تبديل طريقة العرض"
-            className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 h-[44px]"
+            className="inline-flex items-center bg-slate-100/90 border border-slate-200/80 rounded-xl p-1 h-9"
           >
             <button
               type="button"
               onClick={() => handleViewChange('cards')}
               aria-pressed={viewMode === 'cards'}
-              className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'cards'
-                  ? 'bg-white text-emerald-700 shadow-xs'
+              className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-lg text-xs font-bold transition-all ${viewMode === 'cards'
+                  ? 'bg-surface text-brand-blue shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={13} />
               <span>البطاقات</span>
             </button>
             <button
               type="button"
               onClick={() => handleViewChange('all')}
               aria-pressed={viewMode === 'all'}
-              className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-all ${viewMode === 'all'
-                  ? 'bg-white text-emerald-700 shadow-xs'
+              className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-lg text-xs font-bold transition-all ${viewMode === 'all'
+                  ? 'bg-surface text-brand-blue shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
-              <Table2 size={14} />
+              <Table2 size={13} />
               <span>جميع الخطط</span>
             </button>
           </div>
-
-          {viewMode === 'all' && (
+        }
+        filters={filterConfigs}
+        values={currentFilterValues}
+        onChange={handleFilterChange}
+        onClearAll={handleClearAll}
+        searchValue={search}
+        onSearchChange={(q) => {
+          setSheetPage(1);
+          setSearch(q);
+        }}
+        searchPlaceholder="ابحث في الخطط والمشاريع..."
+        totalResults={viewMode === 'all' ? (workspaceSheet?.summary?.totalPlans ?? totalFilteredCount) : totalFilteredCount}
+        resultsLabel="خطة"
+        isLoading={isLoading || isLoadingRuns || (viewMode === 'all' && isFetchingSheet)}
+        extraActions={
+          viewMode === 'all' ? (
             <button
               type="button"
               onClick={handleExportAll}
               disabled={exporting || !workspaceSheet?.rows?.length}
-              className="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 px-3.5 h-[44px] rounded-xl text-xs font-semibold hover:bg-emerald-50 disabled:opacity-50 transition-all shrink-0"
+              className="inline-flex items-center gap-1.5 bg-surface border border-line text-ink hover:bg-surface-subtle hover:border-line-strong px-3 h-9 rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors shrink-0"
             >
-              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+              {exporting ? <Loader2 size={14} className="animate-spin text-brand-blue" /> : <Download size={14} className="text-ink-secondary" />}
               <span>تصدير إلى Excel</span>
             </button>
-          )}
-        </div>
-      }
-    />
+          ) : undefined
+        }
+      />
+    </div>
   ) : null;
 
   return (
     <DashboardLayout>
       <Head>
-        <title>الخطط التشغيلية - Feasibility Suite</title>
+        <title>الخطط التشغيلية - Enterplan</title>
       </Head>
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Briefcase className="text-emerald-600" /> الخطط التشغيلية
+            <Briefcase className="text-brand-blue" /> الخطط التشغيلية
           </h1>
           <p className="text-gray-500 text-sm mt-1">أدر الخطط التشغيلية التابعة للأقسام وتابع نسبة إنجازها.</p>
         </div>
@@ -636,7 +647,7 @@ export default function Plans() {
       ) : totalCount === 0 ? (
         /* الحالة الفارغة */
         <div className="bg-white rounded-3xl border-2 border-dashed border-gray-200 p-12 text-center flex flex-col items-center justify-center">
-          <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-brand-blue-light text-brand-blue border border-brand-blue-border rounded-xl flex items-center justify-center mb-4">
             <Briefcase size={32} />
           </div>
           <h3 className="text-lg font-bold text-gray-900 mb-1">لا توجد خطط تشغيلية بعد</h3>
@@ -645,7 +656,7 @@ export default function Plans() {
           </p>
           <Link
             href="/tools"
-            className="inline-flex items-center gap-2 bg-emerald-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-emerald-700 transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 bg-brand-blue text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-brand-blue-hover transition-colors shadow-sm"
           >
             <Plus size={18} />
             استعرض الأدوات

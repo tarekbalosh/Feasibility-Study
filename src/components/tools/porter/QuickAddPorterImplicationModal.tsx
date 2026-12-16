@@ -157,7 +157,7 @@ export const QuickAddPorterImplicationModal: React.FC<QuickAddPorterImplicationM
                 ) : (
                   <>
                     <Sparkles className="w-3 h-3 text-teal-600" />
-                    <span>اقتراح بالذكاء الاصطناعي</span>
+                    <span>اقتراح تلقائي</span>
                   </>
                 )}
               </button>

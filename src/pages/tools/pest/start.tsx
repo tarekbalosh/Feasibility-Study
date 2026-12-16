@@ -21,7 +21,7 @@ export default function PestStartPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>مشغّل أداة تحليل PEST | Feasibility Suite</title>
+        <title>مشغّل أداة تحليل PEST | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
       <ToolRouteGuard slug="pest">

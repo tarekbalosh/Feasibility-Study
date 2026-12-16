@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { LayoutDashboard, Users, Briefcase, FolderGit2, Wrench, CreditCard, Shield, Activity, LogOut, Menu, X, User as UserIcon, ArrowUpLeft } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { EnterplanLogo, EnterplanMark } from '@/components/brand/EnterplanLogo';
 
 export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
@@ -32,16 +33,14 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex" dir="rtl">
+    <div className="min-h-screen bg-canvas flex" dir="rtl">
       
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-slate-900 border-l border-slate-800 fixed h-full z-10 shadow-sm text-slate-300">
+      <aside className="hidden md:flex flex-col w-64 bg-brand-navy border-l border-slate-800 fixed h-full z-10 shadow-sm text-slate-300">
         <div className="p-6">
-          <Link href="/admin/dashboard" className="text-2xl font-bold text-white flex items-center gap-2">
-            <span className="bg-blue-600 text-white p-1.5 rounded-lg">
-              <Shield size={24} />
-            </span>
-            لوحة الإدارة
+          <Link href="/admin/dashboard" className="flex flex-col gap-2">
+            <EnterplanLogo tone="light" size={26} />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9BA6BC]">لوحة الإدارة</span>
           </Link>
         </div>
 
@@ -57,11 +56,11 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                 href={item.href}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
                   isActive 
-                    ? 'bg-blue-600 text-white font-semibold shadow-md' 
+                    ? 'bg-white/[0.08] text-white font-semibold' 
                     : 'text-slate-400 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                <item.icon size={20} className={isActive ? 'text-white' : 'text-slate-400'} />
+                <item.icon size={20} className={isActive ? 'text-[#3B6BFF]' : 'text-slate-400'} />
                 {item.name}
               </Link>
             );
@@ -89,17 +88,15 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Main Content Area */}
       <main className="flex-1 md:mr-64 pb-20 md:pb-0 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="bg-white border-b border-gray-200 sticky top-0 z-20 px-4 md:px-8 h-16 flex items-center justify-between">
+        <header className="bg-surface border-b border-line sticky top-0 z-20 px-4 md:px-8 h-16 flex items-center justify-between">
           <Link href="/admin/dashboard" className="md:hidden flex items-center gap-2">
-            <span className="bg-blue-600 text-white p-1.5 rounded-lg">
-              <Shield size={20} />
-            </span>
-            <span className="font-bold text-lg text-slate-900 leading-tight">الإدارة</span>
+            <EnterplanMark size={26} />
+            <span className="font-bold text-lg text-ink leading-tight">الإدارة</span>
           </Link>
 
           <div className="flex-1 min-w-0 hidden md:flex items-center gap-2">
             <span className="text-sm font-bold text-gray-900 shrink-0">
-              Feasibility Suite Admin
+              Enterplan Admin
             </span>
           </div>
 
@@ -132,7 +129,7 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 z-30 pb-safe overflow-x-auto">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-brand-navy border-t border-white/10 z-30 pb-safe overflow-x-auto">
         <div className="flex items-center h-16 px-2 ltr:pr-20 rtl:pl-20 w-max min-w-full">
           {navigation.map((item) => {
             const isActive = item.exact 
@@ -144,10 +141,10 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                 key={item.name}
                 href={item.href}
                 className={`flex flex-col items-center justify-center w-20 px-1 h-full space-y-1 ${
-                  isActive ? 'text-blue-500' : 'text-slate-400'
+                  isActive ? 'text-[#3B6BFF]' : 'text-[#9BA6BC]'
                 }`}
               >
-                <item.icon size={20} className={isActive ? 'text-blue-500' : 'text-slate-500'} />
+                <item.icon size={20} className={isActive ? 'text-[#3B6BFF]' : 'text-[#9BA6BC]'} />
                 <span className="text-[10px] font-medium whitespace-nowrap">{item.name}</span>
               </Link>
             );

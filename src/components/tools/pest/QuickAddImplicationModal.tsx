@@ -142,7 +142,7 @@ export const QuickAddImplicationModal: React.FC<QuickAddImplicationModalProps> =
                 ) : (
                   <>
                     <Sparkles className="w-3 h-3 text-indigo-600" />
-                    <span>اقتراح بالذكاء الاصطناعي</span>
+                    <span>اقتراح تلقائي</span>
                   </>
                 )}
               </button>

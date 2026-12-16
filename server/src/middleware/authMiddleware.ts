@@ -18,6 +18,8 @@ declare global {
 interface JwtPayload {
   userId: string;
   email: string;
+  /** طريقة المصادقة: otp | pwd — الغائب يعني جلسة قديمة بلا تحقق */
+  amr?: string;
   iat: number;
   exp: number;
 }
@@ -45,6 +47,12 @@ export const authMiddleware = (
     }
 
     const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+
+    // الجلسات القديمة (الدخول المباشر القديم أو كلمة المرور) لا تحمل amr === "otp"
+    // وتُرفض هنا — لذلك أُلغيت جميعها بمجرد نشر هذا التعديل.
+    if (!decoded.userId || decoded.amr !== "otp") {
+      throw ApiError.authExpired("انتهت الجلسة. يرجى تسجيل الدخول برمز التحقق.");
+    }
 
     req.user = {
       userId: decoded.userId,

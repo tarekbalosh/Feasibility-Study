@@ -4,7 +4,10 @@ export default function Document() {
   return (
     <Html lang="ar" dir="rtl">
       <Head>
-        <link rel="icon" href="/favicon.ico" />
+        {/* Enterplan app icon — doorway mark only (brand identity §5.3) */}
+        <link rel="icon" type="image/svg+xml" href="/enterplan-mark.svg" />
+        <link rel="alternate icon" href="/favicon.ico" />
+        <link rel="apple-touch-icon" href="/logo-enterplan.jpeg" />
         <meta name="google-site-verification" content="4yuhJAOHqXg6Ygh9TeHCR-1pL03D1mnxfTJ-7_aSWO8" />
         {/* TODO: Re-add sameAs with real profile URLs inside Organization schema */}
         <script
@@ -30,9 +33,9 @@ export default function Document() {
                 {
                   "@type": "WebApplication",
                   "@id": "https://feasibilitysuite.com/#software",
-                  "name": "Feasibility Suite",
+                  "name": "Enterplan",
                   "url": "https://feasibilitysuite.com",
-                  "description": "منصة SaaS الذكية لإنشاء دراسات الجدوى بالذكاء الاصطناعي",
+                  "description": "منصة SaaS متكاملة لإعداد الخطط الاستراتيجية ودراسات الجدوى",
                   "applicationCategory": "BusinessApplication",
                   "operatingSystem": "All",
                   "creator": {
@@ -47,7 +50,7 @@ export default function Document() {
           }}
         />
       </Head>
-      <body className="bg-slate-50 text-slate-900 font-cairo antialiased">
+      <body className="bg-canvas text-ink font-sans antialiased">
         <Main />
         <NextScript />
       </body>

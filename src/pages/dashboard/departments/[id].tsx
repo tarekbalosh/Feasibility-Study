@@ -132,7 +132,7 @@ export default function DepartmentDetailsPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>{department?.name ? `${department.name} - الأقسام` : 'تفاصيل القسم'} - Feasibility Suite</title>
+        <title>{department?.name ? `${department.name} - الأقسام` : 'تفاصيل القسم'} - Enterplan</title>
       </Head>
 
       {/* حالة التحميل (Skeleton) */}

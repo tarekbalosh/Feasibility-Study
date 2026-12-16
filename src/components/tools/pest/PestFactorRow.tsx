@@ -334,17 +334,17 @@ export const PestFactorRow: React.FC<PestFactorRowProps> = ({
           {factor.source === "ai" && !justSaved && !isEditing && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 text-[10px] text-white font-bold shadow-xs select-none"
-              title="بند مقترح بالذكاء الاصطناعي"
+              title="بند مقترح تلقائياً"
             >
               <Sparkles className="w-2.5 h-2.5 text-indigo-100" />
-              <span>AI</span>
+              <span>تلقائي</span>
             </span>
           )}
 
           {factor.source === "ai_edited" && !justSaved && !isEditing && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-[10px] text-purple-700 border border-purple-200 font-bold select-none"
-              title="بند من الذكاء الاصطناعي تم تعديله يدوياً"
+              title="بند تلقائي تم تعديله يدوياً"
             >
               <Edit2 className="w-2.5 h-2.5" />
               <span>معدّل</span>
@@ -440,7 +440,7 @@ export const PestFactorRow: React.FC<PestFactorRowProps> = ({
         <div className="px-3 py-2 flex items-center justify-between gap-2 border-t border-indigo-100 bg-indigo-50/60 rounded-b-xl print:hidden animate-fade-in">
           <span className="text-[11px] font-bold text-indigo-900 flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-indigo-600" />
-            <span>تم تعديل نص التوجه. هل ترغب في إعادة اقتراح انعكاسيه بالذكاء الاصطناعي؟</span>
+            <span>تم تعديل نص التوجه. هل ترغب في إعادة اقتراح انعكاسيه تلقائياً؟</span>
           </span>
 
           <div className="flex items-center gap-1.5">

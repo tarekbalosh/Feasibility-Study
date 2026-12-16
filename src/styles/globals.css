@@ -4,19 +4,247 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ═══════════════════════════════════════════════════════════════
+   Enterplan Design Tokens
+   Source of truth: enterplan_brand_identity_design_system.md §3.1
+   *-rgb twins expose "R G B" channels for Tailwind opacity modifiers.
+   ═══════════════════════════════════════════════════════════════ */
 @layer base {
   :root {
     --z-dropdown: 110;
+
+    /* Brand Colors */
+    --color-brand-navy: #1C2434;
+    --color-brand-blue: #1A4BE6;
+    --color-brand-blue-hover: #143BB8;
+    --color-brand-blue-light: #EEF3FF;
+
+    /* Surfaces */
+    --bg-canvas: #F8F9FA;
+    --bg-surface: #FFFFFF;
+    --bg-surface-subtle: #F1F3F6;
+
+    /* Borders */
+    --border-default: #E2E6ED;
+    --border-strong: #CBD2DF;
+
+    /* Text */
+    --text-primary: #1C2434;
+    --text-secondary: #525E75;
+    --text-muted: #8792A8;
+    --text-on-accent: #FFFFFF;
+
+    /* Status */
+    --color-success: #10B981;
+    --color-warning: #F59E0B;
+    --color-danger: #EF4444;
+    --color-info: #1A4BE6;
+
+    /* Geometry & Elevation */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --shadow-sm: 0 1px 2px 0 rgba(28, 36, 52, 0.04);
+    --shadow-md: 0 4px 12px -2px rgba(28, 36, 52, 0.06);
+    --focus-ring: 0 0 0 3px rgba(26, 75, 230, 0.25);
+
+    /* RGB channel twins (consumed by tailwind.config.js) */
+    --color-brand-navy-rgb: 28 36 52;
+    --color-brand-blue-rgb: 26 75 230;
+    --color-brand-blue-hover-rgb: 20 59 184;
+    --color-brand-blue-light-rgb: 238 243 255;
+    --bg-canvas-rgb: 248 249 250;
+    --bg-surface-rgb: 255 255 255;
+    --bg-surface-subtle-rgb: 241 243 246;
+    --border-default-rgb: 226 230 237;
+    --border-strong-rgb: 203 210 223;
+    --text-primary-rgb: 28 36 52;
+    --text-secondary-rgb: 82 94 117;
+    --text-muted-rgb: 135 146 168;
+    --text-on-accent-rgb: 255 255 255;
+  }
+
+  /* Dark mode tokens (§2.5) — opt-in via <html class="dark"> */
+  .dark {
+    --color-brand-blue: #3B6BFF;
+    --bg-canvas: #0F141E;
+    --bg-surface: #171E2C;
+    --bg-surface-subtle: #1D2636;
+    --border-default: #263044;
+    --border-strong: #33405A;
+    --text-primary: #F8F9FA;
+    --text-secondary: #9BA6BC;
+    --text-muted: #6B7790;
+
+    --color-brand-blue-rgb: 59 107 255;
+    --bg-canvas-rgb: 15 20 30;
+    --bg-surface-rgb: 23 30 44;
+    --bg-surface-subtle-rgb: 29 38 54;
+    --border-default-rgb: 38 48 68;
+    --border-strong-rgb: 51 64 90;
+    --text-primary-rgb: 248 249 250;
+    --text-secondary-rgb: 155 166 188;
+    --text-muted-rgb: 107 119 144;
   }
 
   html {
     scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 font-cairo antialiased;
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 0.875rem;
+    line-height: 1.5;
     direction: rtl;
     overflow-x: hidden;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Type scale (§4) — utilities on elements still win */
+  h1 {
+    @apply text-ink;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  h2 {
+    @apply text-ink;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  h3 {
+    @apply text-ink;
+    line-height: 1.4;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    @apply font-mono;
+  }
+
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--color-brand-blue-light);
+    color: var(--color-brand-navy);
+  }
+
+  /* Keyboard focus — brand ring */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+
+  /* Brand-consistent scrollbars */
+  * {
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Enterplan Component Primitives (§6)
+   ═══════════════════════════════════════════════════════════════ */
+@layer components {
+  /* ── Buttons ─────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    padding: 10px 18px;
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  .btn-primary {
+    @apply btn bg-brand-blue text-white shadow-sm hover:bg-brand-blue-hover;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-subtle;
+  }
+  .btn-dark {
+    @apply btn bg-brand-navy text-white hover:bg-brand-navy-hover;
+  }
+  .btn-ghost {
+    @apply btn text-ink-secondary hover:bg-surface-subtle hover:text-ink;
+  }
+  .btn-danger {
+    @apply btn bg-danger text-white hover:bg-red-600;
+  }
+
+  /* ── Cards ───────────────────────────────────── */
+  .card {
+    @apply rounded-xl border border-line bg-surface shadow-sm;
+  }
+  .card-body {
+    @apply p-5 md:p-6;
+  }
+
+  /* ── Inputs ──────────────────────────────────── */
+  .input {
+    @apply h-10 w-full rounded-lg border border-line bg-surface px-3.5 text-sm text-ink transition-colors duration-150 placeholder:text-ink-muted hover:border-line-strong disabled:cursor-not-allowed disabled:bg-surface-subtle;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-brand-blue);
+    box-shadow: 0 0 0 3px var(--color-brand-blue-light);
+  }
+
+  /* ── Badges ──────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold;
+  }
+  .badge-brand {
+    @apply badge border-brand-blue-border bg-brand-blue-light text-brand-blue;
+  }
+
+  /* ── Navigation ──────────────────────────────── */
+  .nav-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink;
+  }
+  .nav-item-active {
+    @apply bg-brand-blue-light font-semibold text-brand-blue hover:bg-brand-blue-light hover:text-brand-blue;
+  }
+  /* 3px accent bar on the inline-start edge — echoes the logo's blue dot */
+  .nav-item-active::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--color-brand-blue);
+  }
+
+  /* ── Typography helpers ──────────────────────── */
+  .text-page-title {
+    @apply text-display text-ink;
+  }
+  .text-section-title {
+    @apply text-heading text-ink;
+  }
+  .text-card-title {
+    @apply text-title text-ink;
   }
 }
 
@@ -52,10 +280,10 @@
 
 @keyframes pulse-glow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.1);
+    box-shadow: 0 0 0 0 rgba(26, 75, 230, 0.1);
   }
   50% {
-    box-shadow: 0 0 20px 4px rgba(79, 70, 229, 0.08);
+    box-shadow: 0 0 20px 4px rgba(26, 75, 230, 0.08);
   }
 }
 
@@ -83,8 +311,9 @@
   }
   .card-hover-glow:hover {
     box-shadow:
-      0 10px 40px -10px rgba(79, 70, 229, 0.15),
-      0 4px 6px -2px rgba(0, 0, 0, 0.03);
+      0 8px 24px -8px rgba(28, 36, 52, 0.10),
+      0 2px 4px -2px rgba(28, 36, 52, 0.04);
+    border-color: var(--border-strong);
   }
 }
 
@@ -139,7 +368,7 @@
 @media print {
   .swot-doc {
     position: relative;
-    color: #0f172a;
+    color: #1C2434;
   }
 
   .swot-doc__header,
@@ -157,15 +386,15 @@
   .swot-doc__header {
     top: 0;
     padding-bottom: 2mm;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #E2E6ED;
   }
 
   .swot-doc__footer {
     bottom: 0;
     padding-top: 2mm;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #E2E6ED;
     font-size: 8pt;
-    color: #64748b;
+    color: #525E75;
   }
 
   /* مساحة تعويض ارتفاع الترويسة والتذييل المثبّتين */
@@ -174,18 +403,13 @@
     padding-bottom: 10mm;
   }
 
-  /* شعار المنصة — مربّع FS نفسه المستخدم في ترويسة الموقع */
+  /* شعار المنصة — أيقونة باب Enterplan */
   .swot-doc__mark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 18px;
     height: 18px;
-    border-radius: 4px;
-    background: #4f46e5;
-    color: #fff;
-    font-size: 8pt;
-    font-weight: 700;
   }
 
   /* لا يُقطع بند بين صفحتين */

@@ -68,7 +68,7 @@ export default function ToolStartPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4" dir="rtl">
         <Head>
-          <title>403 غير مصرح بالوصول | Feasibility Suite</title>
+          <title>403 غير مصرح بالوصول | Enterplan</title>
         </Head>
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-red-100 p-8 text-center animate-in fade-in duration-300">
           <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-200">

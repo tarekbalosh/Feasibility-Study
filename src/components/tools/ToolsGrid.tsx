@@ -85,13 +85,26 @@ export const ToolsGrid: React.FC<ToolsGridProps> = ({
             لا توجد أدوات في هذا التصنيف حالياً.
           </p>
         </div>
+      ) : visibleTools.length === 1 ? (
+        <div className="dashboard-grid max-w-3xl mx-auto w-full">
+          <ToolCard
+            key={visibleTools[0].slug}
+            tool={visibleTools[0]}
+            index={0}
+            compact={compact}
+            layout="horizontal"
+            planId={activePlanId}
+          />
+        </div>
       ) : (
         <div
           className={clsx(
             "dashboard-grid grid grid-cols-1 gap-6",
-            columns === 3
-              ? "sm:grid-cols-2 lg:grid-cols-3"
-              : "sm:grid-cols-2"
+            visibleTools.length === 2
+              ? "sm:grid-cols-2 max-w-4xl mx-auto w-full"
+              : columns === 3
+                ? "sm:grid-cols-2 lg:grid-cols-3"
+                : "sm:grid-cols-2"
           )}
         >
           {visibleTools.map((tool, index) => (

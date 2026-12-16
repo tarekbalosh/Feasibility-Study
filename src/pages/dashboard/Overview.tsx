@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 export default function Overview() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { workspace, isLoading: isWorkspaceLoading } = useWorkspace();
   const [selectedCurrency, setSelectedCurrency] = useState<string>('SAR');
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<string | null>(null);
@@ -41,11 +41,11 @@ export default function Overview() {
   // يتم جلب البيانات لجميع أعضاء مساحة العمل بحسب صلاحياتهم المحسوبة في الخادم
   const { data: overview, isLoading, isError, refetch, isFetching } = useOrgOverview(workspace?.id, isAuthenticated);
 
-  if (isLoading || isWorkspaceLoading) {
+  if (isAuthLoading || !isAuthenticated || isLoading || isWorkspaceLoading) {
     return (
       <DashboardLayout>
         <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">الرئيسية</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">لوحة القيادة</h1>
           <p className="mt-2 text-sm text-gray-500">تابع أداء الأقسام، الخطط التشغيلية، ومستجدات المشاريع.</p>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-10 items-stretch" aria-busy="true">
@@ -91,11 +91,11 @@ export default function Overview() {
   return (
     <DashboardLayout>
       <Head>
-        <title>الرئيسية - Feasibility Suite</title>
+        <title>لوحة القيادة - Enterplan</title>
       </Head>
 
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">الرئيسية</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">لوحة القيادة</h1>
         <p className="mt-2 text-sm text-gray-500">تابع أداء الأقسام، الخطط التشغيلية، ومستجدات المشاريع.</p>
       </div>
 

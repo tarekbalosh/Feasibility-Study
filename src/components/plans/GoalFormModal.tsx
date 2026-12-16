@@ -388,7 +388,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+            <span className="w-9 h-9 rounded-lg bg-brand-blue-light text-brand-blue flex items-center justify-center border border-brand-blue-border">
               <Target size={18} />
             </span>
             <div>
@@ -447,7 +447,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                     setCreateNewPlanMode((v) => !v);
                     setErrors((p) => ({ ...p, planId: '' }));
                   }}
-                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+                  className="text-xs font-semibold text-brand-blue hover:text-brand-blue-hover transition-colors"
                 >
                   {createNewPlanMode ? 'اختيار من الخطط الحالية' : '+ إنشاء خطة جديدة'}
                 </button>
@@ -483,7 +483,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                     }
                     if (errors.planId) setErrors((p) => ({ ...p, planId: '' }));
                   }}
-                  className="w-full h-[42px] px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600"
+                  className="w-full h-10 px-3.5 border border-line rounded-lg text-sm text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue"
                 >
                   <option value="">اختر الخطة التشغيلية...</option>
                   {(editablePlans.length > 0 ? editablePlans : plans).map((p) => (
@@ -529,7 +529,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                   setDepartmentId(e.target.value);
                   if (errors.departmentId) setErrors((p) => ({ ...p, departmentId: '' }));
                 }}
-                className={`w-full h-[42px] px-3.5 border rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 ${
+                className={`w-full h-10 px-3.5 border rounded-lg text-sm text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue ${
                   errors.departmentId ? 'border-red-400' : 'border-slate-200'
                 }`}
               >
@@ -592,7 +592,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 type="button"
                 disabled={Boolean(savingMode)}
                 onClick={() => triggerSave(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold text-brand-blue bg-brand-blue-light border border-brand-blue-border hover:bg-indigo-100 disabled:opacity-60 transition-colors"
               >
                 {savingMode === 'saveAndAdd' && <Loader2 size={14} className="animate-spin" />}
                 <span>حفظ وإضافة هدف آخر</span>
@@ -601,7 +601,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             <button
               type="submit"
               disabled={Boolean(savingMode)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-hover disabled:opacity-60 transition-colors shadow-sm"
             >
               {savingMode === 'save' && <Loader2 size={14} className="animate-spin" />}
               <span>حفظ</span>

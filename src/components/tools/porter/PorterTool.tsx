@@ -62,10 +62,10 @@ export const PorterTool: React.FC = () => {
   return (
     <div className="bg-slate-50 min-h-screen py-6 sm:py-10" dir="rtl">
       <Head>
-        <title>تحليل قوى بورتر الخمس | Feasibility Suite</title>
+        <title>تحليل قوى بورتر الخمس | Enterplan</title>
         <meta
           name="description"
-          content="حلل البيئة التنافسية لقطاعك وقس مدى جاذبيته عبر قوى بورتر الخمس، يدوياً أو باستخدام الذكاء الاصطناعي."
+          content="حلل البيئة التنافسية لقطاعك وقس مدى جاذبيته عبر قوى بورتر الخمس، يدوياً أو بالتوليد التلقائي."
         />
       </Head>
 

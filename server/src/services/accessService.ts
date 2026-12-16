@@ -116,6 +116,7 @@ export async function loadActor(
     select: {
       id: true,
       email: true,
+      user: { select: { name: true, email: true } },
       departmentMemberships: { select: { departmentId: true, role: true } },
       planMemberships: { select: { planId: true } },
     },
@@ -137,6 +138,8 @@ export async function loadActor(
       .filter((d) => d.role === "head")
       .map((d) => d.departmentId),
     planIds: member.planMemberships.map((p) => p.planId),
+    userName: member.user?.name ?? null,
+    userEmail: member.user?.email ?? null,
     memberEmail: member.email,
   };
 }
@@ -168,6 +171,124 @@ export function assertCanCreatePlanIn(actor: Actor, departmentId: string) {
 }
 
 // ——————————————————————————————————————————————
+// Task-level RBAC — المصدر الوحيد لصلاحيات المهام
+// ——————————————————————————————————————————————
+
+export interface TaskOwnershipFields {
+  assigneeMemberId?: string | null;
+  assigneeName?: string | null;
+  assigneeEmail?: string | null;
+  followerMemberId?: string | null;
+  followerName?: string | null;
+  followerEmail?: string | null;
+}
+
+/**
+ * المعرّفات الموثوقة للفاعل (من الجلسة وقاعدة البيانات) لمطابقة حقول
+ * المسؤول / المعني بالمتابعة في PlanTask وSwotTask.
+ */
+export function getActorIdentifiers(actor: Actor): string[] {
+  const set = new Set<string>();
+  const add = (val?: string | null, isEmail = false) => {
+    const clean = val?.trim().toLowerCase();
+    if (!clean) return;
+    set.add(clean);
+    if (isEmail && clean.includes("@")) {
+      const local = clean.split("@")[0];
+      if (local) set.add(local);
+    }
+  };
+  add(actor.memberId, false);
+  add(actor.userId, false);
+  add(actor.userName, false);
+  add(actor.userEmail, true);
+  add(actor.memberEmail, true);
+  return Array.from(set);
+}
+
+function matchesActorValue(identifiers: Set<string>, val?: string | null): boolean {
+  const clean = val?.trim().toLowerCase();
+  if (!clean) return false;
+  return identifiers.has(clean);
+}
+
+/** هل الفاعل هو المسؤول عن تنفيذ المهمة؟ */
+export function isTaskAssignee(actor: Actor, task: TaskOwnershipFields): boolean {
+  if (task.assigneeMemberId) {
+    return task.assigneeMemberId === actor.memberId;
+  }
+  const ids = new Set(getActorIdentifiers(actor));
+  return (
+    matchesActorValue(ids, task.assigneeName) ||
+    matchesActorValue(ids, task.assigneeEmail)
+  );
+}
+
+/** هل الفاعل هو المعني بمتابعة المهمة؟ */
+export function isTaskFollower(actor: Actor, task: TaskOwnershipFields): boolean {
+  if (task.followerMemberId) {
+    return task.followerMemberId === actor.memberId;
+  }
+  const ids = new Set(getActorIdentifiers(actor));
+  return (
+    matchesActorValue(ids, task.followerName) ||
+    matchesActorValue(ids, task.followerEmail)
+  );
+}
+
+/** المالك والمدير يرون كل المهام؛ العضو والمُطّلع يرون فقط ما هم مسؤولون عنه أو معنيون بمتابعته */
+export function canViewTask(actor: Actor, task: TaskOwnershipFields): boolean {
+  if (actor.isAdmin) return true;
+  return isTaskAssignee(actor, task) || isTaskFollower(actor, task);
+}
+
+/** إنشاء/حذف/تعديل كامل المهام والأهداف والخطط متاح للمالك والمدير فقط */
+export function canManageTasks(actor: Actor): boolean {
+  return actor.isAdmin;
+}
+
+/**
+ * تحديث حالة ونسبة إنجاز المهمة:
+ *  - المالك والمدير: مسموح دائماً.
+ *  - العضو (member): فقط إذا كان هو المسؤول (assignee). المعني بالمتابعة يشاهد فقط.
+ *  - المُطّلع (viewer): ممنوع.
+ */
+export function canUpdateTaskProgress(actor: Actor, task: TaskOwnershipFields): boolean {
+  if (actor.isAdmin) return true;
+  if (!actor.canWrite) return false;
+  return isTaskAssignee(actor, task);
+}
+
+/** شرط Prisma لمهام العضو في PlanTask (مسؤول أو معني بالمتابعة) */
+export function memberPlanTaskWhere(actor: Actor): Prisma.PlanTaskWhereInput {
+  const identifiers = getActorIdentifiers(actor);
+  const or: Prisma.PlanTaskWhereInput[] = [
+    { assigneeMemberId: actor.memberId },
+    { followerMemberId: actor.memberId },
+  ];
+  for (const ident of identifiers) {
+    or.push(
+      { assigneeMemberId: null, assigneeName: { equals: ident, mode: "insensitive" } },
+      { followerMemberId: null, followerName: { equals: ident, mode: "insensitive" } }
+    );
+  }
+  return { OR: or };
+}
+
+/** شرط Prisma لمهام العضو في SwotTask (مسؤول أو معني بالمتابعة) */
+export function memberSwotTaskWhere(actor: Actor): Prisma.SwotTaskWhereInput {
+  const identifiers = getActorIdentifiers(actor);
+  const or: Prisma.SwotTaskWhereInput[] = [];
+  for (const ident of identifiers) {
+    or.push(
+      { assignee: { equals: ident, mode: "insensitive" } },
+      { follower: { equals: ident, mode: "insensitive" } }
+    );
+  }
+  return or.length > 0 ? { OR: or } : { id: "__none__" };
+}
+
+// ——————————————————————————————————————————————
 // Plans
 // ——————————————————————————————————————————————
 
@@ -175,10 +296,7 @@ export function planListWhere(actor: Actor): Prisma.PlanWhereInput {
   if (actor.isAdmin) return { workspaceId: actor.workspaceId };
   return {
     workspaceId: actor.workspaceId,
-    OR: [
-      { departmentId: { in: actor.departmentIds } },
-      { members: { some: { workspaceMemberId: actor.memberId } } },
-    ],
+    tasks: { some: memberPlanTaskWhere(actor) },
   };
 }
 
@@ -211,15 +329,11 @@ export function computePlanAccess(actor: Actor, plan: PlanForAccess): PlanAccess
     return { canView: true, canEditContent: true, canManage: true, planRole };
   }
 
+  // العضو والمُطّلع لا يديران ولا يعدّلان محتوى الخطط — يريان فقط ما يرتبط بمهامهما
   const inDepartment = actor.departmentIds.includes(plan.departmentId);
-  const isHead = actor.headOfDepartmentIds.includes(plan.departmentId);
   const canView = inDepartment || Boolean(membership);
 
-  const canManage = actor.canWrite && (isHead || planRole === "lead");
-  const canEditContent =
-    actor.canWrite && (canManage || planRole === "contributor");
-
-  return { canView, canEditContent, canManage, planRole };
+  return { canView, canEditContent: false, canManage: false, planRole };
 }
 
 /** يجلب الخطة ويتحقق من صلاحية العرض — يرفع 404 لا 403 كي لا يكشف وجودها */
@@ -232,9 +346,20 @@ export async function getPlanWithAccess(actor: Actor, planId: string) {
   if (!plan) throw ApiError.notFound("الخطة المطلوبة غير موجودة.");
 
   const access = computePlanAccess(actor, plan);
-  if (!access.canView) throw ApiError.notFound("الخطة المطلوبة غير موجودة.");
+  if (actor.isAdmin) {
+    return { plan, access };
+  }
 
-  return { plan, access };
+  // للعضو: يرى الخطة فقط إذا كانت مرتبطة بمهمة مسندة إليه أو معني بمتابعتها
+  const hasVisibleTask = await prisma.planTask.findFirst({
+    where: { planId: plan.id, ...memberPlanTaskWhere(actor) },
+    select: { id: true },
+  });
+  if (!hasVisibleTask) {
+    throw ApiError.notFound("الخطة المطلوبة غير موجودة.");
+  }
+
+  return { plan, access: { ...access, canView: true, canEditContent: false, canManage: false } };
 }
 
 // ——————————————————————————————————————————————
@@ -249,11 +374,8 @@ export function projectListWhere(actor: Actor): Prisma.ToolRunWhereInput {
     OR: [
       { userId: actor.userId },
       { permissions: { some: { workspaceMemberId: actor.memberId } } },
-      { visibility: "department", departmentId: { in: actor.departmentIds } },
-      {
-        visibility: "department",
-        plan: { members: { some: { workspaceMemberId: actor.memberId } } },
-      },
+      { swotCustomGoals: { some: { tasks: { some: memberSwotTaskWhere(actor) } } } },
+      { plan: { tasks: { some: memberPlanTaskWhere(actor) } } },
     ],
   };
 }
@@ -277,21 +399,7 @@ export function computeProjectLevel(actor: Actor, run: RunForAccess): ProjectLev
   if (run.userId === actor.userId) return actor.canWrite ? "manage" : "view";
 
   const explicit = run.permissions.find((p) => p.workspaceMemberId === actor.memberId);
-  let level: ProjectLevel | null = explicit ? (explicit.level as ProjectLevel) : null;
-
-  if (run.visibility === "department") {
-    const inDepartment = run.departmentId && actor.departmentIds.includes(run.departmentId);
-    const inPlan = run.plan?.members.some((m) => m.workspaceMemberId === actor.memberId);
-
-    // مشاريع الخطة يتاح تعديلها لأعضاء الخطة
-    const implicit: ProjectLevel | null = inPlan
-      ? (actor.canWrite ? "edit" : "view") 
-      : (inDepartment ? "view" : null);
-
-    if (implicit && (!level || LEVEL_RANK[implicit] > LEVEL_RANK[level])) {
-      level = implicit;
-    }
-  }
+  const level: ProjectLevel | null = explicit ? (explicit.level as ProjectLevel) : null;
 
   // المُطّلع لا يتجاوز العرض مهما مُنح
   if (level && !actor.canWrite) return "view";

@@ -8,17 +8,17 @@ export default function Contact() {
   return (
     <PublicLayout>
       <Head>
-        <title>تواصل معنا | Feasibility Suite</title>
-        <meta name="description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Feasibility Suite لأي استفسار حول منصتنا." />
+        <title>تواصل معنا | Enterplan</title>
+        <meta name="description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Enterplan لأي استفسار حول منصتنا." />
         <link rel="canonical" href="https://feasibilitysuite.com/contact" />
-        <meta property="og:title" content="تواصل معنا | Feasibility Suite" />
-        <meta property="og:description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Feasibility Suite لأي استفسار حول منصتنا." />
+        <meta property="og:title" content="تواصل معنا | Enterplan" />
+        <meta property="og:description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Enterplan لأي استفسار حول منصتنا." />
         <meta property="og:url" content="https://feasibilitysuite.com/contact" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Feasibility Suite" />
+        <meta property="og:site_name" content="Enterplan" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="تواصل معنا | Feasibility Suite" />
-        <meta name="twitter:description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Feasibility Suite لأي استفسار حول منصتنا." />
+        <meta name="twitter:title" content="تواصل معنا | Enterplan" />
+        <meta name="twitter:description" content="نحن هنا لمساعدتك. تواصل مع فريق الدعم الفني أو المبيعات في Enterplan لأي استفسار حول منصتنا." />
         <meta name="author" content="CoreLogic Systems" />
         <link rel="author" href="https://www.corelogic-system.my/" />
       </Head>

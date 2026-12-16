@@ -1996,7 +1996,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             type="button"
             onClick={() => handleSave(false)}
             disabled={isSaving}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#5452F6] hover:bg-[#4338CA] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-[#5452F6]/50 focus:ring-offset-2 disabled:opacity-50 hover:-translate-y-0.5"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A4BE6] hover:bg-[#143BB8] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-[#1A4BE6]/50 focus:ring-offset-2 disabled:opacity-50 hover:-translate-y-0.5"
           >
             {savingAction === "save" ? (
               <Loader2 className="w-4 h-4 animate-spin" />

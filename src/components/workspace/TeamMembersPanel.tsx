@@ -479,9 +479,9 @@ export const TeamMembersPanel: React.FC = () => {
         isAllOptionLabel: 'كل الأدوار',
         options: [
           { value: 'owner', label: 'مالك', dotColor: '#D97706' },
-          { value: 'admin', label: 'مشرف', dotColor: '#4F46E5' },
+          { value: 'admin', label: 'مشرف', dotColor: '#1A4BE6' },
           { value: 'member', label: 'عضو', dotColor: '#10B981' },
-          { value: 'viewer', label: 'مشاهد', dotColor: '#64748B' },
+          { value: 'viewer', label: 'مشاهد', dotColor: '#6B7790' },
         ],
       },
     ]

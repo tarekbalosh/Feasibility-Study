@@ -10,7 +10,7 @@ interface GenerateMenuProps {
 }
 
 export const GenerateMenu: React.FC<GenerateMenuProps> = ({
-  label = "بالذكاء الاصطناعي",
+  label = "توليد تلقائي",
   isLoading = false,
   onGenerate,
   compact = false,
@@ -42,7 +42,7 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
             ? "bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 hover:from-teal-700 hover:to-emerald-800 text-white shadow-teal-500/25 hover:shadow-md hover:scale-[1.02]"
             : "bg-white/95 hover:bg-teal-50/70 text-teal-700 border border-teal-200/80 hover:border-teal-300 shadow-2xs"
         } disabled:opacity-60 disabled:cursor-not-allowed`}
-        title="توليد أو اقتراح بنود بالذكاء الاصطناعي"
+        title="توليد أو اقتراح بنود تلقائياً"
       >
         {isLoading ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -47,7 +47,7 @@ export default function PorterDetailPage() {
   return (
     <WorkspaceGuard>
       <Head>
-        <title>تفاصيل تحليل قوى بورتر | Feasibility Suite</title>
+        <title>تفاصيل تحليل قوى بورتر | Enterplan</title>
         <meta name="robots" content="noindex" />
       </Head>
       <div className="min-h-screen bg-slate-50 py-6">

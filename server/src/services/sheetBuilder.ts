@@ -1,4 +1,9 @@
-import type { Actor, PlanAccess } from "./accessService";
+import {
+  type Actor,
+  type PlanAccess,
+  canUpdateTaskProgress,
+  canViewTask,
+} from "./accessService";
 
 // ——————————————————————————————————————————————
 // sheetBuilder — يحوّل أهداف الخطة ومهامها إلى صفوف جدول مسطّحة
@@ -280,8 +285,13 @@ export function weightedOf(tasks: { weight: number | null; status: string; progr
 }
 
 export function isTaskVisible(actor: Actor, access: PlanAccess, task: SheetTaskInput): boolean {
-  if (access.canManage) return true;
-  return task.assigneeMemberId === actor.memberId || task.followerMemberId === actor.memberId;
+  if (actor.isAdmin || access.canManage) return true;
+  return canViewTask(actor, {
+    assigneeMemberId: task.assigneeMemberId,
+    assigneeName: task.assigneeName || task.assignee?.name || null,
+    followerMemberId: task.followerMemberId,
+    followerName: task.followerName || task.follower?.name || null,
+  });
 }
 
 export function buildSheet(params: {
@@ -320,7 +330,12 @@ export function buildSheet(params: {
     goal: SheetGoalInput | null,
     meta: { start: boolean; size: number; idx: number; goalProgress: number }
   ): SheetRow => {
-    const isAssignee = actor.canWrite && t.assigneeMemberId === actor.memberId;
+    const canProgress =
+      access.canEditContent ||
+      canUpdateTaskProgress(actor, {
+        assigneeMemberId: t.assigneeMemberId,
+        assigneeName: t.assigneeName || t.assignee?.name || null,
+      });
     const srcMeta = resolveGoalSourceMeta(goal);
     const effectiveDept = goal?.department ?? plan.department;
     const defaultDetail =
@@ -367,7 +382,7 @@ export function buildSheet(params: {
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
       budget: t.cost ?? null,
       canEdit: access.canEditContent,
-      canEditProgress: access.canEditContent || isAssignee,
+      canEditProgress: canProgress,
     };
   };
 

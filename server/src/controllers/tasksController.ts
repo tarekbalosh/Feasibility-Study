@@ -77,6 +77,11 @@ export const exportTasks = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).send(buffer);
 });
 
+export const getTaskById = asyncHandler(async (req: Request, res: Response) => {
+  const data = await goalsTasksService.getWorkspaceTaskById(req.actor!, req.params.id as string);
+  res.status(200).json({ success: true, data });
+});
+
 export const createTask = asyncHandler(async (req: Request, res: Response) => {
   const data = await goalsTasksService.createWorkspaceTasks(req.actor!, req.body);
   res.status(201).json({

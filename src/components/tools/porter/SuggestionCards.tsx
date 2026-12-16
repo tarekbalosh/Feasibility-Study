@@ -39,7 +39,7 @@ export const SuggestionCards: React.FC<SuggestionCardsProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <span>مقترحات الذكاء الاصطناعي الجديدة</span>
+              <span>المقترحات التلقائية الجديدة</span>
               <span className="px-2 py-0.5 rounded-full bg-teal-600 text-white text-xs font-bold">
                 {suggestions.length}
               </span>

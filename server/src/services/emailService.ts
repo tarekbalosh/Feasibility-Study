@@ -91,61 +91,6 @@ async function sendBrevoEmail(
   }
 }
 
-export async function sendVerificationEmail(email: string, name: string, token: string) {
-  const verificationUrl = `${env.FRONTEND_URL}/auth/verify-email?token=${token}`;
-
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
-      <div style="background-color: #4f46e5; padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0; font-size: 24px;">توثيق حسابك</h1>
-      </div>
-      <div style="padding: 30px;">
-        <p style="font-size: 16px;">مرحباً <strong>${name}</strong>،</p>
-        <p style="font-size: 16px;">شكراً لتسجيلك في منصتنا. الرجاء الضغط على الزر أدناه لتوثيق بريدك الإلكتروني وتفعيل حسابك:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${verificationUrl}" style="background-color: #4f46e5; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">توثيق الحساب</a>
-        </div>
-        <p style="font-size: 14px; color: #666; margin-top: 20px;">
-          أو يمكنك نسخ الرابط التالي ولصقه في متصفحك:<br>
-          <a href="${verificationUrl}" style="color: #4f46e5; word-break: break-all;">${verificationUrl}</a>
-        </p>
-        <p style="font-size: 14px; color: #999; margin-top: 30px;">هذا الرابط صالح لمدة 24 ساعة فقط.</p>
-      </div>
-      <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
-        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
-      </div>
-    </div>
-  `;
-
-  return await sendBrevoEmail(email, name, "توثيق حسابك - Feasibility Suite", htmlContent);
-}
-
-export async function sendWelcomeEmail(email: string, name: string) {
-  const dashboardUrl = `${env.FRONTEND_URL}/dashboard`;
-
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
-      <div style="background-color: #4f46e5; padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0; font-size: 24px;">أهلاً بك في Feasibility Suite</h1>
-      </div>
-      <div style="padding: 30px;">
-        <p style="font-size: 16px;">مرحباً <strong>${name}</strong>،</p>
-        <p style="font-size: 16px;">شكراً لإنشاء حسابك وتوثيق بريدك الإلكتروني. نحن سعداء بانضمامك إلينا!</p>
-        <p style="font-size: 16px;">يمكنك الآن البدء في إنشاء دراسات الجدوى لمشاريعك باستخدام الذكاء الاصطناعي بكل سهولة.</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${dashboardUrl}" style="background-color: #4f46e5; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">الانتقال إلى لوحة التحكم</a>
-        </div>
-        <p style="font-size: 14px; color: #666; margin-top: 30px;">نتمنى لك تجربة ممتعة!</p>
-      </div>
-      <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
-        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
-      </div>
-    </div>
-  `;
-
-  return await sendBrevoEmail(email, name, "شكراً لإنشاء حسابك 🎉", htmlContent);
-}
-
 /** تسميات الأدوار كما تظهر في رسالة الدعوة */
 const ROLE_LABELS: Record<string, string> = {
   admin: "مشرف",
@@ -207,9 +152,66 @@ export async function sendWorkspaceInviteEmail(params: {
   );
 }
 
-// ملاحظة: كان هنا sendLoginCodeEmail (رمز دخول من 6 أرقام بالبريد).
-// الدخول أصبح فورياً بلا رمز تحقق — انظر instantAccessService — فلم
-// تعد هذه الرسالة تُرسل.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * رسالة رمز التحقق (OTP) لتسجيل الدخول أو إنشاء الحساب.
+ * تحذير: لا تسجّل الرمز في أي سجل (log) ولا تعيده في أي استجابة.
+ */
+export async function sendLoginOtpEmail(
+  email: string,
+  name: string,
+  code: string,
+  validMinutes = 10
+) {
+  const safeName = name ? escapeHtml(name) : "";
+  const greeting = safeName ? `مرحباً <strong>${safeName}</strong>،` : "مرحباً،";
+  const spacedCode = code.split("").join(" ");
+
+  const htmlContent = `
+    <div dir="rtl" style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
+      <div style="background-color: #4f46e5; padding: 20px; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 22px;">رمز التحقق</h1>
+      </div>
+      <div style="padding: 30px;">
+        <p style="font-size: 16px;">${greeting}</p>
+        <p style="font-size: 16px;">استخدم الرمز التالي لإكمال تسجيل الدخول:</p>
+        <div dir="ltr" style="text-align: center; margin: 28px 0; padding: 18px; background-color: #f8fafc; border: 1px dashed #c7d2fe; border-radius: 10px;">
+          <span style="font-family: 'Courier New', monospace; font-size: 40px; font-weight: bold; letter-spacing: 8px; color: #1e1b4b;">${spacedCode}</span>
+        </div>
+        <p style="font-size: 15px;">هذا الرمز صالح لمدة <strong>${validMinutes} دقائق</strong> ويُستخدم مرة واحدة فقط.</p>
+        <p style="font-size: 14px; color: #b91c1c; margin-top: 24px;">
+          إذا لم تطلب هذا الرمز فتجاهل هذه الرسالة، ولا تشاركه مع أي شخص.
+        </p>
+      </div>
+      <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+      </div>
+    </div>
+  `;
+
+  const textContent = [
+    "رمز التحقق الخاص بك:",
+    code,
+    "",
+    `صالح لمدة ${validMinutes} دقائق ويُستخدم مرة واحدة فقط.`,
+    "إذا لم تطلب هذا الرمز فتجاهل هذه الرسالة، ولا تشاركه مع أي شخص.",
+  ].join("\n");
+
+  return await sendBrevoEmail(
+    email,
+    name || email,
+    "رمز التحقق لتسجيل الدخول - Feasibility Suite",
+    htmlContent,
+    textContent
+  );
+}
 
 export async function sendTaskAssignedEmail(params: {
   email: string;

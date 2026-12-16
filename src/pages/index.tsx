@@ -9,7 +9,7 @@ import { PlatformHero } from "@/components/home/PlatformHero"
 import { PlatformFeatures } from "@/components/home/PlatformFeatures"
 import { AboutSection } from "@/components/home/AboutSection"
 import { ContactSection } from "@/components/home/ContactSection"
-import { getFeaturedTools } from "@/config/tools.registry"
+import { getAvailableTools, getFeaturedTools } from "@/config/tools.registry"
 import { useEnabledTools } from "@/hooks/useEnabledTools"
 import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButton"
 
@@ -19,23 +19,30 @@ import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButto
  * فإضافة أداة جديدة إلى الصفحة لا تتطلب أي تعديل هنا.
  */
 export default function Home() {
-  const { filterEnabledTools } = useEnabledTools()
+  const { tools: enabledToolsFromApi, filterEnabledTools, isFetched } = useEnabledTools()
   const featuredTools = filterEnabledTools(getFeaturedTools())
+  const comingSoonSlugs = new Set(
+    enabledToolsFromApi.filter((t) => t.comingSoon).map((t) => t.slug)
+  )
+  const activeEnabledTools = filterEnabledTools(getAvailableTools()).filter(
+    (t) => !comingSoonSlugs.has(t.slug)
+  )
+  const showCatalogButton = isFetched && activeEnabledTools.length > 1
 
   return (
     <PublicLayout>
       <Head>
-        <title>Feasibility Suite | منصة أدوات تخطيط المشاريع الذكية</title>
-        <meta name="description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — كلها بالذكاء الاصطناعي وخلال دقائق." />
+        <title>Enterplan | منصة أدوات تخطيط المشاريع الذكية</title>
+        <meta name="description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — بدقة عالية وخلال دقائق." />
         <link rel="canonical" href="https://feasibilitysuite.com/" />
-        <meta property="og:title" content="Feasibility Suite | منصة أدوات تخطيط المشاريع الذكية" />
-        <meta property="og:description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — كلها بالذكاء الاصطناعي وخلال دقائق." />
+        <meta property="og:title" content="Enterplan | منصة أدوات تخطيط المشاريع الذكية" />
+        <meta property="og:description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — بدقة عالية وخلال دقائق." />
         <meta property="og:url" content="https://feasibilitysuite.com/" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Feasibility Suite" />
+        <meta property="og:site_name" content="Enterplan" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Feasibility Suite | منصة أدوات تخطيط المشاريع الذكية" />
-        <meta name="twitter:description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — كلها بالذكاء الاصطناعي وخلال دقائق." />
+        <meta name="twitter:title" content="Enterplan | منصة أدوات تخطيط المشاريع الذكية" />
+        <meta name="twitter:description" content="منصة أدوات رقمية لرواد الأعمال: دراسة جدوى احترافية، تحليل SWOT استراتيجي، وحاسبات مالية — بدقة عالية وخلال دقائق." />
         <meta name="author" content="CoreLogic Systems" />
         <link rel="author" href="https://www.corelogic-system.my/" />
       </Head>
@@ -63,17 +70,19 @@ export default function Home() {
 
           <ToolsGrid tools={featuredTools} columns={3} />
 
-          <div className="flex justify-center mt-12">
-            <Link href="/tools" passHref>
-              <Button
-                variant="ghost"
-                className="border border-slate-200 bg-white hover:bg-slate-50 px-6 py-2.5 gap-1.5"
-              >
-                استعرض كتالوج الأدوات كاملاً
-                <ArrowLeft className="w-4 h-4" />
-              </Button>
-            </Link>
-          </div>
+          {showCatalogButton && (
+            <div className="flex justify-center mt-12">
+              <Link href="/tools" passHref>
+                <Button
+                  variant="secondary"
+                  className="px-6 py-2.5 gap-1.5"
+                >
+                  استعرض كتالوج الأدوات كاملاً
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
@@ -82,17 +91,28 @@ export default function Home() {
       <ContactSection />
 
       {/* CTA */}
-      <section className="py-20 bg-indigo-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-800 via-indigo-950 to-slate-950 opacity-90" />
+      <section className="py-20 bg-brand-navy text-white relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <h2 className="text-3xl sm:text-4xl font-bold">
+          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
             جاهز لإطلاق فكرة مشروعك القادم؟
           </h2>
-          <p className="text-indigo-200 max-w-xl text-base leading-relaxed">
+          <p className="text-[#9BA6BC] max-w-xl text-base leading-relaxed">
             أنشئ مساحة عملك مجاناً في أقل من دقيقة، وافتح بها كل أدوات
             المنصة — بمفردك أو مع فريقك.
           </p>
-          <StartWorkspaceButton className="bg-secondary hover:bg-secondary-dark text-white px-8 py-3 text-base font-bold rounded-lg shadow-lg shadow-emerald-950/20 transition-all duration-200" />
+          <StartWorkspaceButton
+            icon={<ArrowLeft className="w-4 h-4 shrink-0" />}
+            className="btn-primary px-8 py-3 text-base"
+          />
         </div>
       </section>
     </PublicLayout>

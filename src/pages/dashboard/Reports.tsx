@@ -427,7 +427,7 @@ interface UnifiedReportItem {
       options: (departments || []).map((d: any) => ({
         value: d.id,
         label: d.name,
-        dotColor: d.color || '#6366F1',
+        dotColor: d.color || '#1A4BE6',
       })),
       searchThreshold: 5,
     },

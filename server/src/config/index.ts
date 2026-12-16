@@ -15,6 +15,9 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1h",
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
 
+  // سرّ تشفير رموز OTP (HMAC). يُفضَّل قيمة مستقلة عن JWT_SECRET.
+  otpPepper: process.env.OTP_PEPPER || "",
+
   // CORS
   corsOrigin: process.env.CORS_ORIGIN,
 

@@ -55,7 +55,7 @@ const STATUS_META: Record<
 > = {
   all: {
     icon: CheckCircle2,
-    color: '#6366F1',
+    color: '#1A4BE6',
     badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     label: 'جميع المهام',
   },
@@ -67,13 +67,13 @@ const STATUS_META: Record<
   },
   inProgress: {
     icon: Timer,
-    color: '#3B82F6',
+    color: '#1A4BE6',
     badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
     label: 'قيد الإنجاز',
   },
   notStarted: {
     icon: Circle,
-    color: '#94A3B8',
+    color: '#8792A8',
     badgeClass: 'bg-slate-50 text-slate-700 border-slate-200',
     label: 'لم تبدأ',
   },
@@ -164,8 +164,8 @@ export function TaskDetailModal({
       { value: 'urgent', label: 'عاجلة', dotColor: '#DC2626' },
       { value: 'high', label: 'عالية', dotColor: '#EF4444' },
       { value: 'medium', label: 'متوسطة', dotColor: '#F59E0B' },
-      { value: 'normal', label: 'عادية', dotColor: '#6B7280' },
-      { value: 'low', label: 'منخفضة', dotColor: '#94A3B8' },
+      { value: 'normal', label: 'عادية', dotColor: '#6B7790' },
+      { value: 'low', label: 'منخفضة', dotColor: '#8792A8' },
     ],
     []
   );
@@ -286,7 +286,7 @@ export function TaskDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in font-cairo"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in font-sans"
       onClick={onClose}
       dir="rtl"
     >
@@ -366,8 +366,8 @@ export function TaskDetailModal({
                   <span
                     className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
                     style={{
-                      backgroundColor: isSelected ? `${seg.color}20` : '#F1F5F9',
-                      color: isSelected ? seg.color : '#64748B',
+                      backgroundColor: isSelected ? `${seg.color}20` : '#F1F3F6',
+                      color: isSelected ? seg.color : '#6B7790',
                     }}
                   >
                     {seg.count}

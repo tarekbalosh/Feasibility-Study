@@ -2,87 +2,66 @@ import { Router } from "express";
 import { body } from "express-validator";
 import * as authController from "../controllers/authController";
 import { validateRequest } from "../middleware/validateRequest";
-import { authRateLimiter } from "../middleware/rateLimiter";
+import {
+  authRateLimiter,
+  otpRequestLimiter,
+  otpVerifyLimiter,
+} from "../middleware/rateLimiter";
 
 const router = Router();
 
 // Apply stricter rate limiting to auth routes
 router.use(authRateLimiter);
 
-// ——— POST /api/auth/register ———
+// ─────────────────────────────────────────────────────────────
+//  الدخول وإنشاء الحساب برمز تحقق (OTP) يُرسل إلى البريد فقط.
+//  (أُزيلت مسارات كلمة المرور ومسار instant-access القديم بالكامل.)
+// ─────────────────────────────────────────────────────────────
+
+// ——— POST /api/auth/otp/request ———
 router.post(
-  "/register",
+  "/otp/request",
+  otpRequestLimiter,
   validateRequest([
+    body("email")
+      .trim()
+      .isEmail()
+      .normalizeEmail()
+      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
+    body("mode")
+      .optional({ values: "falsy" })
+      .isIn(["login", "signup"])
+      .withMessage("وضع المصادقة غير صالح."),
     body("name")
+      .optional({ values: "falsy" })
       .trim()
-      .isLength({ min: 3, max: 100 })
-      .withMessage("الاسم يجب أن يكون بين 3 و 100 حرف."),
-    body("email")
+      .isLength({ min: 2, max: 100 })
+      .withMessage("الاسم الكامل يجب أن يكون بين 2 و 100 حرف."),
+    body("companyName")
+      .optional({ values: "falsy" })
       .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
-    body("password")
-      .isLength({ min: 8 })
-      .withMessage("كلمة المرور يجب أن تكون 8 أحرف على الأقل.")
-      .matches(/[A-Z]/)
-      .withMessage("يجب أن تحتوي على حرف كبير واحد على الأقل.")
-      .matches(/[0-9]/)
-      .withMessage("يجب أن تحتوي على رقم واحد على الأقل."),
+      .isLength({ max: 100 })
+      .withMessage("اسم الشركة / المؤسسة يجب ألا يتجاوز 100 حرف."),
   ]),
-  authController.register
+  authController.requestOtp
 );
 
-// ——— POST /api/auth/login ———
+// ——— POST /api/auth/otp/verify ———
 router.post(
-  "/login",
+  "/otp/verify",
+  otpVerifyLimiter,
   validateRequest([
     body("email")
       .trim()
       .isEmail()
       .normalizeEmail()
       .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
-    body("password")
-      .notEmpty()
-      .withMessage("كلمة المرور مطلوبة."),
-  ]),
-  authController.login
-);
-
-// ——— POST /api/auth/forgot-password ———
-router.post(
-  "/forgot-password",
-  validateRequest([
-    body("email")
+    body("code")
       .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
+      .matches(/^\d{6}$/)
+      .withMessage("رمز خاطئ. أدخل الرمز المكوّن من 6 أرقام."),
   ]),
-  authController.forgotPassword
-);
-
-// ——— POST /api/auth/reset-password ———
-router.post(
-  "/reset-password",
-  validateRequest([
-    body("email")
-      .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("البريد الإلكتروني مطلوب."),
-    body("token")
-      .notEmpty()
-      .withMessage("رمز إعادة التعيين مطلوب."),
-    body("newPassword")
-      .isLength({ min: 8 })
-      .withMessage("كلمة المرور يجب أن تكون 8 أحرف على الأقل.")
-      .matches(/[A-Z]/)
-      .withMessage("يجب أن تحتوي على حرف كبير واحد على الأقل.")
-      .matches(/[0-9]/)
-      .withMessage("يجب أن تحتوي على رقم واحد على الأقل."),
-  ]),
-  authController.resetPassword
+  authController.verifyOtp
 );
 
 // ——— POST /api/auth/refresh-token ———
@@ -96,75 +75,7 @@ router.post(
   authController.refreshToken
 );
 
-// ——— GET /api/auth/verify-email ———
-router.get("/verify-email", authController.verifyEmail);
-
-// ——— POST /api/auth/resend-verification ———
-router.post(
-  "/resend-verification",
-  validateRequest([
-    body("email")
-      .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
-  ]),
-  authController.resendVerification
-);
-
-// ——— POST /api/auth/validate-email ———
-// Real-time email validation (format + disposable + MX + duplicate check)
-router.post(
-  "/validate-email",
-  validateRequest([
-    body("email")
-      .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
-  ]),
-  authController.validateEmail
-);
-
-// ——— POST /api/auth/cleanup-unverified ———
-// Clean up expired unverified accounts
-router.post("/cleanup-unverified", authController.cleanupUnverified);
-
-// ─────────────────────────────────────────────────────────────
-//  الدخول الفوري بالبريد واسم الشركة — بلا كلمة مرور وبلا رمز تحقق
-//  الطريق الوحيد الآن؛ يعمل تسجيلاً ودخولاً في آن.
-//  كلمة المرور أعلاه تبقى مساراً احتياطياً للحسابات القديمة.
-// ─────────────────────────────────────────────────────────────
-
-// ——— POST /api/auth/instant-access ———
-router.post(
-  "/instant-access",
-  validateRequest([
-    body("email")
-      .trim()
-      .isEmail()
-      .normalizeEmail()
-      .withMessage("صيغة البريد الإلكتروني غير صحيحة."),
-    body("name")
-      .optional({ values: "falsy" })
-      .trim()
-      .isLength({ min: 2, max: 100 })
-      .withMessage("الاسم الكامل يجب أن يكون بين 2 و 100 حرف."),
-    body("companyName")
-      .optional({ values: "falsy" })
-      .trim()
-      .isLength({ max: 100 })
-      .withMessage("اسم الشركة / المؤسسة يجب ألا يتجاوز 100 حرف."),
-    body("mode")
-      .optional({ values: "falsy" })
-      .isIn(["login", "signup"])
-      .withMessage("وضع المصادقة غير صالح."),
-  ]),
-  authController.instantAccess
-);
-
 // ——— POST /api/auth/logout ———
 router.post("/logout", authController.logout);
 
 export default router;
-

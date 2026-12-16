@@ -689,7 +689,7 @@ export function usePorterEditor(initialId?: string) {
             updatedFactors = linkedGenerated;
             setFactors(updatedFactors);
             await executeSave(updatedFactors, { creationMode: "ai" });
-            toast.success("تم توليد التحليل بالكامل بالذكاء الاصطناعي بنجاح!");
+            toast.success("تم توليد التحليل بالكامل تلقائياً بنجاح!");
           } else if (scope === "force" && targetForce) {
             updatedFactors = {
               ...factors,
@@ -697,7 +697,7 @@ export function usePorterEditor(initialId?: string) {
             };
             setFactors(updatedFactors);
             await executeSave(updatedFactors, { creationMode: "hybrid" });
-            toast.success("تم توليد بنود القوة بالذكاء الاصطناعي بنجاح!");
+            toast.success("تم توليد بنود القوة تلقائياً بنجاح!");
           } else if (scope === "field" && targetForce && targetField) {
             const rawText = generatedForces[targetForce]?.[targetField] || "";
             updatedFactors = {
@@ -753,7 +753,7 @@ export function usePorterEditor(initialId?: string) {
           toast.success(`تم استلام ${newSuggestions.length} اقتراحاً! راجعها بالأسفل للموافقة أو الرفض.`);
         }
       } catch (err: any) {
-        toast.error(err?.response?.data?.error?.message || "فشل توليد البيانات بالذكاء الاصطناعي.");
+        toast.error(err?.response?.data?.error?.message || "فشل توليد البيانات تلقائياً.");
       } finally {
         setGeneratingScopes((prev) => {
           const next = new Set(prev);

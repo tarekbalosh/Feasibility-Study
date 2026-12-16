@@ -6,7 +6,7 @@ import { AuthCard, type AuthMode } from "@/components/auth/AuthCard"
 
 /**
  * بوّابة المصادقة الموحّدة — تشمل تبويبَي "تسجيل الدخول" و"إنشاء حساب جديد"
- * بالبريد فقط، بلا كلمة مرور وبلا رمز تحقق.
+ * بالبريد ورمز تحقق يُرسل إليه، بلا كلمة مرور.
  */
 export default function RegisterPage() {
   const router = useRouter()
@@ -32,10 +32,10 @@ export default function RegisterPage() {
   return (
     <>
       <Head>
-        <title>{pageTitle} — Feasibility Suite</title>
+        <title>{pageTitle} — Enterplan</title>
         <meta
           name="description"
-          content="سجّل دخولك أو أنشئ مساحة عملك المجانية على Feasibility Suite بالبريد الإلكتروني فقط — بلا كلمة مرور، وابدأ بإعداد دراسات الجدوى وتحليلاتك الاستراتيجية."
+          content="سجّل دخولك أو أنشئ مساحة عملك المجانية على Enterplan بالبريد الإلكتروني فقط — بلا كلمة مرور، وابدأ بإعداد دراسات الجدوى وتحليلاتك الاستراتيجية."
         />
       </Head>
 

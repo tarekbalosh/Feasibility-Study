@@ -39,3 +39,36 @@ export const authRateLimiter = rateLimit({
     },
   },
 });
+
+/**
+ * حدّ طلبات رمز OTP لكل IP (طبقة أولى؛ الحدود الدقيقة لكل بريد ولكل IP
+ * وبالساعة تُطبَّق في otpService من قاعدة البيانات فتصمد بين النسخ).
+ */
+export const otpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 200 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: "RATE_LIMIT_EXCEEDED",
+      message: "طلبات كثيرة. يرجى المحاولة بعد قليل.",
+    },
+  },
+});
+
+/** حدّ محاولات التحقق من الرمز لكل IP (إضافةً إلى حدّ 5 محاولات لكل رمز) */
+export const otpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 500 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: "RATE_LIMIT_EXCEEDED",
+      message: "محاولات كثيرة. يرجى المحاولة بعد قليل.",
+    },
+  },
+});

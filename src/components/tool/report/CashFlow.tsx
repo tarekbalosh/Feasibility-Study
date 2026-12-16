@@ -37,13 +37,13 @@ export default function CashFlow({ report }: Props) {
             <AreaChart data={chartData}>
               <defs>
                 <linearGradient id="cashGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.05} />
+                  <stop offset="5%" stopColor="#1A4BE6" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#1A4BE6" stopOpacity={0.05} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 10 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 10 }}
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E6ED" />
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 10 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7790', fontSize: 10 }}
                 tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
@@ -55,7 +55,7 @@ export default function CashFlow({ report }: Props) {
               />
               <ReferenceLine y={report.initialInvestment} stroke="#f59e0b" strokeDasharray="5 5" label="الاستثمار الأولي" />
               <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="3 3" />
-              <Area type="monotone" dataKey="closingBalance" stroke="#3b82f6" strokeWidth={2}
+              <Area type="monotone" dataKey="closingBalance" stroke="#1A4BE6" strokeWidth={2}
                 fill="url(#cashGrad)" />
             </AreaChart>
           </ResponsiveContainer>

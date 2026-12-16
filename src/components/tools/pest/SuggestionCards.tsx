@@ -22,17 +22,17 @@ export const SuggestionCards: React.FC<SuggestionCardsProps> = ({
 
   return (
     <div
-      className="mb-8 p-5 bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-pink-50/50 rounded-3xl border border-indigo-200/80 shadow-md shadow-indigo-500/5 print:hidden backdrop-blur-xs"
+      className="mb-8 p-5 bg-gradient-to-r from-indigo-50/90 via-indigo-50/70 to-indigo-50/50 rounded-3xl border border-indigo-200/80 shadow-md shadow-indigo-500/5 print:hidden backdrop-blur-xs"
       dir="rtl"
     >
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
             <Sparkles className="w-5 h-5 text-indigo-100" />
           </div>
           <div>
             <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <span>مقترحات الذكاء الاصطناعي الجديدة</span>
+              <span>المقترحات التلقائية الجديدة</span>
               <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-bold">
                 {suggestions.length}
               </span>
@@ -47,7 +47,7 @@ export const SuggestionCards: React.FC<SuggestionCardsProps> = ({
           <button
             type="button"
             onClick={onAcceptAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 rounded-xl shadow-sm hover:shadow-md transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black text-white bg-gradient-to-r from-indigo-600 to-indigo-600 hover:from-indigo-700 hover:to-indigo-700 rounded-xl shadow-sm hover:shadow-md transition-all"
           >
             <CheckCheck className="w-4 h-4" />
             <span>قبول جميع المقترحات</span>

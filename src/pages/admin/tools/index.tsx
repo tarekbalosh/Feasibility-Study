@@ -141,7 +141,7 @@ export default function AdminTools() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">الأدوات</h1>
-            <p className="text-gray-500 mt-1">إدارة أدوات الذكاء الاصطناعي المتاحة</p>
+            <p className="text-gray-500 mt-1">إدارة أدوات المنصة المتاحة</p>
           </div>
 
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 shadow-sm text-sm font-bold text-slate-700 self-start sm:self-auto">
@@ -247,7 +247,7 @@ export default function AdminTools() {
                       disabled={Boolean(updatingSlug)}
                       onClick={() => handleToggleClick(tool.slug, tool.isEnabled)}
                       className={clsx(
-                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5452F6] focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed",
+                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A4BE6] focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed",
                         tool.isEnabled ? "bg-emerald-500" : "bg-slate-300"
                       )}
                     >

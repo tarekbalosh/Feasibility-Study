@@ -324,17 +324,17 @@ export const PorterFactorRow: React.FC<PorterFactorRowProps> = ({
           {factor.source === "ai" && !justSaved && !isEditing && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-teal-500 to-emerald-600 text-[10px] text-white font-bold shadow-xs select-none"
-              title="بند مقترح بالذكاء الاصطناعي"
+              title="بند مقترح تلقائياً"
             >
               <Sparkles className="w-2.5 h-2.5 text-teal-100" />
-              <span>AI</span>
+              <span>تلقائي</span>
             </span>
           )}
 
           {factor.source === "ai_edited" && !justSaved && !isEditing && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-[10px] text-purple-700 border border-purple-200 font-bold select-none"
-              title="بند من الذكاء الاصطناعي تم تعديله يدوياً"
+              title="بند تلقائي تم تعديله يدوياً"
             >
               <Edit2 className="w-2.5 h-2.5" />
               <span>معدّل</span>
@@ -439,7 +439,7 @@ export const PorterFactorRow: React.FC<PorterFactorRowProps> = ({
       {showResuggestPrompt && isTrend && !readOnly && (
         <div className="mt-2.5 p-2 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-between gap-2 animate-fade-in">
           <span className="text-[11px] text-teal-800 font-medium">
-            تم تعديل نص التوجه. هل ترغب في إعادة اقتراح الانعكاسين بالذكاء الاصطناعي؟
+            تم تعديل نص التوجه. هل ترغب في إعادة اقتراح الانعكاسين تلقائياً؟
           </span>
           <div className="flex items-center gap-1 shrink-0">
             <button

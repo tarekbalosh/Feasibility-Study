@@ -46,12 +46,12 @@ export default function DevFiltersPage() {
       type: 'select',
       icon: Building2,
       options: [
-        { value: 'marketing', label: 'التسويق والمبيعات', dotColor: '#4F46E5', badge: 12 },
+        { value: 'marketing', label: 'التسويق والمبيعات', dotColor: '#1A4BE6', badge: 12 },
         { value: 'tech', label: 'التقنية والتطوير', dotColor: '#10B981', badge: 8 },
         { value: 'hr', label: 'الموارد البشرية', dotColor: '#F59E0B', badge: 4 },
         { value: 'finance', label: 'المالية والمحاسبة', dotColor: '#EC4899', badge: 6 },
         { value: 'ops', label: 'العمليات والتشغيل', dotColor: '#8B5CF6', badge: 15 },
-        { value: 'legal', label: 'الشؤون القانونية', dotColor: '#6B7280', badge: 2 },
+        { value: 'legal', label: 'الشؤون القانونية', dotColor: '#6B7790', badge: 2 },
         { value: 'support', label: 'خدمة العملاء', dotColor: '#06B6D4', badge: 9 },
       ],
       isAllOptionLabel: 'كل الأقسام',
@@ -78,8 +78,8 @@ export default function DevFiltersPage() {
       icon: CheckCircle2,
       options: [
         { value: 'completed', label: 'أنجزت', dotColor: '#10B981', badge: 24 },
-        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#3B82F6', badge: 14 },
-        { value: 'not_started', label: 'لم تبدأ', dotColor: '#94A3B8', badge: 7 },
+        { value: 'in_progress', label: 'قيد الإنجاز', dotColor: '#1A4BE6', badge: 14 },
+        { value: 'not_started', label: 'لم تبدأ', dotColor: '#8792A8', badge: 7 },
         { value: 'overdue', label: 'متأخرة', dotColor: '#EF4444', badge: 3 },
       ],
       isAllOptionLabel: 'كل الحالات',
@@ -114,7 +114,7 @@ export default function DevFiltersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8 font-cairo" dir="rtl">
+    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8 font-sans" dir="rtl">
       <Head>
         <title>معاينة واختبار نظام الفلاتر الموحد - Dev Filters</title>
       </Head>
@@ -213,7 +213,7 @@ export default function DevFiltersPage() {
                 options={[
                   { value: 'active', label: 'نشط', dotColor: '#10B981' },
                   { value: 'suspended', label: 'معلّق', dotColor: '#EF4444' },
-                  { value: 'draft', label: 'مسودة', dotColor: '#94A3B8' },
+                  { value: 'draft', label: 'مسودة', dotColor: '#8792A8' },
                 ]}
                 icon={CheckCircle2}
                 className="w-full"

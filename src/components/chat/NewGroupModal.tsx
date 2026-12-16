@@ -62,7 +62,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs font-cairo animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-navy/50 backdrop-blur-xs font-sans animate-fade-in"
       dir="rtl"
     >
       <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] animate-fade-in-up">

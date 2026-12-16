@@ -12,6 +12,7 @@ export interface DateRangeFilterProps {
   id?: string;
   minDate?: Date;
   maxDate?: Date;
+  compact?: boolean;
 }
 
 export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
@@ -23,6 +24,7 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   id,
   minDate,
   maxDate,
+  compact = false,
 }) => {
   const pickerValue = useMemo(() => {
     const start = value?.from ? parseIsoDate(value.from) : null;
@@ -55,6 +57,7 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
       disabled={disabled}
       minDate={minDate}
       maxDate={maxDate}
+      compact={compact}
     />
   );
 };

@@ -4,6 +4,7 @@ import { env } from "./config/env";
 import { prisma } from "./config/prisma";
 import { logger } from "./utils/logger";
 import { initSocketServer } from "./socket/chatSocket";
+import { assertProductionConfig } from "./config/validateConfig";
 
 async function ensureGoalSourceSchema() {
   try {
@@ -183,6 +184,14 @@ async function ensurePerformanceIndexes() {
 }
 
 async function main() {
+  // يرفض التشغيل في الإنتاج عند نقص/ضعف الإعدادات الأمنية (قبل أي اتصال بقاعدة البيانات)
+  try {
+    assertProductionConfig();
+  } catch (error) {
+    logger.error(String((error as Error).message));
+    process.exit(1);
+  }
+
   try {
     // Test database connection
     await prisma.$connect();

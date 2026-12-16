@@ -268,7 +268,7 @@ export default function ChatPage() {
         <title>الدردشة والمكالمات | جدوى</title>
       </Head>
 
-      <div className="h-[calc(100vh-8.5rem)] flex flex-col font-cairo">
+      <div className="h-[calc(100vh-8.5rem)] flex flex-col font-sans">
         {/* الحاوية الرئيسية للدردشة */}
         <div className="flex-1 bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden flex flex-col md:flex-row min-h-0">
           

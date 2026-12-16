@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma";
+import { canViewTask, isTaskAssignee, isTaskFollower } from "../services/accessService";
 
 // ——————————————————————————————————————————————
 // Helpers
@@ -56,15 +57,22 @@ export const getTasksByGoalId = async (req: Request, res: Response) => {
   try {
     const { goalId } = req.params;
     const workspaceId = req.workspace?.id;
-    if (!workspaceId) return res.status(401).json({ message: "Workspace required." });
+    const actor = req.actor;
+    if (!workspaceId || !actor) return res.status(401).json({ message: "Workspace required." });
 
     const goal = await verifyGoalOwnership(goalId, workspaceId);
     if (!goal) return res.status(200).json({ tasks: [] });
 
-    const tasks = await prisma.swotTask.findMany({
+    const rawTasks = await prisma.swotTask.findMany({
       where: { goalId },
       orderBy: { taskIndex: "asc" },
     });
+
+    const tasks = actor.isAdmin
+      ? rawTasks
+      : rawTasks.filter((t) =>
+          canViewTask(actor, { assigneeName: t.assignee, followerName: t.follower })
+        );
 
     return res.status(200).json({ tasks });
   } catch (error) {
@@ -78,7 +86,8 @@ export const getTasksByAnalysisId = async (req: Request, res: Response) => {
   try {
     const { analysisId } = req.params;
     const workspaceId = req.workspace?.id;
-    if (!workspaceId) return res.status(401).json({ message: "Workspace required." });
+    const actor = req.actor;
+    if (!workspaceId || !actor) return res.status(401).json({ message: "Workspace required." });
 
     const toolRun = await prisma.toolRun.findFirst({
       where: {
@@ -89,13 +98,24 @@ export const getTasksByAnalysisId = async (req: Request, res: Response) => {
     });
     if (!toolRun) return res.status(200).json({ tasks: [], goals: [] });
 
-    const goals = await prisma.swotCustomGoal.findMany({
+    const rawGoals = await prisma.swotCustomGoal.findMany({
       where: { swotAnalysisId: toolRun.id },
       include: {
         tasks: { orderBy: { taskIndex: "asc" } },
       },
       orderBy: { createdAt: "asc" },
     });
+
+    const goals = actor.isAdmin
+      ? rawGoals
+      : rawGoals
+          .map((g) => ({
+            ...g,
+            tasks: g.tasks.filter((t) =>
+              canViewTask(actor, { assigneeName: t.assignee, followerName: t.follower })
+            ),
+          }))
+          .filter((g) => g.tasks.length > 0);
 
     // تسطيح المهام في مصفوفة واحدة مع الحفاظ على معرّف الهدف
     const allTasks = goals.flatMap((g) => g.tasks);
@@ -113,8 +133,12 @@ export const createTask = async (req: Request, res: Response) => {
     const { goalId } = req.params;
     const workspaceId = req.workspace?.id;
     const userId = req.user?.userId;
-    if (!workspaceId || !userId)
+    const actor = req.actor;
+    if (!workspaceId || !userId || !actor)
       return res.status(401).json({ message: "Workspace and User required." });
+    if (!actor.isAdmin) {
+      return res.status(403).json({ message: "إنشاء المهام متاح للمالك والمدير فقط." });
+    }
 
     const goal = await verifyGoalOwnership(goalId, workspaceId);
     if (!goal) return res.status(404).json({ message: "الهدف غير موجود أو لا تملك صلاحية الوصول." });
@@ -188,10 +212,34 @@ export const updateTask = async (req: Request, res: Response) => {
   try {
     const { taskId } = req.params;
     const workspaceId = req.workspace?.id;
-    if (!workspaceId) return res.status(401).json({ message: "Workspace required." });
+    const actor = req.actor;
+    if (!workspaceId || !actor) return res.status(401).json({ message: "Workspace required." });
 
     const task = await verifyTaskOwnership(taskId, workspaceId);
     if (!task) return res.status(404).json({ message: "المهمة غير موجودة أو لا تملك صلاحية الوصول." });
+
+    if (!actor.isAdmin) {
+      const ownership = { assigneeName: task.assignee, followerName: task.follower };
+      const assigneeMatch = isTaskAssignee(actor, ownership);
+      const followerMatch = isTaskFollower(actor, ownership);
+      if (!assigneeMatch && !followerMatch) {
+        return res.status(403).json({ message: "ليس لديك صلاحية الوصول إلى هذه المهمة." });
+      }
+      if (!assigneeMatch) {
+        return res.status(403).json({ message: "المعني بالمتابعة يملك صلاحية المشاهدة فقط." });
+      }
+      if (!actor.canWrite) {
+        return res.status(403).json({ message: "صلاحيتك لا تسمح بتعديل هذه المهمة." });
+      }
+      const providedKeys = Object.entries(req.body || {})
+        .filter(([, value]) => value !== undefined)
+        .map(([k]) => k);
+      if (providedKeys.length === 0 || !providedKeys.every((k) => k === "status" || k === "progress")) {
+        return res.status(403).json({
+          message: "يمكن للعضو تحديث حالة المهمة ونسبة إنجازها فقط.",
+        });
+      }
+    }
 
     const { title, dueDate, assignee, follower, weight, cost, currency, priority, status, progress, budgetDistribution } = req.body;
 
@@ -275,15 +323,31 @@ export const updateTask = async (req: Request, res: Response) => {
   }
 };
 
-/** تحديث الحالة والتقدم فقط (للمسؤول عن المهمة) */
+/** تحديث الحالة والتقدم فقط (للمسؤول عن المهمة أو المالك/المدير) */
 export const updateTaskStatus = async (req: Request, res: Response) => {
   try {
     const { taskId } = req.params;
     const workspaceId = req.workspace?.id;
-    if (!workspaceId) return res.status(401).json({ message: "Workspace required." });
+    const actor = req.actor;
+    if (!workspaceId || !actor) return res.status(401).json({ message: "Workspace required." });
 
     const task = await verifyTaskOwnership(taskId, workspaceId);
     if (!task) return res.status(404).json({ message: "المهمة غير موجودة." });
+
+    if (!actor.isAdmin) {
+      const ownership = { assigneeName: task.assignee, followerName: task.follower };
+      const assigneeMatch = isTaskAssignee(actor, ownership);
+      const followerMatch = isTaskFollower(actor, ownership);
+      if (!assigneeMatch && !followerMatch) {
+        return res.status(403).json({ message: "ليس لديك صلاحية الوصول إلى هذه المهمة." });
+      }
+      if (!assigneeMatch) {
+        return res.status(403).json({ message: "المعني بالمتابعة يملك صلاحية المشاهدة فقط." });
+      }
+      if (!actor.canWrite) {
+        return res.status(403).json({ message: "صلاحيتك لا تسمح بتعديل هذه المهمة." });
+      }
+    }
 
     const { status, progress } = req.body;
 
@@ -315,7 +379,11 @@ export const deleteTask = async (req: Request, res: Response) => {
   try {
     const { taskId } = req.params;
     const workspaceId = req.workspace?.id;
-    if (!workspaceId) return res.status(401).json({ message: "Workspace required." });
+    const actor = req.actor;
+    if (!workspaceId || !actor) return res.status(401).json({ message: "Workspace required." });
+    if (!actor.isAdmin) {
+      return res.status(403).json({ message: "حذف المهام متاح للمالك والمدير فقط." });
+    }
 
     const task = await verifyTaskOwnership(taskId, workspaceId);
     if (!task) return res.status(404).json({ message: "المهمة غير موجودة." });
@@ -348,6 +416,11 @@ export const deleteTask = async (req: Request, res: Response) => {
 export const duplicateTask = async (req: Request, res: Response) => {
   try {
     const { taskId } = req.params;
+    const actor = req.actor;
+    if (!actor) return res.status(401).json({ message: "Workspace required." });
+    if (!actor.isAdmin) {
+      return res.status(403).json({ message: "تكرار المهام متاح للمالك والمدير فقط." });
+    }
     const workspaceId = req.workspace?.id;
     const userId = req.user?.userId;
     if (!workspaceId || !userId) return res.status(401).json({ message: "Workspace and User required." });
