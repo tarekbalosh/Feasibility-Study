@@ -54,7 +54,7 @@ export default function AdminProjects() {
                     <td className="px-6 py-4 text-gray-600">{project.industry || 'غير محدد'}</td>
                     <td className="px-6 py-4 text-gray-600">
                       {project.user?.name} <br/>
-                      <span className="text-xs text-gray-400">{project.user?.email}</span>
+                      <span className="text-xs text-gray-400" data-clarity-mask="true">{project.user?.email}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
                       {formatDate(project.createdAt)}

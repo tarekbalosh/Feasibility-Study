@@ -61,7 +61,7 @@ export default function AdminToolRuns() {
                   <tr key={run.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 text-gray-900">
                       {run.user?.name} <br/>
-                      <span className="text-xs text-gray-500">{run.user?.email}</span>
+                      <span className="text-xs text-gray-500" data-clarity-mask="true">{run.user?.email}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-900">
                       {run.tool?.name || getToolBySlug(run.toolSlug)?.name || run.title || run.toolSlug}

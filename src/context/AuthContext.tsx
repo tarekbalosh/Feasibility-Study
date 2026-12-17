@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/router"
 import apiClient from "@/lib/axios"
+import { identifyClarityUser, setClarityTag, onClarityReady } from "@/lib/clarity"
 
 // ——— Types ———
 export interface User {
@@ -108,6 +109,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener("storage", handleStorageChange)
     return () => window.removeEventListener("storage", handleStorageChange)
   }, [])
+
+  // ——— ربط جلسة Microsoft Clarity بالمستخدم عند توفر بياناته ———
+  // يُنفَّذ بعد تسجيل الدخول أو استرجاع الجلسة من localStorage، ويُعاد عند جاهزية سكربت Clarity
+  const clarityUserId = state.user?.id
+  const clarityUserName = state.user?.name
+  const clarityUserPlan = state.user?.plan
+  useEffect(() => {
+    if (!clarityUserId) return
+    return onClarityReady(() => {
+      identifyClarityUser(String(clarityUserId), clarityUserName || undefined)
+      setClarityTag("authenticated", "true")
+      if (clarityUserPlan) setClarityTag("plan", clarityUserPlan)
+    })
+  }, [clarityUserId, clarityUserName, clarityUserPlan])
 
   // ——— طلب رمز التحقق ———
   const requestOtp = useCallback(

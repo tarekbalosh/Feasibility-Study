@@ -53,7 +53,7 @@ export default function AdminWorkspaces() {
                     <td className="px-6 py-4 font-medium text-gray-900">{workspace.name}</td>
                     <td className="px-6 py-4 text-gray-600">
                       {workspace.owner?.name} <br/>
-                      <span className="text-xs text-gray-400">{workspace.owner?.email}</span>
+                      <span className="text-xs text-gray-400" data-clarity-mask="true">{workspace.owner?.email}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-500">
                       {formatDate(workspace.createdAt)}

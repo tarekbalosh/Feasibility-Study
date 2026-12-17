@@ -549,6 +549,7 @@ export const EmailChipsInput: React.FC<EmailChipsInputProps> = ({
                 dir="ltr"
                 className="flex-1 min-w-0 truncate text-sm text-slate-500 text-left border-r border-slate-200 pr-3 mr-1"
                 title={invite.email}
+                data-clarity-mask="true"
               >
                 {invite.email}
               </span>

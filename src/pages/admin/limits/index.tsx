@@ -55,7 +55,7 @@ export default function AdminLimits() {
                     <tr key={limitItem.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4 text-gray-900">
                         {limitItem.user?.name || 'غير معروف'} <br/>
-                        <span className="text-xs text-gray-500">{limitItem.user?.email || 'لا يوجد بريد'}</span>
+                        <span className="text-xs text-gray-500" data-clarity-mask="true">{limitItem.user?.email || 'لا يوجد بريد'}</span>
                       </td>
                       <td className="px-6 py-4 font-medium">
                         <span className={percentage >= 90 ? 'text-red-600' : 'text-gray-900'}>

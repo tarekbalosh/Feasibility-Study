@@ -6,6 +6,7 @@ import { WorkspaceProvider } from "@/context/WorkspaceContext"
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Toaster } from "react-hot-toast"
+import MicrosoftClarity from "@/components/MicrosoftClarity"
 import { Plus_Jakarta_Sans, IBM_Plex_Sans_Arabic, JetBrains_Mono } from 'next/font/google'
 
 // Enterplan typography (brand identity §4):
@@ -51,6 +52,8 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
         <meta name="theme-color" content="#F8F9FA" />
       </Head>
+      {/* Microsoft Clarity — يُحمَّل في الإنتاج فقط */}
+      <MicrosoftClarity />
       {/* تعريف متغيرات الخطوط على :root حتى تصل للـ portals والنوافذ المنبثقة أيضاً */}
       <style jsx global>{`
         :root {

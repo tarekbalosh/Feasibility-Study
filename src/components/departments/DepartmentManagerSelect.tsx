@@ -182,7 +182,7 @@ export function DepartmentManagerSelect({
                 </span>
                 {getRoleBadge(selectedMember.workspaceRole)}
               </div>
-              <span className="text-xs text-gray-500 font-mono block truncate mt-0.5">
+              <span className="text-xs text-gray-500 font-mono block truncate mt-0.5" data-clarity-mask="true">
                 {selectedMember.email}
               </span>
             </div>
@@ -366,7 +366,7 @@ export function DepartmentManagerSelect({
                           </span>
                           {getRoleBadge(m.workspaceRole)}
                         </div>
-                        <span className="text-[11px] text-gray-500 font-mono truncate block">
+                        <span className="text-[11px] text-gray-500 font-mono truncate block" data-clarity-mask="true">
                           {m.email}
                         </span>
                       </div>

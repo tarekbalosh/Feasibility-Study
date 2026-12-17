@@ -159,7 +159,7 @@ export function DepartmentDrawer({ departmentId, isOpen, onClose }: DepartmentDr
                       </div>
                     </div>
                     {department.head?.email && (
-                      <span className="text-xs text-gray-500 bg-white px-2.5 py-1 rounded-lg border border-gray-100 font-mono">
+                      <span className="text-xs text-gray-500 bg-white px-2.5 py-1 rounded-lg border border-gray-100 font-mono" data-clarity-mask="true">
                         {department.head.email}
                       </span>
                     )}

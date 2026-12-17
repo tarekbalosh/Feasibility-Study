@@ -210,7 +210,7 @@ export default function AcceptInvitePage() {
                 {ROLE_LABELS[invite?.role ?? "member"]}
               </strong>{" "}
               على البريد{" "}
-              <span dir="ltr" className="font-semibold text-slate-800">
+              <span dir="ltr" className="font-semibold text-slate-800" data-clarity-mask="true">
                 {invite?.email}
               </span>
             </p>
@@ -237,11 +237,11 @@ export default function AcceptInvitePage() {
             <div className="flex w-full flex-col gap-3">
               <p className="rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
                 أنت مسجَّل دخول بحساب{" "}
-                <span dir="ltr" className="font-semibold">
+                <span dir="ltr" className="font-semibold" data-clarity-mask="true">
                   {user?.email}
                 </span>
                 ، بينما الدعوة موجَّهة إلى{" "}
-                <span dir="ltr" className="font-semibold">
+                <span dir="ltr" className="font-semibold" data-clarity-mask="true">
                   {invite?.email}
                 </span>
                 . سجّل الخروج ثم ادخل بالبريد المدعو لقبول الدعوة.

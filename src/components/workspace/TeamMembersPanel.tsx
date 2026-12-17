@@ -711,6 +711,7 @@ export const TeamMembersPanel: React.FC = () => {
                     <span
                       dir="ltr"
                       className="text-xs text-gray-500 truncate"
+                      data-clarity-mask="true"
                       title={member.email}
                     >
                       {member.email}

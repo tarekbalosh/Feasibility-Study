@@ -279,7 +279,7 @@ export const UserProfileDropdown: React.FC = () => {
                   <h3 className="font-bold text-sm text-gray-900 truncate">
                     {user?.name || 'مستخدم'}
                   </h3>
-                  <p className="text-xs text-gray-500 font-normal truncate mt-0.5">
+                  <p className="text-xs text-gray-500 font-normal truncate mt-0.5" data-clarity-mask="true">
                     {user?.email || ''}
                   </p>
                 </div>

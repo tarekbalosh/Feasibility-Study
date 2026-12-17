@@ -216,7 +216,7 @@ export default function DepartmentDetailsPage() {
                     {department.head?.name || 'لم يُحدد رئيس'}
                   </span>
                   {department.head?.email && (
-                    <span className="text-xs text-gray-500 font-mono block">{department.head.email}</span>
+                    <span className="text-xs text-gray-500 font-mono block" data-clarity-mask="true">{department.head.email}</span>
                   )}
                 </div>
               </div>
@@ -504,7 +504,7 @@ export default function DepartmentDetailsPage() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-gray-900 truncate">{m.name}</p>
-                            <p className="text-[11px] text-gray-500 font-mono truncate">{m.email}</p>
+                            <p className="text-[11px] text-gray-500 font-mono truncate" data-clarity-mask="true">{m.email}</p>
                           </div>
                         </div>
                         <span

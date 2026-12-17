@@ -1438,7 +1438,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                                     {m.name}
                                   </span>
                                   {m.email && (
-                                    <span className="text-[11px] text-slate-400 truncate">
+                                    <span className="text-[11px] text-slate-400 truncate" data-clarity-mask="true">
                                       {m.email}
                                     </span>
                                   )}
@@ -1514,7 +1514,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                                 {m.name}
                               </span>
                               {m.email && (
-                                <span className="text-[11px] text-slate-400 truncate">
+                                <span className="text-[11px] text-slate-400 truncate" data-clarity-mask="true">
                                   {m.email}
                                 </span>
                               )}
@@ -1711,7 +1711,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                                 {m.name}
                               </span>
                               {m.email && (
-                                <span className="text-[11px] text-slate-400 truncate">
+                                <span className="text-[11px] text-slate-400 truncate" data-clarity-mask="true">
                                   {m.email}
                                 </span>
                               )}

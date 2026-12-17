@@ -154,7 +154,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
                           <p className="text-xs font-bold text-gray-900 truncate">
                             {member.name || member.email}
                           </p>
-                          <p className="text-[11px] text-gray-500 truncate">{member.email}</p>
+                          <p className="text-[11px] text-gray-500 truncate" data-clarity-mask="true">{member.email}</p>
                         </div>
                       </div>
 

@@ -51,7 +51,7 @@ export default function AdminPayments() {
                   <tr key={payment.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 text-gray-900">
                       {payment.user?.name} <br/>
-                      <span className="text-xs text-gray-500">{payment.user?.email}</span>
+                      <span className="text-xs text-gray-500" data-clarity-mask="true">{payment.user?.email}</span>
                     </td>
                     <td className="px-6 py-4 font-medium text-green-600">
                       {payment.amount} {payment.currency || 'SAR'}

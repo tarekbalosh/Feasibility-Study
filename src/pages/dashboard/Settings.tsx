@@ -109,7 +109,7 @@ export default function Settings() {
           <div className="p-6 border-b border-gray-100">
             <h2 className="text-lg font-bold text-gray-900">المعلومات الشخصية</h2>
           </div>
-          <form onSubmit={handleProfileSave} className="p-6 space-y-6">
+          <form onSubmit={handleProfileSave} className="p-6 space-y-6" data-clarity-mask="true">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">الاسم الكامل</label>
@@ -147,7 +147,7 @@ export default function Settings() {
           <div className="p-6 border-b border-gray-100">
             <h2 className="text-lg font-bold text-gray-900">تغيير كلمة المرور</h2>
           </div>
-          <form onSubmit={handlePasswordSave} className="p-6 space-y-6">
+          <form onSubmit={handlePasswordSave} className="p-6 space-y-6" data-clarity-mask="true">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">كلمة المرور الحالية</label>
               <input

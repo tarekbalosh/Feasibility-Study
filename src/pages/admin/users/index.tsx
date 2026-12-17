@@ -61,7 +61,7 @@ export default function AdminUsers() {
                 ) : data?.data?.map((user: any) => (
                   <tr key={user.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 font-medium text-gray-900">{user.name}</td>
-                    <td className="px-6 py-4 text-gray-600">{user.email}</td>
+                    <td className="px-6 py-4 text-gray-600" data-clarity-mask="true">{user.email}</td>
                     <td className="px-6 py-4">
                       <Badge variant={user.role === 'admin' ? 'default' : 'warning'}>
                         {user.role === 'admin' ? 'مدير' : 'مستخدم'}
