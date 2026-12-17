@@ -206,22 +206,31 @@ describe("OTP — الدخول", () => {
 
     db.otps = [];
     for (let i = 0; i < 20; i++) {
-      await requestOtp({ email: `u${i}@company.com`, mode: "login", ip: "3.3.3.3" });
+      await requestOtp({ email: `u${i}@company.com`, mode: "signup", name: "مستخدم", ip: "3.3.3.3" });
     }
-    await expectErr(requestOtp({ email: "another@company.com", ip: "3.3.3.3" }), "OTP_RATE_LIMITED");
+    await expectErr(requestOtp({ email: "another@company.com", mode: "signup", name: "مستخدم", ip: "3.3.3.3" }), "OTP_RATE_LIMITED");
   });
 
-  it("10) لا يكشف إن كان البريد مسجلاً: استجابة متطابقة ولا بريد لغير المسجّل", async () => {
-    const known = await requestOtp({ email: EMAIL, ip: "1.1.1.1" });
-    const unknown = await requestOtp({ email: "ghost@company.com", mode: "login", ip: "1.1.1.2" });
-    expect(unknown).toEqual(known);
-    expect(known.message).toBe(OTP_GENERIC_MESSAGE);
-    expect(db.sent.map((s) => s.email)).toEqual([EMAIL]); // لم يُرسل شيء لـ ghost
-    // التحقق لغير المسجّل يفشل بالرسالة ذاتها كالرمز الخاطئ، ولا تُنشأ حسابات
-    await expectErr(verifyOtp({ email: "ghost@company.com", code: "123456" }), "OTP_INVALID");
-    expect(db.users).toHaveLength(1);
-    // نفس مهلة الـ 60 ثانية تنطبق عليه
-    await expectErr(requestOtp({ email: "ghost@company.com", ip: "1.1.1.2" }), "OTP_COOLDOWN");
+  it("10) تسجيل الدخول ببريد غير مسجّل يعيد ACCOUNT_NOT_FOUND ويسمح بالتسجيل الفوري دون مهلة انتظار", async () => {
+    await expect(
+      requestOtp({ email: "ghost@company.com", mode: "login", ip: "1.1.1.2" })
+    ).rejects.toMatchObject({ statusCode: 404, code: "ACCOUNT_NOT_FOUND" });
+    expect(db.sent).toHaveLength(0);
+    expect(db.otps).toHaveLength(0);
+
+    // يمكنه الانتقال فوراً لإنشاء حساب جديد دون الاصطدام بمهلة الـ 60 ثانية
+    await expect(
+      requestOtp({ email: "ghost@company.com", mode: "signup", name: "مستخدم جديد", ip: "1.1.1.2" })
+    ).resolves.toMatchObject({ message: OTP_GENERIC_MESSAGE });
+    expect(db.sent.map((s) => s.email)).toEqual(["ghost@company.com"]);
+  });
+
+  it("10b) بريد غير مسجّل لكن لديه دعوة مساحة عمل معلّقة يُسمح له بطلب رمز في وضع الدخول", async () => {
+    db.invites = 1;
+    await expect(
+      requestOtp({ email: "invited@company.com", mode: "login", ip: "1.1.1.3" })
+    ).resolves.toMatchObject({ message: OTP_GENERIC_MESSAGE });
+    expect(db.sent.map((s) => s.email)).toEqual(["invited@company.com"]);
   });
 
   it("11) فشل الإرسال يعيد خطأ واضحاً ويلغي الرمز", async () => {

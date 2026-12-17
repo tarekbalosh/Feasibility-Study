@@ -102,12 +102,23 @@ export async function requestOtp(input: RequestOtpInput) {
     });
   }
 
-  // ——— هل يحق لهذا البريد استلام رمز؟ (لا يظهر أثره في الاستجابة) ———
+  // ——— التحقق من أهلية البريد لاستلام رمز ———
   const user = await prisma.user.findUnique({ where: { email } });
   let eligible = !!user;
   if (!eligible) {
     const invites = await prisma.workspaceInvite.count({ where: { email, accepted: false } });
     eligible = invites > 0 || mode === "signup";
+  }
+
+  // عند محاولة تسجيل الدخول ببريد غير مسجّل (ولا توجد له دعوة معلّقة):
+  // نُرجع ACCOUNT_NOT_FOUND دون إنشاء سجل OTP حتى يتمكّن المستخدم من
+  // الانتقال فوراً لإنشاء حساب جديد دون الاصطدام بمهلة الـ 60 ثانية.
+  if (!eligible) {
+    throw otpError(
+      404,
+      "ACCOUNT_NOT_FOUND",
+      "هذا البريد الإلكتروني غير مسجّل لدينا. أكمل بياناتك لإنشاء حساب جديد."
+    );
   }
 
   // التحقق الثقيل من البريد (MX/قابل للاستخدام مرة واحدة) عند إنشاء حساب جديد فقط
@@ -127,27 +138,23 @@ export async function requestOtp(input: RequestOtpInput) {
     data: {
       email,
       purpose: mode,
-      // لبريد غير مؤهل: يُسجَّل الطلب بقيمة عشوائية لا يعرفها أحد
-      // لتتساوى المهلة والحدود ومسار التحقق، دون إرسال أي بريد.
-      codeHash: eligible ? hashOtp(email, code) : crypto.randomBytes(32).toString("hex"),
+      codeHash: hashOtp(email, code),
       expiresAt: new Date(now.getTime() + OTP_TTL_MS),
-      deliverable: eligible,
+      deliverable: true,
       pendingName: mode === "signup" && !user ? name.slice(0, 100) : null,
       pendingCompany: mode === "signup" && !user && companyName ? companyName.slice(0, 100) : null,
       ip,
     },
   });
 
-  if (eligible) {
-    const sent = await sendLoginOtpEmail(email, user?.name || name || "", code);
-    if (!sent) {
-      await prisma.authOtp.update({
-        where: { id: record.id },
-        data: { invalidatedAt: new Date() },
-      });
-      logger.error(`[OTP] فشل إرسال رمز التحقق (otp=${record.id})`);
-      throw otpError(503, "OTP_SEND_FAILED", "تعذّر إرسال رمز التحقق. حاول مجدداً بعد قليل.");
-    }
+  const sent = await sendLoginOtpEmail(email, user?.name || name || "", code);
+  if (!sent) {
+    await prisma.authOtp.update({
+      where: { id: record.id },
+      data: { invalidatedAt: new Date() },
+    });
+    logger.error(`[OTP] فشل إرسال رمز التحقق (otp=${record.id})`);
+    throw otpError(503, "OTP_SEND_FAILED", "تعذّر إرسال رمز التحقق. حاول مجدداً بعد قليل.");
   }
 
   return {

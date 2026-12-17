@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import clsx from "clsx"
-import { AlertCircle, Loader2, Send } from "lucide-react"
+import { AlertCircle, Info, Loader2, Send } from "lucide-react"
 import { Input } from "@/components/ui/Input"
 import { OtpInput } from "@/components/auth/OtpInput"
 import { useAuth } from "@/context/AuthContext"
@@ -83,6 +83,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
     terms?: string
   }>({})
   const [apiError, setApiError] = useState<string | null>(null)
+  const [infoNotice, setInfoNotice] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
 
   // خطوة إدخال الرمز
@@ -189,6 +190,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       onModeChange?.(nextMode)
       setFieldErrors({})
       setApiError(null)
+      setInfoNotice(null)
       updateUrlMode(nextMode, false)
 
       if (focusFirstInput) {
@@ -251,6 +253,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       if (sendLock.current) return
       sendLock.current = true
       setApiError(null)
+      setInfoNotice(null)
       setOtpError(null)
       if (isResend) setIsResending(true)
       else setIsBusy(true)
@@ -264,8 +267,18 @@ export const AuthCard: React.FC<AuthCardProps> = ({
         setResendIn(result.retryAfter || RESEND_SECONDS)
         setStep("otp")
       } catch (err: any) {
+        const errorCode = err?.response?.data?.error?.code
+        if (errorCode === "ACCOUNT_NOT_FOUND") {
+          const notice = extractErrorMessage(
+            err,
+            "هذا البريد الإلكتروني غير مسجّل لدينا. أكمل بياناتك لإنشاء حساب جديد."
+          )
+          switchMode("signup", true)
+          setInfoNotice(notice)
+          return
+        }
         const retryAfter = extractRetryAfter(err)
-        if (retryAfter && err?.response?.data?.error?.code === "OTP_COOLDOWN") {
+        if (retryAfter && errorCode === "OTP_COOLDOWN") {
           // طُلب رمز قبل قليل: ننتقل لشاشة الإدخال ونكمل العدّ
           setOtpPayload(payload)
           setOtpNotice("إذا كان البريد مسجلًا فسيصلك رمز")
@@ -281,7 +294,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
         setIsResending(false)
       }
     },
-    [email, requestOtp]
+    [email, requestOtp, switchMode]
   )
 
   // ── إرسال نموذج تسجيل الدخول ───────────────────────────────
@@ -479,6 +492,17 @@ export const AuthCard: React.FC<AuthCardProps> = ({
               noValidate
               onSubmit={handleLoginSubmit}
             >
+              {/* تنبيه عند التحويل التلقائي من تسجيل الدخول لبريد غير مسجّل */}
+              {infoNotice && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800"
+                >
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
+                  <span>{infoNotice}</span>
+                </div>
+              )}
+
               {/* أخطاء الخادم العامة */}
               {apiError && (
                 <div
@@ -576,6 +600,17 @@ export const AuthCard: React.FC<AuthCardProps> = ({
               noValidate
               onSubmit={handleSignupSubmit}
             >
+              {/* تنبيه عند التحويل التلقائي من تسجيل الدخول لبريد غير مسجّل */}
+              {infoNotice && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800"
+                >
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
+                  <span>{infoNotice}</span>
+                </div>
+              )}
+
               {/* أخطاء الخادم العامة */}
               {apiError && (
                 <div
