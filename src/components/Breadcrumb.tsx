@@ -143,6 +143,15 @@ function buildBreadcrumbs(
     const config = SEGMENT_LABELS[segment]
 
     if (config) {
+      const prev = items[items.length - 1]
+      // مستوى مكرر (مثل /dashboard/Overview ← «لوحة القيادة › لوحة القيادة»): ندمجه في عنصر واحد
+      if (prev && prev.label === config.label) {
+        items[items.length - 1] = {
+          label: config.label,
+          href: isLast ? undefined : config.href,
+        }
+        continue
+      }
       items.push({
         label: config.label,
         href: isLast ? undefined : config.href,

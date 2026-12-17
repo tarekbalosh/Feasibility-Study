@@ -60,7 +60,7 @@ export const SEGMENT_LABELS: Record<string, { label: string; href: string }> = {
   },
   "business-plan": { label: "مولّد خطة العمل", href: "/tools/business-plan" },
 
-  dashboard: { label: "لوحة التحكم", href: "/dashboard/Overview" },
+  dashboard: { label: "لوحة القيادة", href: "/dashboard/Overview" },
   Overview: { label: "لوحة القيادة", href: "/dashboard/Overview" },
   overview: { label: "لوحة القيادة", href: "/dashboard/overview" },
   Departments: { label: "الأقسام", href: "/dashboard/Departments" },
