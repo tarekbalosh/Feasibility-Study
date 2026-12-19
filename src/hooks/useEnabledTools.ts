@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import api from "@/lib/axios";
-import { TOOLS } from "@/config/tools.registry";
 
 export interface PublicToolInfo {
   slug: string;
@@ -14,7 +13,7 @@ export interface PublicToolInfo {
   updatedAt?: string;
 }
 
-const ALL_KNOWN_SLUGS = new Set(TOOLS.map((t) => t.slug));
+const EMPTY_SLUGS: Set<string> = new Set();
 
 export function useEnabledTools() {
   const { data, isLoading, isFetched, refetch } = useQuery<PublicToolInfo[]>({
@@ -30,7 +29,9 @@ export function useEnabledTools() {
   });
 
   const enabledSlugs = useMemo(() => {
-    if (!data) return ALL_KNOWN_SLUGS;
+    // لا نعرض أي أداة قبل تأكيد الخادم أنها مفعّلة (أثناء التحميل أو عند فشل الطلب)،
+    // حتى لا تظهر الأدوات التي عطّلها المسؤول من لوحة الإدارة.
+    if (!data) return EMPTY_SLUGS;
     return new Set(data.map((t) => t.slug));
   }, [data]);
 
