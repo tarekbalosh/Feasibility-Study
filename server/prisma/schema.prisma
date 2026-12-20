@@ -46,6 +46,7 @@ model User {
   sentMessages           Message[]
   userPresence           UserPresence?
   calls                  Call[]               @relation("CallCaller")
+  feedbacks              PlatformFeedback[]
 
   @@map("users")
 }
@@ -130,6 +131,7 @@ model Workspace {
   porterAnalyses PorterAnalysis[]
   conversations  Conversation[]
   calls          Call[]
+  feedbacks      PlatformFeedback[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -864,4 +866,30 @@ model AuthOtp {
   @@index([email, createdAt])
   @@index([ip, createdAt])
   @@map("auth_otps")
+}
+
+// ——————————————————————————————————————————————
+// تقييمات ومقترحات العملاء (Platform Feedback)
+// ——————————————————————————————————————————————
+model PlatformFeedback {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  workspaceId String?  @map("workspace_id")
+  rating      Int
+  category    String   @default("general") // general | improvement | feature | bug
+  comment     String?
+  suggestions String?
+  pagePath    String?  @map("page_path")
+  status      String   @default("new") // new | reviewed | planned | resolved
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([rating])
+  @@index([status])
+  @@index([userId])
+  @@map("platform_feedbacks")
 }

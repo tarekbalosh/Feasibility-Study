@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { LayoutDashboard, Users, Briefcase, FolderGit2, Wrench, CreditCard, Shield, Activity, LogOut, Menu, X, User as UserIcon, ArrowUpLeft } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, FolderGit2, Wrench, CreditCard, Shield, Activity, MessageSquareHeart, LogOut, Menu, X, User as UserIcon, ArrowUpLeft } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { EnterplanLogo, EnterplanMark } from '@/components/brand/EnterplanLogo';
 
@@ -29,6 +29,7 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     { name: 'سجل الأدوات', href: '/admin/tool-runs', icon: Activity, exact: false },
     { name: 'المدفوعات', href: '/admin/payments', icon: CreditCard, exact: false },
     { name: 'حدود الاستخدام', href: '/admin/limits', icon: Shield, exact: false },
+    { name: 'الفيدباك', href: '/admin/feedback', icon: MessageSquareHeart, exact: false },
     { name: 'سجل النشاطات', href: '/admin/logs', icon: Activity, exact: false },
   ];
 
@@ -72,7 +73,7 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
             href={user ? '/dashboard' : '/'}
             className="flex items-center justify-between gap-3 px-4 py-2.5 w-full rounded-lg text-indigo-300 hover:bg-indigo-500/15 hover:text-white transition-colors font-medium text-sm"
           >
-            <span>الانتقال إلى المنصة</span>
+            <span>الانتقال إلى لوحة القيادة</span>
             <ArrowUpLeft size={18} />
           </Link>
           <button
@@ -107,7 +108,7 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
               href={user ? '/dashboard' : '/'}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs sm:text-sm font-bold transition-colors shrink-0"
             >
-              <span>الانتقال إلى المنصة</span>
+              <span>الانتقال إلى لوحة القيادة</span>
               <ArrowUpLeft size={16} />
             </Link>
             <div className="flex items-center gap-3 bg-gray-50 px-3 py-1.5 rounded-full border border-gray-100">

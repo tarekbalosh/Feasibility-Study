@@ -144,10 +144,12 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
     }
   }, [highlightedIndex, isOpen]);
 
+  const isFullWidth = className.includes('w-full');
+
   return (
     <div
       ref={containerRef}
-      className={`relative inline-block ${className}`}
+      className={`relative ${isFullWidth ? 'block w-full' : 'inline-block'} ${className}`}
       dir="rtl"
       onKeyDown={handleKeyDown}
     >
@@ -161,7 +163,13 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-label={`${label}: ${hasActiveValue ? selectedOption?.label || value : isAllOptionLabel}`}
-        className={`${compact ? 'h-9 w-auto max-w-[144px] px-2.5 text-xs gap-1.5' : 'h-10 w-[148px] sm:w-[156px] px-3 text-xs sm:text-sm gap-2'} rounded-xl border font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between outline-none select-none whitespace-nowrap ${disabled
+        className={`${
+          isFullWidth
+            ? 'h-11 w-full px-3.5 text-sm gap-2'
+            : compact
+              ? 'h-9 w-auto max-w-[144px] px-2.5 text-xs gap-1.5'
+              : 'h-10 w-[148px] sm:w-[156px] px-3 text-xs sm:text-sm gap-2'
+        } rounded-xl border font-medium transition-[color,background-color,border-color] duration-200 flex items-center justify-between outline-none select-none whitespace-nowrap ${disabled
             ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
             : hasActiveValue
               ? 'bg-indigo-50/70 border-indigo-300 text-indigo-700 shadow-xs'

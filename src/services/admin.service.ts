@@ -74,3 +74,28 @@ export const getAuditLogs = async (params: { page?: number; limit?: number }) =>
   const { data } = await adminApi.get('/logs', { params });
   return data;
 };
+
+export const getFeedbacks = async (params: {
+  page?: number;
+  limit?: number;
+  rating?: number | '';
+  category?: string;
+  status?: string;
+  search?: string;
+}) => {
+  const { data } = await adminApi.get('/feedback', { params });
+  return data;
+};
+
+export const updateFeedbackStatus = async (
+  id: string,
+  status: 'new' | 'reviewed' | 'planned' | 'resolved'
+) => {
+  const { data } = await adminApi.patch(`/feedback/${id}/status`, { status });
+  return data;
+};
+
+export const deleteFeedback = async (id: string) => {
+  const { data } = await adminApi.delete(`/feedback/${id}`);
+  return data;
+};

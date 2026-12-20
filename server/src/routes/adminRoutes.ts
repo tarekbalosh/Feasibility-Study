@@ -37,4 +37,9 @@ router.patch("/limits/:userId", adminController.updateUserLimit);
 // سجلات النظام (Audit Logs)
 router.get("/logs", adminController.getAuditLogs);
 
+// تقييمات ومقترحات العملاء (Platform Feedback)
+router.get("/feedback", adminController.getFeedbacks);
+router.patch("/feedback/:id/status", adminController.updateFeedbackStatus);
+router.delete("/feedback/:id", adminController.deleteFeedback);
+
 export default router;

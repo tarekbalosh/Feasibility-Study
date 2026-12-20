@@ -34,12 +34,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   leadingSlot,
   className = '',
 }) => {
-  // Calculate active filter count
-  const activeCount = useMemo(() => {
+  // عدد الفلاتر النشطة داخل قائمة الفلاتر فقط (بدون نص البحث) لعرضه على زر الفلاتر في الجوال
+  const sheetActiveCount = useMemo(() => {
     let count = 0;
-    if (searchValue && searchValue.trim() !== '') {
-      count++;
-    }
     Object.values(values).forEach((val) => {
       if (val === undefined || val === null || val === '') return;
       if (Array.isArray(val)) {
@@ -52,7 +49,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       }
     });
     return count;
-  }, [values, searchValue]);
+  }, [values]);
+
+  // Calculate active filter count (including search)
+  const activeCount = useMemo(() => {
+    return sheetActiveCount + (searchValue && searchValue.trim() !== '' ? 1 : 0);
+  }, [sheetActiveCount, searchValue]);
 
   const hasActiveFilters = activeCount > 0;
 
@@ -188,13 +190,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   if (compact) {
     return (
       <div ref={containerRef} tabIndex={-1} className={`space-y-2.5 outline-none ${className}`} dir="rtl">
-        {/* Top Compact Row: Quick Tabs + Search + Results Counter + Clear */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {leadingSlot && <div className="shrink-0">{leadingSlot}</div>}
+        {/* Top Compact Row: Quick Tabs + Search + Mobile Filter Trigger + Results Counter */}
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-2.5">
+          {leadingSlot && <div className="w-full md:w-auto shrink-0">{leadingSlot}</div>}
 
-          <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:flex-initial justify-between md:justify-end">
             {showSearch && onSearchChange && (
-              <div className="w-full sm:w-56 lg:w-64 shrink-0">
+              <div className="w-full md:w-56 lg:w-64 shrink-0">
                 <SearchInput
                   value={searchValue}
                   onChange={onSearchChange}
@@ -210,12 +212,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 values={values}
                 onChange={onChange}
                 onClearAll={onClearAll}
-                activeCount={activeCount}
+                activeCount={sheetActiveCount}
+                className="flex-1"
               />
             )}
 
             {totalResults !== undefined && (
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100/80 border border-slate-200/70 px-2.5 h-9 rounded-xl select-none shrink-0 tabular-nums">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100/80 border border-slate-200/70 px-3 h-10 md:h-9 rounded-xl select-none shrink-0 tabular-nums">
                 {isLoading ? (
                   <Loader2 size={13} className="animate-spin text-indigo-600 shrink-0" />
                 ) : null}
@@ -236,9 +239,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </div>
         )}
 
-        {/* Active Chips Row — Always rendered with fixed height to prevent any layout shift */}
+        {/* Active Chips Row — Clear wrapping on mobile, single row on desktop */}
         {showChips && (
-          <div className="flex flex-nowrap items-center gap-1.5 h-7 min-h-[28px] overflow-x-auto whitespace-nowrap">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 min-h-[30px] md:h-7 md:overflow-x-auto md:whitespace-nowrap pt-0.5">
             <span className="text-[11px] font-bold text-slate-400 ml-1 shrink-0">
               الفلاتر المطبقة:
             </span>
@@ -318,7 +321,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             values={values}
             onChange={onChange}
             onClearAll={onClearAll}
-            activeCount={activeCount}
+            activeCount={sheetActiveCount}
+            className="flex-1"
           />
         )}
 

@@ -451,3 +451,102 @@ export const getAuditLogs = async (req: Request, res: Response, next: NextFuncti
     next(error);
   }
 };
+
+// ——————————————————————————————————————————————
+// 8. تقييمات ومقترحات العملاء (Platform Feedback)
+// ——————————————————————————————————————————————
+const VALID_FEEDBACK_STATUSES = ["new", "reviewed", "planned", "resolved"] as const;
+
+export const getFeedbacks = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { skip, take, page, limit } = getPagination(req);
+    const ratingParam = req.query.rating ? parseInt(req.query.rating as string, 10) : undefined;
+    const category = typeof req.query.category === "string" && req.query.category.trim() ? req.query.category.trim() : undefined;
+    const status = typeof req.query.status === "string" && req.query.status.trim() ? req.query.status.trim() : undefined;
+    const search = typeof req.query.search === "string" && req.query.search.trim() ? req.query.search.trim() : undefined;
+
+    const where: any = {};
+    if (ratingParam && ratingParam >= 1 && ratingParam <= 5) where.rating = ratingParam;
+    if (category) where.category = category;
+    if (status) where.status = status;
+    if (search) {
+      where.OR = [
+        { comment: { contains: search, mode: "insensitive" } },
+        { suggestions: { contains: search, mode: "insensitive" } },
+        { user: { name: { contains: search, mode: "insensitive" } } },
+        { user: { email: { contains: search, mode: "insensitive" } } },
+        { workspace: { name: { contains: search, mode: "insensitive" } } },
+      ];
+    }
+
+    const [feedbacks, total, allStats, newCount] = await Promise.all([
+      prisma.platformFeedback.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          workspace: { select: { id: true, name: true } },
+        },
+      }),
+      prisma.platformFeedback.count({ where }),
+      prisma.platformFeedback.aggregate({
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+      prisma.platformFeedback.count({ where: { status: "new" } }),
+    ]);
+
+    res.json({
+      success: true,
+      data: feedbacks,
+      summary: {
+        totalAll: allStats._count._all,
+        averageRating: allStats._avg.rating ? Number(allStats._avg.rating.toFixed(1)) : 0,
+        newCount,
+      },
+      pagination: { total, page, limit, pages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateFeedbackStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!status || !(VALID_FEEDBACK_STATUSES as readonly string[]).includes(status)) {
+      res.status(400).json({ success: false, message: "حالة التقييم غير صالحة." });
+      return;
+    }
+
+    const updated = await prisma.platformFeedback.update({
+      where: { id },
+      data: { status },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        workspace: { select: { id: true, name: true } },
+      },
+    });
+
+    await createAuditLog("SYSTEM_ADMIN", "UPDATE_FEEDBACK_STATUS", "PlatformFeedback", id, { status });
+
+    res.json({ success: true, data: updated, message: "تم تحديث حالة التقييم بنجاح." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteFeedback = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    await prisma.platformFeedback.delete({ where: { id } });
+    await createAuditLog("SYSTEM_ADMIN", "DELETE_FEEDBACK", "PlatformFeedback", id);
+    res.json({ success: true, message: "تم حذف التقييم بنجاح." });
+  } catch (error) {
+    next(error);
+  }
+};

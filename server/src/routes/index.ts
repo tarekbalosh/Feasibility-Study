@@ -20,6 +20,7 @@ import pestRoutes from "./pestRoutes";
 import porterRoutes from "./porterRoutes";
 import chatRoutes from "./chatRoutes";
 import toolRoutes from "./toolRoutes";
+import feedbackRoutes from "./feedbackRoutes";
 
 const router = Router();
 
@@ -47,6 +48,7 @@ router.use("/porter", porterRoutes);
 router.use("/tools/porter", porterRoutes);
 router.use("/tools", toolRoutes);
 router.use("/chat", chatRoutes);
+router.use("/feedback", feedbackRoutes);
 
 // Health check
 router.get("/health", (_req, res) => {

@@ -1,7 +1,8 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import {
+  Loader2,
   Menu,
   X,
   ChevronLeft,
@@ -11,6 +12,7 @@ import {
   Linkedin,
   Facebook,
 } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 import { useWorkspace } from "@/context/WorkspaceContext"
 import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButton"
 import { AddTeamButton } from "@/components/workspace/AddTeamButton"
@@ -61,7 +63,29 @@ interface PublicLayoutProps {
 export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   const [isOpen, setIsOpen] = useState(false)
   const router = useRouter()
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { workspace } = useWorkspace()
+
+  // المستخدم المسجّل دخوله يبقى داخل لوحة القيادة ولا يعود للموقع العام إلا بعد تسجيل الخروج
+  useEffect(() => {
+    if (isAuthLoading || !router.isReady) return
+    if (isAuthenticated) {
+      router.replace("/dashboard/Overview")
+    }
+  }, [isAuthLoading, isAuthenticated, router])
+
+  if (!isAuthLoading && isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-canvas flex items-center justify-center" dir="rtl">
+        <div className="flex flex-col items-center gap-3 text-center px-4">
+          <Loader2 className="w-8 h-8 text-brand-blue animate-spin" />
+          <p className="text-sm text-ink-secondary font-medium">
+            جارٍ تحويلك إلى لوحة القيادة...
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   const navLinks = [
     { name: "الرئيسية", path: "/" },

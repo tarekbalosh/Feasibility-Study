@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Loader2, LogOut, Menu, X } from 'lucide-react';
+import { Loader2, LogOut, Menu, MessageSquareHeart, X } from 'lucide-react';
 import { EnterplanLogo } from '@/components/brand/EnterplanLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { UserProfileDropdown } from '@/components/dashboard/UserProfileDropdown';
 import { SidebarNav } from '@/components/dashboard/SidebarNav';
+import { FeedbackModal } from '@/components/dashboard/FeedbackModal';
 
 export const DashboardLayout = ({
   children,
@@ -18,6 +19,7 @@ export const DashboardLayout = ({
 }) => {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const { logout, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { workspace } = useWorkspace();
 
@@ -52,7 +54,7 @@ export const DashboardLayout = ({
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-surface border-l border-line fixed right-0 top-0 h-full z-30">
         <div className="h-16 px-5 flex items-center border-b border-line">
-          <Link href="/" aria-label="Enterplan — الصفحة الرئيسية" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25">
+          <Link href="/dashboard/Overview" aria-label="Enterplan — لوحة القيادة" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25">
             <EnterplanLogo size={26} />
           </Link>
         </div>
@@ -86,9 +88,9 @@ export const DashboardLayout = ({
           <aside className="relative mr-0 w-72 max-w-[85vw] bg-surface h-full shadow-xl border-l border-line flex flex-col z-10 animate-in slide-in-from-right duration-200">
             <div className="h-16 px-5 border-b border-line flex items-center justify-between">
               <Link
-                href="/"
+                href="/dashboard/Overview"
                 onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Enterplan — الصفحة الرئيسية"
+                aria-label="Enterplan — لوحة القيادة"
               >
                 <EnterplanLogo size={24} />
               </Link>
@@ -123,7 +125,7 @@ export const DashboardLayout = ({
         {/* Header */}
         <header className="bg-surface/90 backdrop-blur-md border-b border-line sticky top-0 z-40 px-4 md:px-8 h-16 flex items-center justify-between">
           <div className="md:hidden flex items-center gap-2">
-            <Link href="/" className="flex items-center shrink-0" aria-label="Enterplan — الصفحة الرئيسية">
+            <Link href="/dashboard/Overview" className="flex items-center shrink-0" aria-label="Enterplan — لوحة القيادة">
               <EnterplanLogo variant="mark" size={26} />
             </Link>
             {workspace && (
@@ -140,28 +142,26 @@ export const DashboardLayout = ({
             )}
           </div>
 
-          {/* هوية المنصة ومساحة العمل الحالية — "Enterplan | اسم الشركة" */}
-          <div className="flex-1 min-w-0 hidden md:flex items-center gap-2">
-            <Link href="/" className="text-sm font-bold text-ink tracking-[-0.01em] hover:text-brand-blue transition-colors shrink-0">
-              Enterplan
-            </Link>
-            {workspace && (
-              <>
-                <span className="text-line-strong shrink-0" aria-hidden="true">|</span>
-                <Link
-                  href="/dashboard/Overview"
-                  title={`الانتقال إلى لوحة تحكم ${workspace.name}`}
-                  className="text-sm font-semibold text-brand-blue hover:text-brand-blue-hover hover:underline transition-colors truncate max-w-[16rem]"
-                >
-                  {workspace.name}
-                </Link>
-              </>
-            )}
-          </div>
+          <div className="flex-1" /> {/* Spacer */}
 
-          <div className="flex-1 md:hidden"></div> {/* Spacer for mobile */}
-
-          <div className="flex items-center gap-4 justify-end w-full md:w-auto">
+          <div className="flex items-center gap-2 sm:gap-3 justify-end w-full md:w-auto">
+            <button
+              type="button"
+              onClick={() => setIsFeedbackOpen(true)}
+              title="شاركنا رأيك وتقييمك عن المنصة"
+              aria-label="إرسال تقييم وملاحظات عن المنصة"
+              className="feedback-cta-btn group relative overflow-hidden inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-gradient-to-l from-indigo-50 via-brand-blue-light to-sky-50 hover:from-brand-blue hover:to-indigo-600 text-brand-blue hover:text-white border border-brand-blue/30 hover:border-brand-blue text-xs font-bold shadow-xs hover:shadow-md transition-all duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
+            >
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-brand-blue group-hover:bg-white opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-blue group-hover:bg-white" />
+              </span>
+              <MessageSquareHeart
+                size={16}
+                className="shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
+              />
+              <span className="hidden sm:inline">رأيك يهمنا</span>
+            </button>
             <UserProfileDropdown />
             <button
               className="md:hidden p-2 text-ink-secondary hover:bg-surface-subtle hover:text-ink rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
@@ -180,6 +180,11 @@ export const DashboardLayout = ({
           {children}
         </div>
       </main>
+
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+      />
 
     </div>
   );

@@ -179,7 +179,7 @@ export const ManagementQuickTabs: React.FC<ManagementQuickTabsProps> = ({
 }) => {
   return (
     <div
-      className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-surface-subtle border border-line ${className}`}
+      className={`flex md:inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-surface-subtle border border-line w-full md:w-auto ${className}`}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -195,7 +195,7 @@ export const ManagementQuickTabs: React.FC<ManagementQuickTabsProps> = ({
             onMouseEnter={tab.onPrefetch}
             onFocus={tab.onPrefetch}
             onClick={() => onChange(tab.key)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 md:py-1.5 rounded-md text-xs font-semibold transition-all ${
               isActive
                 ? 'bg-surface text-brand-blue shadow-sm'
                 : 'text-ink-secondary hover:text-ink hover:bg-surface/60'
