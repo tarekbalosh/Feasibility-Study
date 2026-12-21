@@ -1,14 +1,36 @@
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../config/prisma";
 import { canViewTask, isTaskAssignee, isTaskFollower } from "../services/accessService";
+import {
+  SWOT_TASK_TX_OPTIONS,
+  lockGoalAndGetNextTaskIndex,
+  lockSwotGoalRow,
+} from "../services/swotTaskIndex";
 
 // ——————————————————————————————————————————————
 // Helpers
 // ——————————————————————————————————————————————
 
+type DbClient = Prisma.TransactionClient | typeof prisma;
+
+/** خطأ تحقّق متوقّع يُرمى داخل معاملة لإرجاع 400/404 بدلاً من 500 */
+class TaskValidationError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
 /** مجموع الأوزان الحالية لمهام هدف معيّن */
-const getCurrentWeightSum = async (goalId: string, excludeTaskId?: string): Promise<number> => {
-  const tasks = await prisma.swotTask.findMany({
+const getCurrentWeightSum = async (
+  goalId: string,
+  excludeTaskId?: string,
+  db: DbClient = prisma
+): Promise<number> => {
+  const tasks = await db.swotTask.findMany({
     where: {
       goalId,
       ...(excludeTaskId ? { id: { not: excludeTaskId } } : {}),
@@ -16,16 +38,6 @@ const getCurrentWeightSum = async (goalId: string, excludeTaskId?: string): Prom
     select: { weight: true },
   });
   return tasks.reduce((sum, t) => sum + (t.weight ?? 0), 0);
-};
-
-/** أكبر رقم مهمة حالي لهدف معيّن */
-const getNextTaskIndex = async (goalId: string): Promise<number> => {
-  const last = await prisma.swotTask.findFirst({
-    where: { goalId },
-    orderBy: { taskIndex: "desc" },
-    select: { taskIndex: true },
-  });
-  return (last?.taskIndex ?? 0) + 1;
 };
 
 /** التحقق من أن الهدف ينتمي لمساحة العمل */
@@ -65,7 +77,7 @@ export const getTasksByGoalId = async (req: Request, res: Response) => {
 
     const rawTasks = await prisma.swotTask.findMany({
       where: { goalId },
-      orderBy: { taskIndex: "asc" },
+      orderBy: [{ taskIndex: "asc" }, { createdAt: "asc" }],
     });
 
     const tasks = actor.isAdmin
@@ -101,7 +113,7 @@ export const getTasksByAnalysisId = async (req: Request, res: Response) => {
     const rawGoals = await prisma.swotCustomGoal.findMany({
       where: { swotAnalysisId: toolRun.id },
       include: {
-        tasks: { orderBy: { taskIndex: "asc" } },
+        tasks: { orderBy: [{ taskIndex: "asc" }, { createdAt: "asc" }] },
       },
       orderBy: { createdAt: "asc" },
     });
@@ -153,12 +165,6 @@ export const createTask = async (req: Request, res: Response) => {
         return res.status(400).json({ message: "الوزن النسبي يجب أن يكون بين 0 و 100." });
       }
       parsedWeight = Math.round(n);
-      const currentWeight = await getCurrentWeightSum(goalId);
-      if (currentWeight + parsedWeight > 100) {
-        return res.status(400).json({
-          message: `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
-        });
-      }
     }
 
     // التكلفة / الموازنة اختيارية، وعند إدخالها يجب أن تكون رقماً غير سالب
@@ -178,30 +184,54 @@ export const createTask = async (req: Request, res: Response) => {
       ? (currency && String(currency).trim() !== "" ? String(currency).trim() : "SAR")
       : (currency && String(currency).trim() !== "" ? String(currency).trim() : null);
 
-    const taskIndex = await getNextTaskIndex(goalId);
+    const task = await prisma.$transaction(
+      async (tx) => {
+        const taskIndex = await lockGoalAndGetNextTaskIndex(tx, goalId);
+        if (taskIndex === null) {
+          throw new TaskValidationError(404, "الهدف غير موجود أو لا تملك صلاحية الوصول.");
+        }
 
-    const task = await prisma.swotTask.create({
-      data: {
-        goalId,
-        goalIndex: parseInt(goalIndex, 10) || 1,
-        taskIndex,
-        title,
-        dueDate: new Date(dueDate),
-        assignee,
-        follower: parsedFollower,
-        weight: parsedWeight,
-        cost: parsedCost,
-        currency: parsedCurrency,
-        priority: priority || "normal",
-        status: "not_started",
-        progress: 0,
-        budgetDistribution: parsedCost !== null ? budgetDistribution : undefined,
-        createdBy: userId,
+        if (parsedWeight !== null) {
+          const currentWeight = await getCurrentWeightSum(goalId, undefined, tx);
+          if (currentWeight + parsedWeight > 100) {
+            throw new TaskValidationError(
+              400,
+              `مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`
+            );
+          }
+        }
+
+        return tx.swotTask.create({
+          data: {
+            goalId,
+            goalIndex: parseInt(goalIndex, 10) || 1,
+            taskIndex,
+            title,
+            dueDate: new Date(dueDate),
+            assignee,
+            follower: parsedFollower,
+            weight: parsedWeight,
+            cost: parsedCost,
+            currency: parsedCurrency,
+            priority: priority || "normal",
+            status: "not_started",
+            progress: 0,
+            budgetDistribution: parsedCost !== null ? budgetDistribution : undefined,
+            createdBy: userId,
+          },
+        });
       },
-    });
+      SWOT_TASK_TX_OPTIONS
+    );
 
     return res.status(201).json({ task });
   } catch (error) {
+    if (error instanceof TaskValidationError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return res.status(409).json({ message: "تعارض في ترقيم المهمة أثناء الإضافة المتزامنة. يرجى المحاولة مجدداً." });
+    }
     console.error("Error creating task:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
@@ -388,25 +418,41 @@ export const deleteTask = async (req: Request, res: Response) => {
     const task = await verifyTaskOwnership(taskId, workspaceId);
     if (!task) return res.status(404).json({ message: "المهمة غير موجودة." });
 
-    await prisma.swotTask.delete({ where: { id: taskId } });
+    await prisma.$transaction(
+      async (tx) => {
+        await lockSwotGoalRow(tx, task.goalId);
 
-    // إعادة ترقيم المهام المتبقية
-    const remaining = await prisma.swotTask.findMany({
-      where: { goalId: task.goalId },
-      orderBy: { taskIndex: "asc" },
-    });
+        const exists = await tx.swotTask.findUnique({ where: { id: taskId }, select: { id: true } });
+        if (!exists) {
+          throw new TaskValidationError(404, "المهمة غير موجودة.");
+        }
 
-    for (let i = 0; i < remaining.length; i++) {
-      if (remaining[i].taskIndex !== i + 1) {
-        await prisma.swotTask.update({
-          where: { id: remaining[i].id },
-          data: { taskIndex: i + 1 },
+        await tx.swotTask.delete({ where: { id: taskId } });
+
+        // إعادة ترقيم المهام المتبقية داخل نفس المعاملة وبترتيب حتمي
+        const remaining = await tx.swotTask.findMany({
+          where: { goalId: task.goalId },
+          orderBy: [{ taskIndex: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          select: { id: true, taskIndex: true },
         });
-      }
-    }
+
+        for (let i = 0; i < remaining.length; i++) {
+          if (remaining[i].taskIndex !== i + 1) {
+            await tx.swotTask.update({
+              where: { id: remaining[i].id },
+              data: { taskIndex: i + 1 },
+            });
+          }
+        }
+      },
+      SWOT_TASK_TX_OPTIONS
+    );
 
     return res.status(200).json({ success: true });
   } catch (error) {
+    if (error instanceof TaskValidationError) {
+      return res.status(error.status).json({ message: error.message });
+    }
     console.error("Error deleting task:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
@@ -428,38 +474,53 @@ export const duplicateTask = async (req: Request, res: Response) => {
     const task = await verifyTaskOwnership(taskId, workspaceId);
     if (!task) return res.status(404).json({ message: "المهمة غير موجودة." });
 
-    // التحقق من مجموع الأوزان
-    const currentWeight = await getCurrentWeightSum(task.goalId);
-    const taskWeight = task.weight ?? 0;
-    if (currentWeight + taskWeight > 100) {
-      return res.status(400).json({
-        message: `لا يمكن تكرار المهمة: مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`,
-      });
-    }
+    const duplicate = await prisma.$transaction(
+      async (tx) => {
+        const taskIndex = await lockGoalAndGetNextTaskIndex(tx, task.goalId);
+        if (taskIndex === null) {
+          throw new TaskValidationError(404, "الهدف غير موجود.");
+        }
 
-    const taskIndex = await getNextTaskIndex(task.goalId);
+        // التحقق من مجموع الأوزان
+        const currentWeight = await getCurrentWeightSum(task.goalId, undefined, tx);
+        const taskWeight = task.weight ?? 0;
+        if (currentWeight + taskWeight > 100) {
+          throw new TaskValidationError(
+            400,
+            `لا يمكن تكرار المهمة: مجموع الأوزان سيتجاوز 100%. المتبقي: ${100 - currentWeight}%.`
+          );
+        }
 
-    const duplicate = await prisma.swotTask.create({
-      data: {
-        goalId: task.goalId,
-        goalIndex: task.goalIndex,
-        taskIndex,
-        title: task.title + " (نسخة)",
-        dueDate: task.dueDate,
-        assignee: task.assignee,
-        follower: task.follower,
-        weight: task.weight,
-        cost: task.cost,
-        currency: task.currency,
-        priority: task.priority,
-        status: "not_started",
-        progress: 0,
-        createdBy: userId,
+        return tx.swotTask.create({
+          data: {
+            goalId: task.goalId,
+            goalIndex: task.goalIndex,
+            taskIndex,
+            title: task.title + " (نسخة)",
+            dueDate: task.dueDate,
+            assignee: task.assignee,
+            follower: task.follower,
+            weight: task.weight,
+            cost: task.cost,
+            currency: task.currency,
+            priority: task.priority,
+            status: "not_started",
+            progress: 0,
+            createdBy: userId,
+          },
+        });
       },
-    });
+      SWOT_TASK_TX_OPTIONS
+    );
 
     return res.status(201).json({ task: duplicate });
   } catch (error) {
+    if (error instanceof TaskValidationError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return res.status(409).json({ message: "تعارض في ترقيم المهمة أثناء التكرار المتزامن. يرجى المحاولة مجدداً." });
+    }
     console.error("Error duplicating task:", error);
     return res.status(500).json({ message: "Internal server error" });
   }

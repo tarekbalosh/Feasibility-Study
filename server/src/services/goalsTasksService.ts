@@ -21,6 +21,7 @@ import {
   resolveCanonicalCustomLabel,
 } from "./planService";
 import { sendTaskAssignedEmail, sendWorkspaceInviteEmail } from "./emailService";
+import { SWOT_TASK_TX_OPTIONS, lockGoalAndGetNextTaskIndex } from "./swotTaskIndex";
 import {
   queryTaskCountsSql,
   queryTasksPageSql,
@@ -2366,50 +2367,62 @@ export async function createWorkspaceTasks(
   targetGoalTitle = customGoal.goalText;
   targetPlanName = customGoal.toolRun.title;
 
-  const lastSwotTask = await prisma.swotTask.findFirst({
-    where: { goalId: customGoal.id },
-    orderBy: { taskIndex: "desc" },
-    select: { taskIndex: true },
-  });
-  let nextTaskIndex = (lastSwotTask?.taskIndex ?? 0) + 1;
-
   const swotStatus = isCompleted ? "completed" : isInProgress ? "in_progress" : "not_started";
+  const pendingEmails: Array<{ email: string; assigneeName: string; taskTitle: string }> = [];
 
-  for (const title of rawTitles) {
-    for (const assignee of resolvedAssignees) {
-      const created = await prisma.swotTask.create({
-        data: {
-          goalId: customGoal.id,
-          goalIndex: 1,
-          taskIndex: nextTaskIndex++,
-          title,
-          dueDate,
-          assignee: assignee.name,
-          follower: resolvedFollowerName,
-          weight: parsedWeight,
-          cost: parsedCost,
-          currency: parsedCost !== null ? (input.currency || "SAR") : null,
-          priority: importance,
-          status: swotStatus,
-          progress: initialProgress,
-          createdBy: actor.userId,
-        },
-        select: { id: true },
-      });
-      createdIds.push(created.id);
-
-      if (assignee.email) {
-        sendTaskAssignedEmail({
-          email: assignee.email,
-          assigneeName: assignee.name,
-          taskTitle: title,
-          goalTitle: targetGoalTitle,
-          planName: targetPlanName,
-          dueDate: dueDate.toISOString(),
-          assignerName: actorUser?.name,
-        }).catch(() => {});
+  await prisma.$transaction(
+    async (tx) => {
+      let nextTaskIndex = await lockGoalAndGetNextTaskIndex(tx, customGoal.id);
+      if (nextTaskIndex === null) {
+        throw ApiError.notFound("الهدف المختار غير موجود.");
       }
-    }
+
+      for (const title of rawTitles) {
+        for (const assignee of resolvedAssignees) {
+          const created = await tx.swotTask.create({
+            data: {
+              goalId: customGoal.id,
+              goalIndex: 1,
+              taskIndex: nextTaskIndex++,
+              title,
+              dueDate,
+              assignee: assignee.name,
+              follower: resolvedFollowerName,
+              weight: parsedWeight,
+              cost: parsedCost,
+              currency: parsedCost !== null ? (input.currency || "SAR") : null,
+              priority: importance,
+              status: swotStatus,
+              progress: initialProgress,
+              createdBy: actor.userId,
+            },
+            select: { id: true },
+          });
+          createdIds.push(created.id);
+
+          if (assignee.email) {
+            pendingEmails.push({
+              email: assignee.email,
+              assigneeName: assignee.name,
+              taskTitle: title,
+            });
+          }
+        }
+      }
+    },
+    SWOT_TASK_TX_OPTIONS
+  );
+
+  for (const item of pendingEmails) {
+    sendTaskAssignedEmail({
+      email: item.email,
+      assigneeName: item.assigneeName,
+      taskTitle: item.taskTitle,
+      goalTitle: targetGoalTitle,
+      planName: targetPlanName,
+      dueDate: dueDate.toISOString(),
+      assignerName: actorUser?.name,
+    }).catch(() => {});
   }
 
   return { createdCount: createdIds.length, ids: createdIds };

@@ -518,6 +518,7 @@ model SwotTask {
 
   goal SwotCustomGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
+  @@unique([goalId, taskIndex])
   @@index([goalId])
   @@index([goalId, status])
   @@index([status])

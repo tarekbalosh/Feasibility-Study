@@ -192,9 +192,18 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
       if (!goalId) return;
       try {
         if (Array.isArray(data)) {
-          await Promise.all(
-            data.map((d) => api.post(`/swot-tasks/${goalId}`, { ...d, goalIndex }, { skipToast: true }))
-          );
+          let createdCount = 0;
+          try {
+            for (const d of data) {
+              await api.post(`/swot-tasks/${goalId}`, { ...d, goalIndex }, { skipToast: true });
+              createdCount += 1;
+            }
+          } catch (batchErr) {
+            if (createdCount > 0) {
+              await onTasksChange();
+            }
+            throw batchErr;
+          }
           toast.success(`تم إضافة ${ar(data.length)} مهام بنجاح.`);
         } else if (editingTask) {
           await api.put(`/swot-tasks/${editingTask.id}`, data, { skipToast: true });
