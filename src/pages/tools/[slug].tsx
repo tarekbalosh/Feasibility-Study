@@ -39,7 +39,7 @@ export default function ToolFallbackPage({ slug }: ToolFallbackPageProps) {
 
       <ToolRouteGuard slug={tool.slug}>
         <section className="py-16 bg-slate-50 min-h-[70vh]">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ComingSoon tool={tool} suggestions={filterEnabledTools(getAvailableTools()).slice(0, 2)} />
           </div>
         </section>

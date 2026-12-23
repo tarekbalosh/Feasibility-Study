@@ -187,7 +187,7 @@ export const SwotTool: React.FC = () => {
         />
       </Head>
 
-      <div className="max-w-5xl mx-auto">
+      <div className="w-full">
         {/* الترويسة */}
         <div className="text-center mb-10 print:hidden mt-2">
           <div className="flex items-center justify-center gap-3 mb-3">

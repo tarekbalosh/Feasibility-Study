@@ -41,7 +41,7 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
         <meta name="robots" content="noindex" />
       </Head>
 
-      <div className="max-w-5xl mx-auto">
+      <div className="w-full">
         {/* الترويسة */}
         <div className="text-center mb-8 print:hidden mt-2">
           <div className="flex items-center justify-center gap-3 mb-3">

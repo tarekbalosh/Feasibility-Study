@@ -526,23 +526,28 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
       <ExitIntentFeedbackModal />
 
       {/* Footer */}
-      <footer className="relative bg-brand-navy text-[#9BA6BC] overflow-hidden">
-        {/* شريط تدرّج علوي */}
-        <div className="h-px w-full bg-white/10" />
+      <footer className="relative bg-brand-navy text-[#CBD5E1] overflow-hidden">
+        {/* شريط تدرّج علوي ناعم */}
+        <div className="h-px w-full bg-gradient-to-l from-transparent via-[#60A5FA]/50 to-transparent" />
+        {/* إضاءة خلفية هادئة */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-1/4 h-48 w-96 rounded-full bg-brand-blue/10 blur-3xl"
+        />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-10">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* العلامة التجارية */}
             <div className="lg:col-span-4 flex flex-col gap-4">
               <Link href="/" className="flex items-center gap-2 w-fit group">
                 <EnterplanLogo tone="light" size={28} />
               </Link>
-              <p className="text-sm leading-relaxed text-[#9BA6BC] max-w-xs">
-                المنصة المتكاملة الأولى في الوطن العربي لمساعدة رواد الأعمال على إعداد الخطط الاستراتيجية ودراسات الجدوى والخطط المالية بدقة وسهولة.
+              <p className="text-sm leading-relaxed text-[#CBD5E1] max-w-xs">
+                المنصة المتكاملة في الوطن العربي لمساعدة رواد الأعمال على إعداد الخطط الاستراتيجية ودراسات الجدوى بدقة وسهولة.
               </p>
 
               {/* شبكات التواصل */}
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex items-center gap-2.5 pt-1">
                 {socialLinks.map(({ name, href, Icon }) => (
                   <a
                     key={name}
@@ -551,7 +556,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                     title={name}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#9BA6BC] hover:text-white hover:bg-brand-blue hover:border-brand-blue transition-colors duration-150"
+                    className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center text-[#E2E8F0] hover:text-white hover:bg-brand-blue hover:border-brand-blue hover:-translate-y-0.5 transition-all duration-200"
                   >
                     <Icon className="w-4 h-4" />
                   </a>
@@ -563,17 +568,17 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
             {footerSections.map((section) => (
               <div key={section.title} className="lg:col-span-2 min-w-0">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-5">
-                  <span className="w-1 h-4 rounded-full bg-brand-blue shrink-0" />
+                  <span className="w-1 h-3.5 rounded-full bg-[#60A5FA] shrink-0" />
                   <span>{section.title}</span>
                 </h3>
-                <ul className="space-y-3.5 text-sm">
+                <ul className="space-y-3 text-sm">
                   {section.links.map((link) => (
                     <li key={link.path}>
                       <Link
                         href={link.path}
-                        className="group inline-flex items-center gap-2 text-[#9BA6BC] hover:text-white transition-colors duration-150 leading-normal"
+                        className="group inline-flex items-center gap-2 text-[#CBD5E1] hover:text-white transition-colors duration-150 leading-normal"
                       >
-                        <ChevronLeft className="w-3.5 h-3.5 shrink-0 text-[#3B6BFF] opacity-70 group-hover:opacity-100 group-hover:-translate-x-0.5 transition-all duration-150" />
+                        <ChevronLeft className="w-3.5 h-3.5 shrink-0 text-[#60A5FA] opacity-80 group-hover:opacity-100 group-hover:-translate-x-0.5 transition-all duration-150" />
                         <span>{link.name}</span>
                       </Link>
                     </li>
@@ -585,51 +590,61 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
             {/* تواصل معنا */}
             <div className="lg:col-span-4 min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-5">
-                <span className="w-1 h-4 rounded-full bg-brand-blue shrink-0" />
+                <span className="w-1 h-3.5 rounded-full bg-[#60A5FA] shrink-0" />
                 <span>تواصل معنا</span>
               </h3>
-              <ul className="space-y-3.5 text-sm">
+              <ul className="space-y-3 text-sm">
                 <li>
                   <a
                     href="mailto:support@entrplan.com"
-                    className="inline-flex items-center gap-2.5 text-[#9BA6BC] hover:text-white transition-colors duration-150"
+                    className="group inline-flex items-center gap-3 text-[#E2E8F0] hover:text-white transition-colors duration-150"
                   >
-                    <Mail className="w-4 h-4 shrink-0 text-[#3B6BFF]" />
-                    <span dir="ltr">support@entrplan.com</span>
+                    <span className="w-8 h-8 rounded-lg bg-white/[0.08] border border-white/15 group-hover:bg-brand-blue/25 group-hover:border-[#60A5FA]/50 flex items-center justify-center shrink-0 transition-colors">
+                      <Mail className="w-3.5 h-3.5 text-[#60A5FA]" />
+                    </span>
+                    <span dir="ltr" className="text-[13px] sm:text-sm">
+                      support@entrplan.com
+                    </span>
                   </a>
                 </li>
-                <li className="flex items-start gap-2.5 text-[#9BA6BC]">
-                  <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-[#3B6BFF]" />
-                  <span>ماليزيا، كوالالمبور</span>
+                <li className="flex items-center gap-3 text-[#CBD5E1]">
+                  <span className="w-8 h-8 rounded-lg bg-white/[0.08] border border-white/15 flex items-center justify-center shrink-0">
+                    <MapPin className="w-3.5 h-3.5 text-[#60A5FA]" />
+                  </span>
+                  <span className="text-[13px] sm:text-sm">ماليزيا، كوالالمبور</span>
                 </li>
               </ul>
             </div>
           </div>
 
           {/* الشريط السفلي */}
-          <div className="mt-12 border-t border-white/10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-col items-center md:items-start gap-1.5 text-center md:text-right">
-              <p className="text-[#9BA6BC]">
+          <div className="mt-12 pt-6 relative flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+            <div
+              aria-hidden="true"
+              className="absolute top-0 inset-x-0 h-px bg-gradient-to-l from-transparent via-white/20 to-transparent"
+            />
+            <div className="flex flex-col items-center md:items-start gap-1 text-center md:text-right">
+              <p className="text-[#B4C0D4]">
                 <span dir="ltr" className="inline-block">
                   &copy; {new Date().getFullYear()} Enterplan.
                 </span>{" "}
                 جميع الحقوق محفوظة.
               </p>
-              <p dir="ltr" className="text-[#8792A8]">
+              <p dir="ltr" className="text-[#64748B] text-[11px]">
                 Developed by{" "}
                 <a
                   href="https://www.corelogic-system.my/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#3B6BFF] hover:underline transition-all"
+                  className="text-[#64748B] hover:text-[#94A3B8] hover:underline transition-colors"
                 >
                   CoreLogic Systems
                 </a>
               </p>
             </div>
-            <p className="flex items-center gap-1.5 text-[#9BA6BC]">
+            <p className="flex items-center gap-1.5 text-[#B4C0D4]">
               صُنع بشغف لرواد الأعمال العرب
-              <Heart className="w-3.5 h-3.5 text-[#3B6BFF] fill-[#3B6BFF]" />
+              <Heart className="w-3.5 h-3.5 text-[#60A5FA] fill-[#60A5FA]" />
             </p>
           </div>
         </div>

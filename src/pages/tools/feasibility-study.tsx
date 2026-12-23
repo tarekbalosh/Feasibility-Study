@@ -150,7 +150,7 @@ export default function FeasibilityStudyLanding() {
             backgroundSize: "48px 48px",
           }}
         />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
           <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
             جاهز لإطلاق فكرة مشروعك القادم؟
           </h2>

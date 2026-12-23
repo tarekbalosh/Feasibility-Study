@@ -177,7 +177,7 @@ export const PestTable: React.FC<PestTableProps> = ({
   const filteredDimensions = activeDimensionFilter === "all" ? DIMENSIONS_ORDER : [activeDimensionFilter]
 
   return (
-    <div className="max-w-7xl mx-auto py-4 sm:py-8 px-3 sm:px-6 lg:px-8" dir="rtl">
+    <div className="w-full py-4 sm:py-6" dir="rtl">
       {/* ── 1. ترويسة التحليل الفاخرة (Hero Header Banner) ── */}
       <div className="mb-6 rounded-3xl bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-sm p-5 sm:p-6 print:hidden relative overflow-hidden">
         {/* هالة خلفية ناعمة */}

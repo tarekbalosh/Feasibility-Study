@@ -484,7 +484,7 @@ export default function SwotLanding() {
           </div>
 
           {/* الأسعار */}
-          <div className="mt-14 max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-right">
+          <div className="mt-14 w-full bg-white border border-slate-200 rounded-2xl p-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-right">
             <div className="w-14 h-14 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
               <FileDown className="w-7 h-7" />
             </div>
@@ -514,7 +514,7 @@ export default function SwotLanding() {
             backgroundSize: "48px 48px",
           }}
         />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
           <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
             أين يقف مشروعك الآن؟
           </h2>

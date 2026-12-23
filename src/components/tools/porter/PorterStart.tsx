@@ -175,7 +175,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8" dir="rtl">
+    <div className="w-full py-6 sm:py-8" dir="rtl">
       {/* ── Header ── */}
       <div className="text-center mb-10">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-teal-50 border border-teal-100 text-teal-600 mb-4 shadow-sm">

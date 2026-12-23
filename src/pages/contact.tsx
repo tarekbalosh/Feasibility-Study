@@ -85,7 +85,7 @@ export default function Contact() {
           className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-sky-400/15 blur-3xl"
         />
 
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-3.5 animate-fade-in-up">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-3.5 animate-fade-in-up">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-brand-blue-border shadow-xs px-3.5 py-1 text-[11px] font-medium text-brand-blue">
             <Sparkles className="w-3 h-3" />
             فريق دعم إنتربلان
@@ -104,7 +104,7 @@ export default function Contact() {
 
       {/* Main Content */}
       <section className="py-12 sm:py-16 bg-canvas/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Contact Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
             {/* Primary Email Card */}

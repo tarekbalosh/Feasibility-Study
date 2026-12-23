@@ -85,7 +85,7 @@ export default function Pricing() {
       </Head>
 
       <section className="py-16 sm:py-20 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* الترويسة */}
           <div className="text-center flex flex-col items-center gap-4 mb-12">
             <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-3 py-1 text-xs font-bold">
@@ -198,7 +198,7 @@ export default function Pricing() {
           </div>
 
           {/* سطر تواصل */}
-          <div className="mt-12 max-w-3xl mx-auto rounded-2xl border border-slate-200 bg-slate-50 px-6 py-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
+          <div className="mt-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-6 py-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
             <span className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 text-sky-600 flex items-center justify-center">
               <MessageCircle className="w-5 h-5" />
             </span>

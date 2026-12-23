@@ -177,7 +177,7 @@ export const PestStart: React.FC<PestStartProps> = ({ onSelectAnalysis }) => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8" dir="rtl">
+    <div className="w-full py-6 sm:py-8" dir="rtl">
       {/* ── الترويسة ── */}
       <div className="text-center mb-10">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 mb-4 shadow-sm">

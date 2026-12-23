@@ -91,30 +91,46 @@ export default function Home() {
       <ContactSection />
 
       {/* CTA */}
-      <section className="py-20 bg-brand-navy text-white relative overflow-hidden">
+      <section className="py-20 sm:py-24 bg-brand-navy text-white relative overflow-hidden">
+        {/* شبكة خفيفة تتلاشى تدريجيًا عند الحواف */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
           style={{
             backgroundImage:
               "linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)",
             backgroundSize: "48px 48px",
+            maskImage:
+              "radial-gradient(ellipse at center, black 35%, transparent 80%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse at center, black 35%, transparent 80%)",
           }}
         />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-[-0.02em]">
+        {/* توهج أزرق ناعم خلف العنوان */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_50%,rgba(26,75,230,0.22),transparent_70%)]"
+        />
+
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-5">
+          <h2 className="text-2xl sm:text-4xl font-semibold text-white tracking-[-0.01em] leading-snug">
             جاهز لإطلاق فكرة مشروعك القادم؟
           </h2>
-          <p className="text-[#9BA6BC] max-w-xl text-base leading-relaxed">
+          <p className="text-[#D1DAE8] max-w-lg text-sm sm:text-base leading-relaxed">
             أنشئ مساحة عملك مجاناً في أقل من دقيقة، وافتح بها كل أدوات
             المنصة — بمفردك أو مع فريقك.
           </p>
-          <StartWorkspaceButton
-            icon={<ArrowLeft className="w-4 h-4 shrink-0" />}
-            className="btn-primary px-8 py-3 text-base"
-          >
-            ابدأ التخطيط الآن
-          </StartWorkspaceButton>
+          <div className="flex flex-col items-center gap-3 pt-2">
+            <StartWorkspaceButton
+              icon={<ArrowLeft className="w-4 h-4 shrink-0" />}
+              className="btn-primary px-8 py-3 text-sm sm:text-base shadow-lg shadow-brand-blue/30 hover:shadow-xl hover:shadow-brand-blue/40 hover:-translate-y-0.5 transition-all duration-200"
+            >
+              ابدأ التخطيط الآن
+            </StartWorkspaceButton>
+            <span className="text-xs text-[#B4C0D4]">
+              مجاني للبدء · بدون بطاقة ائتمان
+            </span>
+          </div>
         </div>
       </section>
     </PublicLayout>
