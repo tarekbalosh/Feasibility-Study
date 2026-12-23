@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/filters';
 import { TaskFormModal, type TaskFormData } from '@/components/tasks/TaskFormModal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { renderGoalSourceBadge } from '@/pages/dashboard/Goals';
 import {
   GROUP_BG,
   GROUP_ACCENTS,
@@ -599,7 +600,7 @@ export default function TasksPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>إدارة المهام | جدوى</title>
+        <title>إدارة المهام | Enterplan</title>
       </Head>
 
       <div className="space-y-6" dir="rtl">
@@ -743,6 +744,9 @@ export default function TasksPage() {
                       الهدف التابعة له
                     </th>
                     <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[130px]`}>
+                      مرجع الهدف
+                    </th>
+                    <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[130px]`}>
                       الخطة
                     </th>
                     <th className={`${UNIFIED_TABLE_CLASSES.th} min-w-[110px]`}>
@@ -824,6 +828,23 @@ export default function TasksPage() {
                               <div className="line-clamp-2 font-medium leading-relaxed" title={t.goalTitle ?? undefined}>
                                 {t.goalTitle}
                               </div>
+                            )}
+                          </td>
+
+                          {/* مرجع الهدف */}
+                          <td className={`${UNIFIED_TABLE_CLASSES.td} text-center`}>
+                            {t.isStandalone ? (
+                              <span className="text-gray-400">—</span>
+                            ) : (
+                              renderGoalSourceBadge(
+                                {
+                                  source: t.goalSource,
+                                  sourceType: t.goalSourceType,
+                                  referenceDetail: t.goalReferenceDetail,
+                                },
+                                false,
+                                router.asPath
+                              )
                             )}
                           </td>
 

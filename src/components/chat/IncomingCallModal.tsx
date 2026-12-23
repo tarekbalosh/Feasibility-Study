@@ -9,10 +9,10 @@ export const IncomingCallModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-navy/60 backdrop-blur-sm animate-fade-in font-sans"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] animate-fade-in font-sans"
       dir="rtl"
     >
-      <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-gray-100 dark:border-slate-800 text-center flex flex-col items-center animate-fade-in-up">
+      <div className="w-full max-w-[340px] bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 dark:border-slate-800 text-center flex flex-col items-center animate-in fade-in zoom-in-95 duration-150">
         {/* أفاتار المتصل مع تأثير النبض */}
         <div className="relative mb-4">
           <div className="w-20 h-20 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-2xl shadow-lg ring-8 ring-blue-50 dark:ring-blue-950/50 animate-pulse">

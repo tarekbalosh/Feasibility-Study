@@ -62,10 +62,13 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-navy/50 backdrop-blur-xs font-sans animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] font-sans animate-fade-in"
       dir="rtl"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] animate-fade-in-up">
+      <div className="w-full max-w-[400px] bg-white rounded-2xl p-5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95 duration-150">
         {/* الترويسة */}
         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
           <div className="flex items-center gap-2">

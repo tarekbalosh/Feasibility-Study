@@ -12,6 +12,7 @@ import {
   FileText,
   Compass,
   ChevronDown,
+  MoreHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -24,6 +25,7 @@ import { useEnabledTools } from '@/hooks/useEnabledTools';
 import type { ToolDefinition } from '@/types/tool';
 
 const STORAGE_KEY = 'sidebar_planning_expanded';
+const MORE_STORAGE_KEY = 'sidebar_more_expanded';
 
 interface SidebarNavProps {
   onItemClick?: () => void;
@@ -34,14 +36,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
   const router = useRouter();
   const { workspace } = useWorkspace();
   const { totalUnreadCount } = useChat();
-  const { filterEnabledTools } = useEnabledTools();
+  const { isToolDisabled } = useEnabledTools();
 
   const isAdminOrOwner = workspace?.role === 'owner' || workspace?.role === 'admin';
 
-  // جلب الأدوات المتاحة لدور المستخدم الحالي من السجل المركزي
+  // جلب جميع الأدوات المخصصة لدور المستخدم، مع عرض المفعّلة (تجريبي) أولاً ثم قريبًا
   const tools = useMemo(() => {
-    return filterEnabledTools(getNavPlanningTools(workspace?.role, true));
-  }, [workspace?.role, filterEnabledTools]);
+    const raw = getNavPlanningTools(workspace?.role, true);
+    const active = raw.filter((t) => !isToolDisabled(t.slug) && t.status !== 'soon');
+    const comingSoon = raw.filter((t) => isToolDisabled(t.slug) || t.status === 'soon');
+    return [...active, ...comingSoon];
+  }, [workspace?.role, isToolDisabled]);
 
   // فحص ما إذا كانت الصفحة الحالية تطابق إحدى الأدوات
   const isToolActive = (tool: ToolDefinition): boolean => {
@@ -65,12 +70,27 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
     return tools.some(isToolActive) || router.pathname.startsWith('/tools');
   }, [tools, router.pathname, router.asPath, router.query.slug]);
 
-  // حالة الفتح / الإغلاق للقائمة المنسدلة
+  // حالة الفتح / الإغلاق للقائمة المنسدلة (التخطيط) ومجموعة (المزيد)
   const [isPlanningOpen, setIsPlanningOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   // مراجع عناصر القائمة للتحكم بالكيبورد
   const planningButtonRef = useRef<HTMLButtonElement | null>(null);
   const toolRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  // العناصر داخل مجموعة "المزيد"
+  const moreItems = useMemo(
+    () => [
+      { name: 'الفريق', href: '/dashboard/Team', icon: Users },
+      ...(isAdminOrOwner ? [{ name: 'الأقسام', href: '/dashboard/Departments', icon: Building2 }] : []),
+    ],
+    [isAdminOrOwner]
+  );
+
+  const isMoreActive = useMemo(
+    () => moreItems.some((item) => router.pathname.toLowerCase().includes(item.href.toLowerCase())),
+    [moreItems, router.pathname]
+  );
 
   // استرجاع الحالة من localStorage أو الفتح التلقائي عند دخول صفحة أداة
   useEffect(() => {
@@ -91,12 +111,43 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
     }
   }, [isPlanningActive]);
 
+  // استرجاع حالة مجموعة "المزيد" أو فتحها تلقائياً عند وجود صفحة نشطة داخلها
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    if (isMoreActive) {
+      setIsMoreOpen(true);
+      return;
+    }
+
+    try {
+      const saved = localStorage.getItem(MORE_STORAGE_KEY);
+      if (saved !== null) {
+        setIsMoreOpen(saved === 'true');
+      }
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, [isMoreActive]);
+
   // تبديل حالة الفتح والإغلاق مع الحفظ في localStorage
   const togglePlanning = () => {
     setIsPlanningOpen((prev) => {
       const next = !prev;
       try {
         localStorage.setItem(STORAGE_KEY, String(next));
+      } catch {
+        // تجاهل أخطاء التخزين
+      }
+      return next;
+    });
+  };
+
+  const toggleMore = () => {
+    setIsMoreOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(MORE_STORAGE_KEY, String(next));
       } catch {
         // تجاهل أخطاء التخزين
       }
@@ -151,18 +202,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
     }
   };
 
-  // العناصر التي تسبق "التخطيط"
-  const navItemsBefore = [
-    { name: 'لوحة القيادة', href: '/dashboard/Overview', icon: LayoutDashboard },
-    ...(isAdminOrOwner ? [{ name: 'الأقسام', href: '/dashboard/Departments', icon: Building2 }] : []),
+  // العناصر التي تلي "التخطيط" بالترتيب المعتمد:
+  // لوحة القيادة → التخطيط → الخطط التشغيلية → إدارة الأهداف → إدارة المهام → الدردشة → التقارير → المزيد (الفريق، الأقسام)
+  const overviewItem = { name: 'لوحة القيادة', href: '/dashboard/Overview', icon: LayoutDashboard };
+
+  const navItemsAfter = [
     { name: 'الخطط التشغيلية', href: '/dashboard/Plans', icon: Briefcase },
     { name: 'إدارة الأهداف', href: '/dashboard/Goals', icon: Target },
     { name: 'إدارة المهام', href: '/dashboard/Tasks', icon: ListChecks },
-  ];
-
-  // العناصر التي تلي "التخطيط"
-  const navItemsAfter = [
-    { name: 'الفريق', href: '/dashboard/Team', icon: Users },
     { name: 'الدردشة', href: '/dashboard/Chat', icon: MessageSquare, badge: totalUnreadCount },
     { name: 'التقارير', href: '/dashboard/Reports', icon: FileText },
   ];
@@ -201,10 +248,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
 
   return (
     <nav className={`space-y-1 ${className}`} aria-label="شريط التنقل الرئيسي">
-      {/* العناصر قبل التخطيط */}
-      {navItemsBefore.map(renderStandardItem)}
+      {/* 1. لوحة القيادة */}
+      {renderStandardItem(overviewItem)}
 
-      {/* عنصر قائمة "التخطيط" المنسدلة — يظهر فقط إذا وُجدت أدوات متاحة */}
+      {/* 2. عنصر قائمة "التخطيط" المنسدلة — يظهر فقط إذا وُجدت أدوات متاحة */}
       {tools.length > 0 && (
         <div className="relative">
           <button
@@ -252,16 +299,16 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
             <div className="mr-5 pr-3 border-r border-line space-y-0.5 py-1">
               {tools.map((tool, idx) => {
                 const active = isToolActive(tool);
+                const isDisabled = isToolDisabled(tool.slug);
                 const isSoon = tool.status === 'soon';
                 const ToolIcon = tool.icon;
                 const navPath = getToolNavPath(tool);
 
-                if (isSoon) {
+                if (isDisabled) {
                   return (
                     <div
                       key={tool.slug}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-ink-muted cursor-not-allowed select-none"
-                      title="هذه الأداة قادمة قريباً"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-ink-muted cursor-not-allowed select-none opacity-70"
                       aria-disabled="true"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -269,7 +316,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                         <span className="truncate">{tool.name}</span>
                       </div>
                       <span className="text-[10px] px-1.5 py-0.5 rounded-md border border-line bg-surface-subtle text-ink-muted font-semibold shrink-0">
-                        قريباً
+                        قريبًا
+                      </span>
+                    </div>
+                  );
+                }
+
+                if (isSoon) {
+                  return (
+                    <div
+                      key={tool.slug}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-ink-muted cursor-not-allowed select-none"
+                      aria-disabled="true"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ToolIcon size={16} strokeWidth={1.75} className="text-ink-muted shrink-0" aria-hidden="true" />
+                        <span className="truncate">{tool.name}</span>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md border border-line bg-surface-subtle text-ink-muted font-semibold shrink-0">
+                        قريبًا
                       </span>
                     </div>
                   );
@@ -315,8 +380,80 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
         </div>
       )}
 
-      {/* العناصر بعد التخطيط */}
+      {/* 3-7. الخطط التشغيلية، إدارة الأهداف، إدارة المهام، الدردشة، التقارير */}
       {navItemsAfter.map(renderStandardItem)}
+
+      {/* 8. مجموعة "المزيد" المطوية (الفريق والأقسام) */}
+      <div className="pt-2 mt-2 border-t border-line/70">
+        <button
+          type="button"
+          id="more-menu-button"
+          aria-expanded={isMoreOpen}
+          aria-controls="more-subnav"
+          onClick={toggleMore}
+          className={`nav-item w-full justify-between select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+            isMoreActive && !isMoreOpen ? 'nav-item-active' : ''
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <MoreHorizontal
+              size={18}
+              strokeWidth={1.75}
+              className={isMoreActive ? 'text-brand-blue' : 'text-ink-secondary'}
+              aria-hidden="true"
+            />
+            <span>المزيد</span>
+          </div>
+          <ChevronDown
+            size={18}
+            aria-hidden="true"
+            className={`text-ink-muted transition-transform duration-200 ease-in-out motion-reduce:transition-none ${
+              isMoreOpen ? 'rotate-180 text-brand-blue' : ''
+            }`}
+          />
+        </button>
+
+        <div
+          id="more-subnav"
+          role="region"
+          aria-labelledby="more-menu-button"
+          className={`overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+            isMoreOpen
+              ? 'max-h-[240px] opacity-100 mt-1 mb-1'
+              : 'max-h-0 opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="mr-5 pr-3 border-r border-line space-y-0.5 py-1">
+            {moreItems.map((item) => {
+              const isActive = router.pathname.toLowerCase().includes(item.href.toLowerCase());
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={onItemClick}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                    isActive
+                      ? 'bg-brand-blue-light text-brand-blue font-semibold'
+                      : 'text-ink/80 hover:bg-surface-subtle hover:text-ink font-medium'
+                  }`}
+                >
+                  <Icon
+                    size={16}
+                    aria-hidden="true"
+                    strokeWidth={isActive ? 2.25 : 1.75}
+                    className={`shrink-0 transition-colors ${
+                      isActive ? 'text-brand-blue' : 'text-ink-muted group-hover:text-ink'
+                    }`}
+                  />
+                  <span className="truncate">{item.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </nav>
   );
 };

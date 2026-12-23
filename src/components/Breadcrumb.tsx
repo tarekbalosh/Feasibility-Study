@@ -57,6 +57,8 @@ interface BreadcrumbProps {
    * مفيد عند الرغبة في إظهار العمليات الداخلية للصفحة (مثل خطوات أداة).
    */
   appendItems?: BreadcrumbItem[]
+  /** عند عرضه داخل لوحة التحكم (DashboardLayout) يستخدم روابط ومسار مساحة العمل */
+  inWorkspace?: boolean
 }
 
 // ─── Helper: بناء مسار التنقل من pathname ────────────────────
@@ -64,7 +66,8 @@ interface BreadcrumbProps {
 function buildBreadcrumbs(
   pathname: string,
   query: Record<string, string | string[] | undefined>,
-  overrides: Record<string, string>
+  overrides: Record<string, string>,
+  inWorkspace: boolean
 ): BreadcrumbItem[] | null {
   // ── 1. هل الصفحة مستثناة كلياً؟ ──────────────────────────
   if (EXCLUDED_PATHS.has(pathname)) return null
@@ -86,8 +89,12 @@ function buildBreadcrumbs(
   // ── 4. نبني مسار التنقل ─────────────────────────────────────
   const items: BreadcrumbItem[] = []
 
-  // الصفحة الرئيسية دائماً أول عنصر
-  items.push({ label: "الرئيسية", href: "/" })
+  // الصفحة الرئيسية دائماً أول عنصر (لوحة القيادة داخل مساحة العمل)
+  items.push(
+    inWorkspace
+      ? { label: "لوحة القيادة", href: "/dashboard/Overview" }
+      : { label: "الرئيسية", href: "/" }
+  )
 
   let accumulatedPath = ""
 
@@ -129,7 +136,7 @@ function buildBreadcrumbs(
       if (tool) {
         items.push({
           label: tool.name,
-          href: isLast ? undefined : accumulatedPath,
+          href: isLast ? undefined : inWorkspace ? `/tools/${tool.slug}/start` : accumulatedPath,
         })
         continue
       }
@@ -140,6 +147,14 @@ function buildBreadcrumbs(
     }
 
     // ── e. static segment — نجد الاسم من SEGMENT_LABELS ────────
+    if (inWorkspace && segment === "tools") {
+      items.push({
+        label: "التخطيط",
+        href: undefined,
+      })
+      continue
+    }
+
     const config = SEGMENT_LABELS[segment]
 
     if (config) {
@@ -152,9 +167,15 @@ function buildBreadcrumbs(
         }
         continue
       }
+      let resolvedHref: string | undefined = isLast ? undefined : config.href
+      if (inWorkspace && !isLast) {
+        if (segment === "swot" || segment === "pest" || segment === "porter" || segment === "feasibility-study") {
+          resolvedHref = `/tools/${segment}/start`
+        }
+      }
       items.push({
         label: config.label,
-        href: isLast ? undefined : config.href,
+        href: resolvedHref,
       })
     } else {
       // segment غير معرّف في الـ config — نعرضه كما هو (fallback)
@@ -187,6 +208,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   overrides = {},
   className = "",
   appendItems = [],
+  inWorkspace = false,
 }) => {
   const router = useRouter()
 
@@ -196,11 +218,12 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
       return buildBreadcrumbs(
         router.asPath.split("?")[0],
         router.query as Record<string, string | string[] | undefined>,
-        overrides
+        overrides,
+        inWorkspace
       )
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [router.isReady, router.asPath, router.query]
+    [router.isReady, router.asPath, router.query, inWorkspace]
   )
 
   const finalItems = items ? [...items, ...appendItems] : null
@@ -233,11 +256,11 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   {item.label}
                 </span>
               ) : isFirst && item.href ? (
-                // ── الرئيسية — أيقونة Home فقط ──────────────────
+                // ── الرئيسية / لوحة القيادة — أيقونة Home فقط ───
                 <Link
                   href={item.href}
                   className="text-gray-400 hover:text-gray-600 transition-colors duration-150 flex items-center shrink-0"
-                  aria-label="الرئيسية"
+                  aria-label={item.label}
                 >
                   <Home size={14} />
                 </Link>

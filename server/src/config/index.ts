@@ -53,6 +53,6 @@ export const config = {
   // مهم: أي نطاق هنا يجب أن يكون موثَّقاً في Brevo (SPF + DKIM)، وإلا
   // فشل تحقّق DMARC وذهبت الرسائل إلى السبام.
   mailFrom: process.env.MAIL_FROM || process.env.SMTP_USER || "",
-  mailFromName: process.env.MAIL_FROM_NAME || "Feasibility Suite",
+  mailFromName: process.env.MAIL_FROM_NAME?.trim() || "Enterplan",
   mailReplyTo: process.env.MAIL_REPLY_TO || "",
 } as const;

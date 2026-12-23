@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Eraser,
   Info,
   Pencil,
@@ -854,45 +856,43 @@ export const SwotSelection: React.FC<SwotSelectionProps> = ({
       ))}
     </div>
 
-    {/* أزرار الخطوة — شريط ملتصق بأسفل الشاشة على سطح المكتب */}
-    <div className="hidden sm:flex sticky bottom-4 z-20 flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur px-4 py-3 shadow-lg">
-      <Button
+    {/* أزرار الخطوة — شريط موحّد مع بقية خطوات تحليل SWOT */}
+    <div className="hidden sm:flex sticky bottom-4 z-20 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur px-4 py-3 shadow-lg">
+      <button
         type="button"
-        variant="primary"
-        onClick={onGenerate}
-        className="px-6 py-3 text-base gap-2 bg-sky-600 hover:bg-sky-700 focus:ring-sky-500"
+        onClick={onBack}
+        className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
       >
-        <Sparkles className="w-5 h-5" />
+        <ChevronRight className="w-4 h-4 shrink-0" />
+        السابق: المدخلات
+      </button>
+
+      <button
+        type="button"
+        onClick={onGenerate}
+        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+      >
+        <Sparkles className="w-4 h-4 shrink-0" />
         استعراض المصفوفة
         {totalSelected > 0 && (
           <span className="text-xs font-semibold bg-white/20 rounded-full px-2 py-0.5 tabular-nums">
             {ar(totalSelected)}
           </span>
         )}
-      </Button>
-
-      <div className="flex-1" />
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onBack}
-        className="px-4 py-3 text-sm text-slate-500 hover:text-slate-900"
-      >
-        رجوع
-      </Button>
+        <ChevronLeft className="w-4 h-4 shrink-0" />
+      </button>
     </div>
 
-    {/* الجوال: رجوع وتخطّي في المتن، والتوليد في الشريط الثابت */}
+    {/* الجوال: رجوع في المتن، واستعراض المصفوفة في الشريط الثابت */}
     <div className="flex sm:hidden flex-col gap-2 pt-2 border-t border-slate-200">
-
-      <Button
+      <button
         type="button"
-        variant="ghost"
         onClick={onBack}
-        className="min-h-[44px] px-4 py-2 text-sm text-slate-500"
+        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
       >
-        رجوع إلى بيانات المشروع
-      </Button>
+        <ChevronRight className="w-4 h-4 shrink-0" />
+        السابق: المدخلات
+      </button>
       {/* مساحة تعويض ارتفاع الشريط الثابت */}
       <div className="h-16" aria-hidden="true" />
     </div>
@@ -905,15 +905,15 @@ export const SwotSelection: React.FC<SwotSelectionProps> = ({
         </span>
         <span className="text-[11px] text-slate-500">بنداً مختاراً</span>
       </div>
-      <Button
+      <button
         type="button"
-        variant="primary"
         onClick={onGenerate}
-        className="flex-1 min-h-[48px] px-4 py-3 text-sm gap-2 bg-sky-600 hover:bg-sky-700 focus:ring-sky-500"
+        className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
       >
-        <Sparkles className="w-4 h-4" />
+        <Sparkles className="w-4 h-4 shrink-0" />
         استعراض المصفوفة
-      </Button>
+        <ChevronLeft className="w-4 h-4 shrink-0" />
+      </button>
     </div>
   </div>
 )

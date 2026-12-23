@@ -13,7 +13,7 @@ export default function Team() {
   return (
     <DashboardLayout>
       <Head>
-        <title>فريق العمل - أداة دراسة الجدوى</title>
+        <title>فريق العمل - Enterplan</title>
       </Head>
 
       <div className="max-w-4xl mx-auto space-y-8">

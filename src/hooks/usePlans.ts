@@ -36,10 +36,15 @@ export const useDeletePlan = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: planService.deletePlan,
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['tool-runs'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-goals'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-task-counts'] });
       queryClient.invalidateQueries({ queryKey: ['orgOverview'] });
-      toast.success('تم حذف الخطة بنجاح');
+      queryClient.invalidateQueries({ queryKey: ['org-overview'] });
+      toast.success(data?.message || 'تم حذف الخطة بنجاح');
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'حدث خطأ أثناء حذف الخطة');
@@ -53,7 +58,12 @@ export const useUpdatePlan = () => {
     mutationFn: ({ id, payload }: { id: string, payload: any }) => planService.updatePlan(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['tool-runs'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-goals'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-task-counts'] });
       queryClient.invalidateQueries({ queryKey: ['orgOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['org-overview'] });
       toast.success('تم تحديث الخطة بنجاح');
     },
     onError: (error: any) => {

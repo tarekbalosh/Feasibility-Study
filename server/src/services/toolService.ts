@@ -56,41 +56,6 @@ const DEFAULT_TOOLS: Array<{
     accessLevel: "public",
     comingSoon: false,
   },
-  {
-    slug: "pricing-calculator",
-    name: "حاسبة التسعير",
-    description:
-      "حدّد السعر الأمثل لمنتجك أو خدمتك بناءً على التكلفة وهامش الربح المستهدف.",
-    isEnabled: true,
-    accessLevel: "public",
-    comingSoon: true,
-  },
-  {
-    slug: "loan-calculator",
-    name: "حاسبة التمويل والأقساط",
-    description:
-      "اعرف قيمة القسط الشهري وإجمالي التكلفة قبل التوقيع على أي تمويل.",
-    isEnabled: true,
-    accessLevel: "public",
-    comingSoon: true,
-  },
-  {
-    slug: "roi-calculator",
-    name: "حاسبة العائد على الاستثمار",
-    description: "قس جدوى استثمارك عبر ROI و IRR وفترة استرداد رأس المال.",
-    isEnabled: true,
-    accessLevel: "public",
-    comingSoon: true,
-  },
-  {
-    slug: "business-plan",
-    name: "مولّد خطة العمل",
-    description:
-      "حوّل فكرتك إلى خطة عمل مكتوبة ومنظّمة جاهزة للعرض على المستثمرين.",
-    isEnabled: true,
-    accessLevel: "auth_required",
-    comingSoon: true,
-  },
 ];
 
 // كاش قصير الأمد (30 ثانية) مع إبطال فوري عند أي تغيير
@@ -122,13 +87,15 @@ export async function getAllToolsFromDb(forceFresh = false): Promise<ToolRecord[
   }
 
   let tools = await prisma.tool.findMany();
-  if (tools.length < DEFAULT_TOOLS.length) {
+  const existingSlugs = new Set(tools.map((t) => t.slug));
+  if (DEFAULT_TOOLS.some((t) => !existingSlugs.has(t.slug))) {
     await ensureDefaultTools();
     tools = await prisma.tool.findMany();
   }
 
-  // ترتيب مطابق للسجل الرسمي
+  // ترتيب مطابق للسجل الرسمي وإخفاء أي أدوات محذوفة ما زالت في قاعدة البيانات
   const orderMap = new Map(DEFAULT_TOOLS.map((t, idx) => [t.slug, idx]));
+  tools = tools.filter((t) => orderMap.has(t.slug));
   tools.sort((a, b) => {
     const oa = orderMap.get(a.slug) ?? 999;
     const ob = orderMap.get(b.slug) ?? 999;

@@ -342,9 +342,19 @@ export default function Departments() {
 
       {/* Modal إضافة/تعديل قسم */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
+        <div
+          className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 overflow-y-auto"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !createDepartment.isPending && !updateDepartment.isPending) {
+              setIsModalOpen(false);
+            }
+          }}
+        >
           <div
-            className="bg-white rounded-2xl w-full max-w-md shadow-2xl relative"
+            className="bg-white rounded-2xl w-full max-w-[420px] border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150 relative"
             style={{ overflow: 'visible' }}
           >
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between rounded-t-2xl">

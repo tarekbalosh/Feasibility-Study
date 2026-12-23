@@ -8,9 +8,9 @@ import { useEnabledTools } from "@/hooks/useEnabledTools"
 
 /** كتالوج الأدوات الكامل — كل ما في السجلّ، مع فلترة التصنيفات */
 export default function ToolsCatalog() {
-  const { filterEnabledTools } = useEnabledTools()
-  const tools = filterEnabledTools(getAllTools())
-  const availableCount = filterEnabledTools(getAvailableTools()).length
+  const { isToolEnabled } = useEnabledTools()
+  const tools = getAllTools()
+  const availableCount = getAvailableTools().filter((t) => isToolEnabled(t.slug)).length
 
   return (
     <PublicLayout>
@@ -18,7 +18,7 @@ export default function ToolsCatalog() {
         <title>كتالوج الأدوات | Enterplan</title>
         <meta
           name="description"
-          content="استعرض جميع أدوات منصة Enterplan: دراسة الجدوى، تحليل SWOT، وحاسبات مالية للتسعير ونقطة التعادل والتمويل والعائد على الاستثمار."
+          content="استعرض جميع أدوات منصة Enterplan: تحليل SWOT، دراسة الجدوى الذكية، تحليل PEST، وتحليل قوى بورتر الخمس."
         />
         <link rel="canonical" href="https://feasibilitysuite.com/tools" />
       </Head>
@@ -46,7 +46,7 @@ export default function ToolsCatalog() {
           </h1>
           <p className="text-lg text-slate-600 max-w-2xl leading-relaxed">
             كل أداة مستقلة داخل مساحة عملك، وتجيب عن سؤال واحد محدّد في تخطيط
-            مشروعك — من دراسة الجدوى الكاملة إلى حاسبات التسعير ونقطة التعادل.
+            مشروعك — من تحليل SWOT والتحليل الاستراتيجي إلى دراسة الجدوى الكاملة.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 mt-1">

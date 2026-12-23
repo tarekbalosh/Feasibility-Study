@@ -119,7 +119,7 @@ export default function AdminFeedbackPage() {
   return (
     <AdminLayout>
       <Head>
-        <title>الفيدباك وتقييمات العملاء - لوحة الإدارة</title>
+        <title>ملاحظات العملاء - لوحة الإدارة | Enterplan</title>
       </Head>
 
       <div className="space-y-6">
@@ -128,7 +128,7 @@ export default function AdminFeedbackPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2.5">
               <MessageSquareHeart className="text-indigo-600" size={26} />
-              <span>الفيدباك وتقييمات العملاء</span>
+              <span>ملاحظات العملاء</span>
             </h1>
             <p className="text-gray-500 mt-1 text-sm">
               آراء المستخدمين وتقييماتهم ومقترحات التحسين والميزات المطلوبة من داخل المنصة
@@ -275,23 +275,29 @@ export default function AdminFeedbackPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Stars */}
-                        <div className="inline-flex items-center gap-0.5 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              size={14}
-                              className={
-                                s <= item.rating
-                                  ? 'fill-amber-400 text-amber-400'
-                                  : 'text-amber-200'
-                              }
-                            />
-                          ))}
-                          <span className="text-xs font-bold text-amber-800 mr-1.5 tabular-nums">
-                            {item.rating}/5
+                        {/* Stars (اختياري لملاحظات الزوار السريعة) */}
+                        {item.rating ? (
+                          <div className="inline-flex items-center gap-0.5 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                size={14}
+                                className={
+                                  s <= item.rating
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-amber-200'
+                                }
+                              />
+                            ))}
+                            <span className="text-xs font-bold text-amber-800 mr-1.5 tabular-nums">
+                              {item.rating}/5
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border bg-slate-50 text-slate-600 border-slate-200">
+                            ملاحظة زائر
                           </span>
-                        </div>
+                        )}
 
                         {/* Category Badge */}
                         <span
@@ -313,7 +319,9 @@ export default function AdminFeedbackPage() {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                         <span className="inline-flex items-center gap-1 font-medium text-gray-700" data-clarity-mask="true">
                           <UserIcon size={13} className="text-gray-400" />
-                          {item.user?.name || 'مستخدم'} ({item.user?.email || '—'})
+                          {item.user
+                            ? `${item.user.name || 'مستخدم'} (${item.user.email || '—'})`
+                            : 'زائر غير مسجّل'}
                         </span>
                         {item.workspace?.name && (
                           <span className="inline-flex items-center gap-1">

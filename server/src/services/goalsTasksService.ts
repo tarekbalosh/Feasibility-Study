@@ -1516,7 +1516,7 @@ export async function buildGoalsExcel(actor: Actor, filters: GoalQueryFilters = 
   const { goals, hasDepartments } = await listWorkspaceGoals(actor, { ...filters, page: 1, limit: 5000 });
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Feasibility Suite";
+  workbook.creator = "Enterplan";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("إدارة الأهداف", {
@@ -2807,7 +2807,7 @@ export async function buildTasksExcel(actor: Actor, filters: TaskQueryFilters = 
   const { tasks } = await listWorkspaceTasks(actor, { ...filters, page: 1, limit: 5000 });
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Feasibility Suite";
+  workbook.creator = "Enterplan";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("إدارة المهام", {

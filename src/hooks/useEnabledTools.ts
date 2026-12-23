@@ -19,7 +19,7 @@ export function useEnabledTools() {
   const { data, isLoading, isFetched, refetch } = useQuery<PublicToolInfo[]>({
     queryKey: ["public-tools"],
     queryFn: async () => {
-      const res = await api.get("/tools", { skipToast: true, silent: true });
+      const res = await api.get("/tools?includeDisabled=1", { skipToast: true, silent: true });
       return res.data?.data ?? [];
     },
     staleTime: 15_000,
@@ -29,10 +29,15 @@ export function useEnabledTools() {
   });
 
   const enabledSlugs = useMemo(() => {
-    // لا نعرض أي أداة قبل تأكيد الخادم أنها مفعّلة (أثناء التحميل أو عند فشل الطلب)،
-    // حتى لا تظهر الأدوات التي عطّلها المسؤول من لوحة الإدارة.
+    // لا نفعّل أي أداة قبل تأكيد الخادم أنها مفعّلة (fail-closed)،
+    // حتى لا تصبح أداة معطّلة متاحة للوصول قبل رد الخادم.
     if (!data) return EMPTY_SLUGS;
-    return new Set(data.map((t) => t.slug));
+    return new Set(data.filter((t) => t.isEnabled).map((t) => t.slug));
+  }, [data]);
+
+  const disabledSlugs = useMemo(() => {
+    if (!data) return EMPTY_SLUGS;
+    return new Set(data.filter((t) => !t.isEnabled).map((t) => t.slug));
   }, [data]);
 
   const isToolEnabled = useCallback(
@@ -42,6 +47,15 @@ export function useEnabledTools() {
       return enabledSlugs.has(clean);
     },
     [enabledSlugs]
+  );
+
+  const isToolDisabled = useCallback(
+    (slug?: string | null): boolean => {
+      if (!slug || !isFetched) return false;
+      const clean = slug.trim().toLowerCase();
+      return disabledSlugs.has(clean);
+    },
+    [disabledSlugs, isFetched]
   );
 
   const filterEnabledTools = useCallback(
@@ -54,7 +68,9 @@ export function useEnabledTools() {
   return {
     tools: data ?? [],
     enabledSlugs,
+    disabledSlugs,
     isToolEnabled,
+    isToolDisabled,
     filterEnabledTools,
     isLoading,
     isFetched,

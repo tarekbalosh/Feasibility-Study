@@ -892,7 +892,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     >
       {/* خلفية معتمة */}
       <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/35 backdrop-blur-[2px]"
         onClick={requestClose}
         aria-hidden="true"
       />
@@ -903,10 +903,10 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full sm:max-w-lg max-h-[90vh] sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white shrink-0">
           <div className="flex flex-col gap-1 min-w-0">
             <h2 id={titleId} className="text-lg font-bold text-slate-900 truncate">
               {headerTitle}
@@ -1794,11 +1794,11 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
                   )}
                 </div>
 
-                {/* التكلفة / الموازنة */}
+                {/* تكلفة المهمة */}
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     <DollarSign className="w-3.5 h-3.5 inline-block ml-1 opacity-50" />
-                    التكلفة / الموازنة{" "}
+                    تكلفة المهمة{" "}
                     <span className="text-xs font-normal text-slate-400 mr-1">(اختياري)</span>
                   </label>
                   <div className="flex gap-2">

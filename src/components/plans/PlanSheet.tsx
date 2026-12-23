@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getToolStartPath } from '@/config/tools.registry';
+import {
+  appendReturnTo,
+  consumePlanReturnState,
+  savePlanReturnState,
+} from '@/utils/planReturnContext';
 import { usePlanSheet } from '@/hooks/usePlans';
 import { useOrgMembers } from '@/hooks/useOrg';
 import api from '@/lib/axios';
@@ -240,12 +245,44 @@ export default function PlanSheet({
     return rawRows.filter((r) => r.sourceRun?.id === sourceRunId);
   }, [rawRows, sourceRunId]);
 
+  const [highlightedRowKey, setHighlightedRowKey] = useState<string | null>(null);
+
   // الصفوف المسطّحة مرتبة بثبات: الخطة ← رقم الهدف ← المهام، مع دمج رأسي صحيح لكل هدف
   const rows = useMemo(() => normalizeGoalGroups(filteredRows), [filteredRows]);
   const visibleRows = useMemo(
     () => sliceRowsByGoalBoundary(rows, visibleRowLimit),
     [rows, visibleRowLimit]
   );
+
+  // استعادة موضع الصف والتمرير عند الرجوع من مرجع الهدف (SWOT / PEST / بورتر / الجدوى)
+  useEffect(() => {
+    if (!router.isReady || isLoading || rows.length === 0) return;
+    const saved = consumePlanReturnState(router.asPath);
+    if (!saved) return;
+
+    if (saved.rowKey) {
+      const targetIndex = rows.findIndex((r) => (r.goalId || r.rowId) === saved.rowKey);
+      if (targetIndex >= visibleRowLimit) {
+        setVisibleRowLimit(targetIndex + ROW_BATCH_SIZE);
+      }
+      setHighlightedRowKey(saved.rowKey);
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(
+          `[data-goal-row-key="${CSS.escape(saved.rowKey!)}"]`
+        );
+        if (el) {
+          el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        } else if (typeof saved.scrollY === 'number') {
+          window.scrollTo({ top: saved.scrollY, behavior: 'auto' });
+        }
+      }, 60);
+      window.setTimeout(() => setHighlightedRowKey(null), 2600);
+    } else if (typeof saved.scrollY === 'number') {
+      window.setTimeout(() => {
+        window.scrollTo({ top: saved.scrollY!, behavior: 'auto' });
+      }, 60);
+    }
+  }, [router.isReady, router.asPath, isLoading, rows, visibleRowLimit]);
 
   const summary = useMemo(() => {
     if (!sourceRunId && sheet?.summary) {
@@ -693,7 +730,10 @@ export default function PlanSheet({
       r.sourceType !== 'custom' &&
       r.sourceRun?.id &&
       r.sourceRun?.toolSlug
-        ? `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`
+        ? appendReturnTo(
+            `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`,
+            router.asPath
+          )
         : null;
 
     if (!refMeta && !detail) {
@@ -706,7 +746,14 @@ export default function PlanSheet({
           openHref ? (
             <Link
               href={openHref}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                savePlanReturnState({
+                  path: router.asPath,
+                  rowKey: r.goalId || r.rowId,
+                  scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                });
+              }}
               title={`فتح تحليل: ${detail || refMeta.label}`}
               className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border hover:brightness-95 transition-all ${refMeta.cls}`}
             >
@@ -860,8 +907,16 @@ export default function PlanSheet({
                       ? `/dashboard/plans/${r.planId}?source=tool`
                       : `/dashboard/plans/${r.planId}`;
 
+                  const rowKey = r.goalId || r.rowId;
+                  const isHighlighted = highlightedRowKey === rowKey;
+
                   return (
-                    <tr key={r.rowId} style={bg} className={gs}>
+                    <tr
+                      key={r.rowId}
+                      data-goal-row-key={rowKey}
+                      style={bg}
+                      className={`${gs} ${isHighlighted ? 'ring-2 ring-inset ring-brand-blue/60 transition-shadow duration-300' : ''}`}
+                    >
                       {allMode && span && (
                         <td {...span} style={stripeStyle} className={`${td} font-semibold`}>
                           {r.planId ? (

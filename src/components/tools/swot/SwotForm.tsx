@@ -2,13 +2,13 @@ import React from "react"
 import clsx from "clsx"
 import {
   Briefcase,
+  ChevronLeft,
   Cpu,
   Factory,
   Lightbulb,
   PlusCircle,
   Rocket,
   ShoppingCart,
-  Sparkles,
   Store,
   Utensils,
 } from "lucide-react"
@@ -261,8 +261,8 @@ export const SwotForm: React.FC<SwotFormProps> = ({
           variant="primary"
           className="w-full sm:w-auto px-8 py-3 text-base font-bold gap-2 bg-sky-600 hover:bg-sky-700 focus:ring-sky-500"
         >
-          <Sparkles className="w-5 h-5" />
-          ابدأ التحليل
+          التالي: اختيار البنود
+          <ChevronLeft className="w-5 h-5" />
         </Button>
 
         {hasAnalysis && onBackToResult && (

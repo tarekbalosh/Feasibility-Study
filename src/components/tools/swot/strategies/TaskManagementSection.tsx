@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/router";
-import { ChevronLeft, ListChecks, Sparkles, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListChecks, Sparkles, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import api from "@/lib/axios";
@@ -19,6 +19,7 @@ interface TaskManagementSectionProps {
   intersectionStrategies: Record<SwotStrategyKey, string[]>;
   smartifiedGoals: Record<string, string>;
   setSmartifiedGoals: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  onBack?: () => void;
 }
 
 const QUADRANT_PREFIX: Record<SwotQuadrantKey, string> = {
@@ -48,6 +49,7 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
   intersectionStrategies,
   smartifiedGoals,
   setSmartifiedGoals,
+  onBack,
 }) => {
   const router = useRouter();
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
@@ -692,7 +694,18 @@ export const TaskManagementSection: React.FC<TaskManagementSectionProps> = ({
       </div>
 
       <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div className="flex items-center">
+        <div className="flex flex-wrap items-center gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={isGeneratingPlan}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
+            >
+              <ChevronRight className="w-4 h-4 shrink-0" />
+              السابق: استعراض الأهداف
+            </button>
+          )}
           {hasEmptyGoals ? (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs font-bold">
               <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />

@@ -15,7 +15,13 @@ import {
   Sigma,
   ArrowLeft,
   ArrowRight,
+  Calendar,
   Check,
+  DollarSign,
+  Eye,
+  Flag,
+  Percent,
+  User,
 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
@@ -122,6 +128,17 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
   defaultCurrency = "SAR",
 }) => {
   const [showModal, setShowModal] = useState(false);
+  const [showInlineForm, setShowInlineForm] = useState(false);
+  const [inlineSaving, setInlineSaving] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [inlineTitle, setInlineTitle] = useState("");
+  const [inlineWeight, setInlineWeight] = useState("");
+  const [inlinePriority, setInlinePriority] = useState<"normal" | "medium" | "high">("medium");
+  const [inlineDueDate, setInlineDueDate] = useState("");
+  const [inlineAssignee, setInlineAssignee] = useState("");
+  const [inlineFollower, setInlineFollower] = useState("");
+  const [inlineCost, setInlineCost] = useState("");
+  const [inlineCurrency, setInlineCurrency] = useState(defaultCurrency);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -151,20 +168,130 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
     : 0;
   const totalCost = tasks.reduce((s, t) => s + (t.cost ?? 0), 0);
 
-  // إعلان قارئ الشاشة ونقل التركيز عند فتح النافذة أو الانتقال بين الأهداف
+  const resetInlineForm = useCallback(() => {
+    setInlineTitle("");
+    setInlineWeight("");
+    setInlinePriority("medium");
+    setInlineDueDate("");
+    setInlineAssignee("");
+    setInlineFollower("");
+    setInlineCost("");
+    setInlineCurrency(defaultCurrency);
+    setInlineError(null);
+  }, [defaultCurrency]);
+
+  const openInlineAddForm = useCallback(() => {
+    setEditingTask(null);
+    resetInlineForm();
+    const remaining = Math.max(0, 100 - weightSum);
+    setInlineWeight(remaining > 0 ? String(remaining) : "");
+    setShowInlineForm(true);
+  }, [resetInlineForm, weightSum]);
+
+  const handleInlineSubmit = useCallback(
+    async (e: React.FormEvent, addAnother = false) => {
+      e.preventDefault();
+      if (!goalId) return;
+      const trimmedTitle = inlineTitle.trim();
+      if (!trimmedTitle) {
+        setInlineError("عنوان المهمة مطلوب.");
+        return;
+      }
+      const parsedWeight = inlineWeight.trim() === "" ? 0 : Number(inlineWeight);
+      if (Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > 100) {
+        setInlineError("الوزن يجب أن يكون بين 0 و 100%.");
+        return;
+      }
+      const maxAllowed = Math.max(0, 100 - weightSum);
+      if (parsedWeight > maxAllowed) {
+        setInlineError(`الوزن المتاح لهذا الهدف هو ${ar(maxAllowed)}% فقط.`);
+        return;
+      }
+      const parsedCost = inlineCost.trim() === "" ? null : Number(inlineCost);
+      if (parsedCost !== null && (Number.isNaN(parsedCost) || parsedCost < 0)) {
+        setInlineError("تكلفة المهمة يجب أن تكون رقماً موجباً.");
+        return;
+      }
+
+      setInlineSaving(true);
+      setInlineError(null);
+      try {
+        await api.post(
+          `/swot-tasks/${goalId}`,
+          {
+            goalIndex,
+            title: trimmedTitle,
+            weight: parsedWeight,
+            priority: inlinePriority,
+            dueDate: inlineDueDate || undefined,
+            assignee: inlineAssignee || undefined,
+            follower: inlineFollower || undefined,
+            cost: parsedCost,
+            currency: inlineCurrency || defaultCurrency,
+            status: "not_started",
+            progress: 0,
+          },
+          { skipToast: true }
+        );
+        toast.success("تم إضافة المهمة بنجاح.");
+        await onTasksChange();
+        if (addAnother) {
+          resetInlineForm();
+        } else {
+          resetInlineForm();
+          setShowInlineForm(false);
+        }
+      } catch (err: any) {
+        const message =
+          err?.response?.data?.message ||
+          err?.response?.data?.error?.message ||
+          "تعذّر حفظ المهمة.";
+        setInlineError(message);
+        toast.error(message);
+      } finally {
+        setInlineSaving(false);
+      }
+    },
+    [
+      goalId,
+      goalIndex,
+      inlineTitle,
+      inlineWeight,
+      inlinePriority,
+      inlineDueDate,
+      inlineAssignee,
+      inlineFollower,
+      inlineCost,
+      inlineCurrency,
+      defaultCurrency,
+      weightSum,
+      onTasksChange,
+      resetInlineForm,
+    ]
+  );
+
+  // إعلان قارئ الشاشة وفتح نموذج إضافة المهمة فوراً عند فتح هدف بلا مهام
   useEffect(() => {
     if (!open || !currentGoal) return;
     setLiveAnnouncement(
       `الهدف ${ar(safeIndex + 1)} من ${ar(totalGoals)}: ${currentGoal.goalText}`
     );
     setShowBudgetBreakdown(false);
+    resetInlineForm();
+    if (currentGoal.tasks.length === 0) {
+      setInlineWeight("100");
+      setShowInlineForm(true);
+      return;
+    }
+    setShowInlineForm(false);
     if (!showModal) {
       const timer = setTimeout(() => {
         addTaskBtnRef.current?.focus();
       }, 60);
       return () => clearTimeout(timer);
     }
-  }, [open, safeIndex, totalGoals, currentGoal?.goalId, showModal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, safeIndex, totalGoals, currentGoal?.goalId, showModal, resetInlineForm]);
 
   const handleRequestClose = useCallback(() => {
     if (incompleteGoalsCount > 0) {
@@ -272,132 +399,98 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6" dir="rtl">
+      <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-2 sm:p-4" dir="rtl">
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {liveAnnouncement}
         </div>
-        <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={handleRequestClose} />
+        <div className="absolute inset-0 bg-slate-900/15" onClick={handleRequestClose} />
         <div
           role="dialog"
           aria-modal="true"
           aria-label="إدارة المهام التنفيذية للهدف"
-          className="relative w-full max-w-6xl bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col h-[95dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200"
-        >
-          {/* Top Progress & Stepper Bar */}
-          {totalGoals > 0 && (
-            <div className="px-4 sm:px-8 pt-4 pb-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">
-                    الهدف {ar(safeIndex + 1)} من {ar(totalGoals)}
-                  </span>
-                  <span className="text-xs text-slate-500 font-medium">
-                    المكتمل: {ar(completedGoalsCount)} / {ar(totalGoals)}
-                  </span>
-                </div>
-
-                {/* Stepper Dots */}
-                <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1">
-                  {goals.map((g, idx) => {
-                    const isCurrent = idx === safeIndex;
-                    const isCompleted = g.tasks.length > 0;
-
-                    return (
-                      <React.Fragment key={g.goalId || idx}>
-                        <button
-                          type="button"
-                          onClick={() => onChangeGoalIndex(idx)}
-                          title={
-                            isCompleted
-                              ? `الهدف ${ar(idx + 1)} (مكتمل)`
-                              : `الهدف ${ar(idx + 1)}`
-                          }
-                          aria-label={`الانتقال إلى الهدف ${ar(idx + 1)}`}
-                          aria-current={isCurrent ? "step" : undefined}
-                          className={clsx(
-                            "w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all shrink-0",
-                            isCurrent
-                              ? "bg-[#1A4BE6] text-white ring-4 ring-indigo-100 shadow-sm"
-                              : isCompleted
-                              ? "bg-emerald-500 text-white hover:bg-emerald-600"
-                              : "bg-slate-200/80 text-slate-600 hover:bg-slate-300/80"
-                          )}
-                        >
-                          {isCompleted && !isCurrent ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            ar(idx + 1)
-                          )}
-                        </button>
-                        {idx < totalGoals - 1 && (
-                          <div
-                            className={clsx(
-                              "w-4 sm:w-6 h-0.5 rounded-full transition-colors shrink-0",
-                              isCompleted ? "bg-emerald-400" : "bg-slate-200"
-                            )}
-                          />
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+          className={clsx(
+            "relative w-full bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_55px_-15px_rgba(15,23,42,0.22)] flex flex-col max-h-[86vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-[max-width]",
+            tasks.length > 0 ? "max-w-3xl" : "max-w-[540px]"
           )}
-
-          {/* Modal Header */}
+        >
+          {/* Compact Top Bar: Stepper + Title + Close */}
           <div
             key={`header-${goalId}`}
-            className="flex items-start justify-between p-4 sm:p-6 border-b border-slate-100 bg-white shrink-0 relative overflow-hidden animate-in fade-in duration-200"
+            className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0 space-y-2"
           >
-            {/* Decorative background element */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 opacity-70 pointer-events-none" />
-
-            <div className="text-right relative z-10 w-full pl-10 sm:pl-12">
-              <div className="flex items-center gap-2.5 mb-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100/80 text-indigo-700 flex items-center justify-center shrink-0 shadow-sm border border-indigo-200/50">
-                  <ClipboardList className="w-5 h-5" />
-                </div>
-                <h3 className="text-[16px] font-bold text-slate-700">
-                  إدارة المهام التنفيذية للهدف:
-                </h3>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold shrink-0">
+                  الهدف {ar(safeIndex + 1)}/{ar(totalGoals)}
+                </span>
+                {totalGoals > 1 && (
+                  <div className="hidden sm:flex items-center gap-1 overflow-x-auto max-w-full">
+                    {goals.map((g, idx) => {
+                      const isCurrent = idx === safeIndex;
+                      const isCompleted = g.tasks.length > 0;
+                      return (
+                        <React.Fragment key={g.goalId || idx}>
+                          <button
+                            type="button"
+                            onClick={() => onChangeGoalIndex(idx)}
+                            aria-label={`الانتقال إلى الهدف ${ar(idx + 1)}`}
+                            aria-current={isCurrent ? "step" : undefined}
+                            className={clsx(
+                              "w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center transition-all shrink-0",
+                              isCurrent
+                                ? "bg-[#1A4BE6] text-white ring-2 ring-indigo-100"
+                                : isCompleted
+                                ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                                : "bg-slate-200/80 text-slate-600 hover:bg-slate-300/80"
+                            )}
+                          >
+                            {isCompleted && !isCurrent ? <Check className="w-2.5 h-2.5" /> : ar(idx + 1)}
+                          </button>
+                          {idx < totalGoals - 1 && (
+                            <div className={clsx("w-2.5 h-0.5 rounded-full shrink-0", isCompleted ? "bg-emerald-400" : "bg-slate-200")} />
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="bg-gradient-to-l from-indigo-50/80 via-white to-white border border-indigo-100/60 p-3.5 sm:p-5 rounded-2xl shadow-sm relative">
-                <div className="absolute top-0 right-0 w-1 h-full bg-indigo-500 rounded-r-2xl" />
-                <p className="text-base sm:text-xl leading-relaxed text-indigo-950 font-black pr-2">
-                  {goalText}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={handleRequestClose}
+                aria-label="إغلاق"
+                className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleRequestClose}
-              aria-label="إغلاق"
-              className="p-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all self-start relative z-10 shrink-0"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="bg-white border border-slate-200/80 px-2.5 py-1.5 rounded-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-1 h-full bg-indigo-500" />
+              <p className="text-xs sm:text-[13px] leading-snug text-slate-800 font-bold pr-2 line-clamp-2">
+                {goalText}
+              </p>
+            </div>
           </div>
 
           {/* Modal Body */}
           <div
             key={`body-${goalId}`}
-            className="p-4 sm:p-6 overflow-y-auto flex-1 animate-in fade-in slide-in-from-bottom-2 duration-200"
+            className="p-3 overflow-y-auto flex-1 space-y-3"
           >
-            {tasks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-8 sm:p-12 bg-slate-50/50 border border-dashed border-slate-200 rounded-xl text-center">
-                <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
-                  <ClipboardList className="w-8 h-8 text-indigo-500" />
+            {tasks.length === 0 && !showInlineForm ? (
+              <div className="flex flex-col items-center justify-center px-6 py-8 bg-slate-50/50 border border-dashed border-slate-200 rounded-xl text-center">
+                <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center mb-3">
+                  <ClipboardList className="w-6 h-6 text-indigo-500" />
                 </div>
-                <h4 className="text-lg font-bold text-slate-800 mb-2">لا توجد مهام لهذا الهدف</h4>
-                <p className="text-sm text-slate-500 mb-6 max-w-md">قم بتقسيم هدفك الاستراتيجي إلى مهام تنفيذية صغيرة قابلة للقياس لتحقيق الهدف بنجاح.</p>
+                <h4 className="text-base font-bold text-slate-800 mb-1.5">لا توجد مهام لهذا الهدف</h4>
+                <p className="text-xs sm:text-sm text-slate-500 mb-5 max-w-sm">قسّم هدفك إلى مهام تنفيذية صغيرة قابلة للقياس لتحقيق الهدف بنجاح.</p>
                 <button
                   ref={addTaskBtnRef}
                   type="button"
-                  onClick={() => { setEditingTask(null); setShowModal(true); }}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
+                  onClick={openInlineAddForm}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   إضافة أول مهمة
@@ -405,7 +498,8 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
               </div>
             ) : (
                 <div className="flex flex-col gap-6">
-                  {/* Tasks Table Wrapper */}
+                  {/* Tasks Table Wrapper (يبقى ظاهراً مع النموذج الداخلي) */}
+                  {tasks.length > 0 && (
                   <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
                     <div className="overflow-x-auto pb-2 -mx-1 px-1">
                       <table className="w-full text-right border-separate border-spacing-y-1.5 min-w-[900px]">
@@ -589,6 +683,267 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                       </table>
                     </div>
                   </div>
+                  )}
+
+                  {/* ── نموذج إضافة مهمة أنيق ومدمج بارتفاع أصغر ── */}
+                  {showInlineForm && (
+                    <form
+                      onSubmit={(e) => handleInlineSubmit(e, false)}
+                      className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-md bg-brand-blue-light text-brand-blue flex items-center justify-center shrink-0">
+                            <Plus className="w-3 h-3" />
+                          </span>
+                          <h5 className="text-xs font-bold text-slate-800">
+                            إضافة مهمة جديدة
+                          </h5>
+                        </div>
+                        {tasks.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowInlineForm(false);
+                              resetInlineForm();
+                            }}
+                            aria-label="إغلاق النموذج"
+                            className="p-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* عنوان المهمة */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                          عنوان المهمة <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          autoFocus
+                          value={inlineTitle}
+                          onChange={(e) => {
+                            setInlineTitle(e.target.value);
+                            if (inlineError) setInlineError(null);
+                          }}
+                          placeholder="مثال: إعداد دراسة الموردين ومقارنة العروض..."
+                          className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                        />
+                      </div>
+
+                      {/* الأهمية (أزرار اختيار أنيقة) */}
+                      <div>
+                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 mb-1">
+                          <Flag className="w-3 h-3 text-slate-400" />
+                          الأهمية
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {([
+                            { value: "normal", label: "عادية", active: "border-emerald-400 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100", dot: "bg-emerald-500" },
+                            { value: "medium", label: "مهمة", active: "border-amber-400 bg-amber-50 text-amber-700 ring-1 ring-amber-100", dot: "bg-amber-500" },
+                            { value: "high", label: "عاجلة", active: "border-rose-400 bg-rose-50 text-rose-700 ring-1 ring-rose-100", dot: "bg-rose-500" },
+                          ] as const).map((opt) => {
+                            const selected = inlinePriority === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setInlinePriority(opt.value)}
+                                className={clsx(
+                                  "flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-xs font-bold transition-all",
+                                  selected
+                                    ? opt.active
+                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                                )}
+                              >
+                                <span className={clsx("w-1.5 h-1.5 rounded-full shrink-0", opt.dot)} />
+                                <span>{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* شبكة مدمجة 2 أعمدة */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {/* الوزن + شريط تقدم */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                              <Percent className="w-3 h-3 text-slate-400" />
+                              الوزن النسبي
+                            </label>
+                            <span className="text-[10px] font-semibold text-indigo-600">
+                              المتاح {ar(Math.max(0, 100 - weightSum))}%
+                            </span>
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            max={Math.max(0, 100 - weightSum)}
+                            value={inlineWeight}
+                            onChange={(e) => {
+                              setInlineWeight(e.target.value);
+                              if (inlineError) setInlineError(null);
+                            }}
+                            placeholder={String(Math.max(0, 100 - weightSum))}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                          />
+                          <div className="mt-1 h-1 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                            <div
+                              className="h-full bg-emerald-500 transition-all"
+                              style={{ width: `${Math.min(100, weightSum)}%` }}
+                            />
+                            <div
+                              className="h-full bg-indigo-500 transition-all"
+                              style={{
+                                width: `${Math.min(
+                                  Math.max(0, 100 - weightSum),
+                                  Math.max(0, Number(inlineWeight) || 0)
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* تاريخ الإنجاز */}
+                        <div>
+                          <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 mb-1">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            تاريخ الإنجاز
+                          </label>
+                          <input
+                            type="date"
+                            value={inlineDueDate}
+                            onChange={(e) => setInlineDueDate(e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                          />
+                        </div>
+
+                        {/* المسؤول */}
+                        <div>
+                          <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 mb-1">
+                            <User className="w-3 h-3 text-slate-400" />
+                            المسؤول
+                          </label>
+                          <select
+                            value={inlineAssignee}
+                            onChange={(e) => setInlineAssignee(e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                          >
+                            <option value="">غير محدد</option>
+                            {members.map((m) => (
+                              <option key={m.id} value={m.name || m.email}>
+                                {m.name || m.email}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* المتابع */}
+                        <div>
+                          <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 mb-1">
+                            <Eye className="w-3 h-3 text-slate-400" />
+                            المتابع
+                          </label>
+                          <select
+                            value={inlineFollower}
+                            onChange={(e) => setInlineFollower(e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                          >
+                            <option value="">غير محدد</option>
+                            {members.map((m) => (
+                              <option key={m.id} value={m.name || m.email}>
+                                {m.name || m.email}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* تكلفة المهمة */}
+                        <div className="sm:col-span-2">
+                          <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 mb-1">
+                            <DollarSign className="w-3 h-3 text-slate-400" />
+                            تكلفة المهمة
+                            <span className="text-[10px] font-normal text-slate-400">(اختياري)</span>
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={inlineCost}
+                              onChange={(e) => setInlineCost(e.target.value)}
+                              placeholder="0.00"
+                              className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                            />
+                            <select
+                              aria-label="العملة"
+                              value={inlineCurrency}
+                              onChange={(e) => setInlineCurrency(e.target.value)}
+                              className="w-24 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-blue-light focus:border-brand-blue transition-all"
+                            >
+                              <option value="SAR">ر.س</option>
+                              <option value="AED">د.إ</option>
+                              <option value="USD">$</option>
+                              <option value="EUR">€</option>
+                              <option value="KWD">د.ك</option>
+                              <option value="QAR">ر.ق</option>
+                              <option value="BHD">د.ب</option>
+                              <option value="OMR">ر.ع</option>
+                              <option value="EGP">ج.م</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      {inlineError && (
+                        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{inlineError}</span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowInlineForm(false);
+                            resetInlineForm();
+                          }}
+                          disabled={inlineSaving}
+                          className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                        >
+                          إلغاء
+                        </button>
+                        {weightSum < 100 && (
+                          <button
+                            type="button"
+                            disabled={inlineSaving}
+                            onClick={(e) => handleInlineSubmit(e, true)}
+                            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs font-bold transition-colors disabled:opacity-50"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>حفظ وإضافة أخرى</span>
+                          </button>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={inlineSaving}
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                        >
+                          {inlineSaving ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" />
+                          )}
+                          <span>حفظ المهمة</span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   {/* ── Budget Distribution Breakdown Panel ── */}
                   {tasks.some(t => (t.cost ?? 0) > 0) && (
@@ -765,40 +1120,42 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between mt-2">
-                    {/* Weight indicator */}
-                    {weightSum !== 100 ? (
-                      <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-xs font-bold">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                        مجموع الأوزان: {ar(weightSum)}% — متبقٍّ {ar(100 - weightSum)}% لإكمال 100%.
-                      </div>
-                    ) : (
-                      <div />
-                    )}
+                  {tasks.length > 0 && (
+                    <div className="flex items-center justify-between">
+                      {/* Weight indicator */}
+                      {weightSum !== 100 ? (
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-xs font-bold">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          مجموع الأوزان: {ar(weightSum)}% — متبقٍّ {ar(100 - weightSum)}% لإكمال 100%.
+                        </div>
+                      ) : (
+                        <div />
+                      )}
 
-                    {weightSum < 100 && (
-                      <button
-                        ref={addTaskBtnRef}
-                        type="button"
-                        onClick={() => { setEditingTask(null); setShowModal(true); }}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5"
-                      >
-                        <Plus className="w-4 h-4" />
-                        إضافة مهمة جديدة
-                      </button>
-                    )}
-                  </div>
+                      {weightSum < 100 && !showInlineForm && (
+                        <button
+                          ref={addTaskBtnRef}
+                          type="button"
+                          onClick={openInlineAddForm}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          إضافة مهمة جديدة
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
-          {/* Modal Footer */}
-          <div className="p-4 sm:p-6 border-t border-slate-100 bg-slate-50/50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2 justify-between sm:justify-start">
+          {/* Modal Footer (مدمج) */}
+          <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleRequestClose}
-                className="px-4 sm:px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-xl shadow-sm transition-colors"
+                className="px-3.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-lg shadow-2xs transition-colors"
               >
                 حفظ وإنهاء
               </button>
@@ -808,15 +1165,15 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                   type="button"
                   onClick={() => onChangeGoalIndex(safeIndex - 1)}
                   disabled={safeIndex === 0}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-sm font-bold rounded-xl shadow-sm transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-xs font-bold rounded-lg shadow-2xs transition-colors"
                 >
-                  <ArrowRight className="w-4 h-4 shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   <span>السابق</span>
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 justify-end flex-wrap">
+            <div className="flex items-center gap-2 justify-end">
               {isLastGoal ? (
                 <button
                   type="button"
@@ -826,9 +1183,9 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                   }}
                   disabled={!hasCurrentGoalTasks}
                   title={!hasCurrentGoalTasks ? "أضف مهمة واحدة على الأقل للهدف الحالي للمتابعة" : undefined}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
                 >
-                  <Check className="w-4 h-4 shrink-0" />
+                  <Check className="w-3.5 h-3.5 shrink-0" />
                   <span>إنهاء</span>
                 </button>
               ) : (
@@ -837,10 +1194,10 @@ export const GoalTasksModal: React.FC<GoalTasksModalProps> = ({
                   onClick={() => onChangeGoalIndex(safeIndex + 1)}
                   disabled={!hasCurrentGoalTasks}
                   title={!hasCurrentGoalTasks ? "أضف مهمة واحدة على الأقل للهدف الحالي للمتابعة" : undefined}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
                 >
                   <span>إضافة مهام للهدف التالي</span>
-                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 </button>
               )}
             </div>

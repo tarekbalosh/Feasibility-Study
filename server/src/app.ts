@@ -55,7 +55,7 @@ app.use((req, res, next) => {
 app.get('/', (_req, res) => {
   res.status(200).json({
     success: true,
-    message: 'مرحبًا بك في واجهة برمجة تطبيقات دراسة الجدوى',
+    message: 'مرحبًا بك في واجهة برمجة تطبيقات Enterplan',
     version: '1.0.0',
     status: 'running',
     endpoints: {

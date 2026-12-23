@@ -208,8 +208,8 @@ export default function AdminTools() {
                       <tool.icon size={24} />
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      {tool.status === "soon" && (
-                        <Badge variant="default">
+                      {(tool.status === "soon" || tool.status === "beta") && (
+                        <Badge variant={tool.status === "beta" ? "warning" : "default"}>
                           {TOOL_STATUS_LABELS[tool.status]}
                         </Badge>
                       )}

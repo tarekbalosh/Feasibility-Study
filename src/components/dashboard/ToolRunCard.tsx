@@ -12,6 +12,10 @@ import { formatDate as formatLatnDate } from "@/utils/formatters"
 interface ToolRunCardProps {
   run: ToolRunSummary
   onDelete?: (id: string) => void
+  onEditPlan?: (planId: string, planName: string) => void
+  onDeletePlan?: (planId: string, planName: string) => void
+  onEditToolRun?: (run: ToolRunSummary) => void
+  onDeleteToolRun?: (run: ToolRunSummary) => void
   index?: number
   variant?: "project" | "plan"
 }
@@ -35,6 +39,10 @@ const formatDate = (value: string): string => {
 export const ToolRunCard: React.FC<ToolRunCardProps> = ({
   run,
   onDelete,
+  onEditPlan,
+  onDeletePlan,
+  onEditToolRun,
+  onDeleteToolRun,
   index = 0,
   variant = "project",
 }) => {
@@ -50,6 +58,13 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
   const resolvedSlug = tool?.slug || (typeof run.toolSlug === "string" ? run.toolSlug.trim().toLowerCase() : undefined)
   const toolDisabled = Boolean(resolvedSlug && !isToolEnabled(resolvedSlug))
   const canManage = !isPlanVariant && (isAdmin || isCreator) && !toolDisabled
+  const canManagePlanCard =
+    isPlanVariant && isAdmin && Boolean(run.plan?.id) && Boolean(onEditPlan || onDeletePlan)
+  const canManageStandalonePlanCard =
+    isPlanVariant &&
+    !run.plan?.id &&
+    (isAdmin || isCreator) &&
+    Boolean(onEditToolRun || onDeleteToolRun)
   const Icon = tool?.icon ?? (resolvedSlug === "pest" ? Globe2 : resolvedSlug === "porter" ? Shield : undefined)
   const toolName = tool?.name ?? (resolvedSlug === "pest" ? "تحليل PEST" : resolvedSlug === "porter" ? "تحليل قوى بورتر" : "أداة غير معروفة")
   const openHref =
@@ -110,6 +125,58 @@ export const ToolRunCard: React.FC<ToolRunCardProps> = ({
                   aria-label={`حذف ${run.title}`}
                   title="حذف"
                   className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </>
+          )}
+          {canManagePlanCard && run.plan?.id && (
+            <>
+              {onEditPlan && (
+                <button
+                  type="button"
+                  onClick={() => onEditPlan(run.plan!.id, run.plan!.name)}
+                  aria-label={`تعديل خطة ${run.plan.name}`}
+                  title="تعديل الخطة"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1A4BE6] hover:bg-indigo-50 transition-colors"
+                >
+                  <Edit2 size={16} />
+                </button>
+              )}
+              {onDeletePlan && (
+                <button
+                  type="button"
+                  onClick={() => onDeletePlan(run.plan!.id, run.plan!.name)}
+                  aria-label={`حذف خطة ${run.plan.name}`}
+                  title="حذف الخطة"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </>
+          )}
+          {canManageStandalonePlanCard && (
+            <>
+              {onEditToolRun && (
+                <button
+                  type="button"
+                  onClick={() => onEditToolRun(run)}
+                  aria-label={`تعديل ${run.title}`}
+                  title="تعديل"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1A4BE6] hover:bg-indigo-50 transition-colors"
+                >
+                  <Edit2 size={16} />
+                </button>
+              )}
+              {onDeleteToolRun && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteToolRun(run)}
+                  aria-label={`حذف ${run.title}`}
+                  title="حذف"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                 >
                   <Trash2 size={16} />
                 </button>

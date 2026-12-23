@@ -46,19 +46,6 @@ export const SEGMENT_LABELS: Record<string, { label: string; href: string }> = {
   goals: { label: "استعراض الأهداف", href: "/tools/swot" },
   pest: { label: "تحليل PEST", href: "/tools/pest" },
   porter: { label: "تحليل قوى بورتر", href: "/tools/porter" },
-  "pricing-calculator": {
-    label: "حاسبة التسعير",
-    href: "/tools/pricing-calculator",
-  },
-  "loan-calculator": {
-    label: "حاسبة التمويل والأقساط",
-    href: "/tools/loan-calculator",
-  },
-  "roi-calculator": {
-    label: "حاسبة العائد على الاستثمار",
-    href: "/tools/roi-calculator",
-  },
-  "business-plan": { label: "مولّد خطة العمل", href: "/tools/business-plan" },
 
   dashboard: { label: "لوحة القيادة", href: "/dashboard/Overview" },
   Overview: { label: "لوحة القيادة", href: "/dashboard/Overview" },

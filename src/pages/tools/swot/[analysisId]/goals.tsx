@@ -3,7 +3,9 @@ import { useRouter } from "next/router"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
 import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { SwotPageShell } from "@/components/tools/swot/SwotPageShell"
+import { appendReturnTo, sanitizeReturnTo } from "@/utils/planReturnContext"
 import { ReviewGoalsSection, type GoalEditMeta } from "@/components/tools/swot/strategies/ReviewGoalsSection"
 import { TaskManagementSection } from "@/components/tools/swot/strategies/TaskManagementSection"
 import { useSwotAnalysisRun } from "@/hooks/useSwotAnalysisRun"
@@ -13,6 +15,7 @@ const SwotGoalsContent: React.FC = () => {
   const router = useRouter()
   const rawId = router.query.analysisId
   const analysisId = Array.isArray(rawId) ? rawId[0] : rawId
+  const returnTo = sanitizeReturnTo(router.query.returnTo)
 
   const { input, analysis, isLoading, error, updateAnalysis } = useSwotAnalysisRun(
     router.isReady ? analysisId : undefined
@@ -32,10 +35,10 @@ const SwotGoalsContent: React.FC = () => {
   useEffect(() => {
     if (needsRedirect && analysisId) {
       void router.replace(
-        `/tools/swot/${analysisId}/strategies?reason=strategies-required`
+        appendReturnTo(`/tools/swot/${analysisId}/strategies?reason=strategies-required`, returnTo)
       )
     }
-  }, [needsRedirect, analysisId, router])
+  }, [needsRedirect, analysisId, router, returnTo])
 
   const smartifiedGoals: Record<string, string> =
     analysis?.smartifiedGoals ?? {}
@@ -109,6 +112,7 @@ const SwotGoalsContent: React.FC = () => {
       currentStep="goals"
       analysisId={analysisId}
       canAccessGoals={Boolean(analysis?.strategiesReviewed)}
+      returnTo={returnTo}
       isLoading={!router.isReady || isLoading || needsRedirect}
       error={error}
     >
@@ -142,6 +146,7 @@ const SwotGoalsContent: React.FC = () => {
               intersectionStrategies={intersectionStrategies}
               smartifiedGoals={smartifiedGoals}
               setSmartifiedGoals={setSmartifiedGoals}
+              onBack={() => setShowTasksMode(false)}
             />
           </div>
         ) : (
@@ -151,7 +156,7 @@ const SwotGoalsContent: React.FC = () => {
                 type="button"
                 onClick={() =>
                   analysisId &&
-                  void router.push(`/tools/swot/${analysisId}/strategies`)
+                  void router.push(appendReturnTo(`/tools/swot/${analysisId}/strategies`, returnTo))
                 }
                 aria-label="العودة إلى الاستراتيجيات"
                 className="flex items-center justify-center p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
@@ -175,14 +180,15 @@ const SwotGoalsContent: React.FC = () => {
               smartifiedGoals={smartifiedGoals}
               setSmartifiedGoals={setSmartifiedGoals}
               onUpdateGoalText={handleUpdateGoalText}
+              onContinueAsIs={() => setShowTasksMode(true)}
             />
 
-            <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="mt-10 pt-6 border-t-2 border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() =>
                   analysisId &&
-                  void router.push(`/tools/swot/${analysisId}/strategies`)
+                  void router.push(appendReturnTo(`/tools/swot/${analysisId}/strategies`, returnTo))
                 }
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
               >
@@ -195,7 +201,7 @@ const SwotGoalsContent: React.FC = () => {
                 onClick={() => setShowTasksMode(true)}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
               >
-                التالي: إدارة المهام
+                التالي: إعداد الخطة التشغيلية
                 <ChevronLeft className="w-4 h-4 shrink-0" />
               </button>
             </div>
@@ -209,9 +215,11 @@ const SwotGoalsContent: React.FC = () => {
 export default function SwotGoalsPage() {
   return (
     <WorkspaceGuard>
-      <ToolRouteGuard slug="swot">
-        <SwotGoalsContent />
-      </ToolRouteGuard>
+      <DashboardLayout>
+        <ToolRouteGuard slug="swot">
+          <SwotGoalsContent />
+        </ToolRouteGuard>
+      </DashboardLayout>
     </WorkspaceGuard>
   )
 }

@@ -23,7 +23,7 @@ export default function GuestAuthOverlay({ onClose }: GuestAuthOverlayProps = {}
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[2px]"
       onClick={(event) => {
         if (onClose && event.target === event.currentTarget) {
           onClose()
@@ -34,7 +34,7 @@ export default function GuestAuthOverlay({ onClose }: GuestAuthOverlayProps = {}
         role="dialog"
         aria-modal="true"
         aria-label="سجّل دخولك لحفظ دراستك"
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 pt-12 shadow-xl sm:p-8 sm:pt-12"
+        className="relative max-h-[88vh] w-full max-w-[420px] overflow-y-auto rounded-2xl bg-white border border-slate-200/90 p-5 pt-11 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150"
       >
         {onClose && (
           <button

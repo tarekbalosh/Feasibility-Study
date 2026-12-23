@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { Loader2 } from "lucide-react"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
 import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
 
 const PestTool = dynamic(() => import("@/components/tools/pest/PestTool"), {
   ssr: false,
@@ -20,13 +21,15 @@ const PestTool = dynamic(() => import("@/components/tools/pest/PestTool"), {
 export default function PestStartPage() {
   return (
     <WorkspaceGuard>
-      <Head>
-        <title>مشغّل أداة تحليل PEST | Enterplan</title>
-        <meta name="robots" content="noindex" />
-      </Head>
-      <ToolRouteGuard slug="pest">
-        <PestTool />
-      </ToolRouteGuard>
+      <DashboardLayout>
+        <Head>
+          <title>مشغّل أداة تحليل PEST | Enterplan</title>
+          <meta name="robots" content="noindex" />
+        </Head>
+        <ToolRouteGuard slug="pest">
+          <PestTool />
+        </ToolRouteGuard>
+      </DashboardLayout>
     </WorkspaceGuard>
   )
 }

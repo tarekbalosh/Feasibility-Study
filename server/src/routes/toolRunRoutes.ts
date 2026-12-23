@@ -61,6 +61,27 @@ router.post(
   toolRunController.save
 );
 
+// ——— PATCH /api/tool-runs/:id ———
+// تحديث بيانات العرض (العنوان/الملخص/القسم) دون إعادة إرسال الحمولة الكاملة
+router.patch(
+  "/:id",
+  validateRequest([
+    param("id").isUUID().withMessage("معرّف التحليل غير صالح."),
+    body("title")
+      .optional()
+      .trim()
+      .isLength({ min: 1, max: 150 })
+      .withMessage("عنوان التحليل مطلوب (150 حرفاً كحد أقصى)."),
+    body("summary")
+      .optional({ values: "null" })
+      .isString()
+      .isLength({ max: 300 })
+      .withMessage("الملخّص يجب ألا يتجاوز 300 حرف."),
+    body("departmentId").optional({ values: "null" }).isUUID(),
+  ]),
+  toolRunController.updateMeta
+);
+
 // ——— DELETE /api/tool-runs/:id ———
 // الحذف يخضع لصلاحيات الفاعل
 router.delete(

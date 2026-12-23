@@ -128,15 +128,15 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-brand-navy/45 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] transition-opacity"
         onClick={handleClose}
         aria-hidden="true"
       />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-lg bg-surface rounded-2xl border border-line shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+      <div className="relative z-10 w-full max-w-[440px] bg-surface rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between bg-surface-subtle/50 shrink-0">
+        <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-surface-subtle/50 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-blue-light text-brand-blue border border-brand-blue-border flex items-center justify-center shrink-0">
               <MessageSquareHeart size={18} />

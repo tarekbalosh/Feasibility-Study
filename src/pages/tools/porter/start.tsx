@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
 import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard";
+import { DashboardLayout } from "@/layouts/DashboardLayout";
 
 const PorterTool = dynamic(() => import("@/components/tools/porter/PorterTool"), {
   ssr: false,
@@ -20,13 +21,15 @@ const PorterTool = dynamic(() => import("@/components/tools/porter/PorterTool"),
 export default function PorterStartPage() {
   return (
     <WorkspaceGuard>
-      <Head>
-        <title>مشغّل أداة تحليل قوى بورتر | Enterplan</title>
-        <meta name="robots" content="noindex" />
-      </Head>
-      <ToolRouteGuard slug="porter">
-        <PorterTool />
-      </ToolRouteGuard>
+      <DashboardLayout>
+        <Head>
+          <title>مشغّل أداة تحليل قوى بورتر | Enterplan</title>
+          <meta name="robots" content="noindex" />
+        </Head>
+        <ToolRouteGuard slug="porter">
+          <PorterTool />
+        </ToolRouteGuard>
+      </DashboardLayout>
     </WorkspaceGuard>
   );
 }

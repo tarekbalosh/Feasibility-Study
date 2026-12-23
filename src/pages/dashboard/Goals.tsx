@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { appendReturnTo } from '@/utils/planReturnContext';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -106,7 +107,8 @@ export function renderGoalSourceBadge(
     referenceDetail?: string | null;
     sourceRun?: { id: string; title: string; toolSlug: string } | null;
   },
-  allowOpenTool: boolean = true
+  allowOpenTool: boolean = true,
+  returnTo?: string | null
 ) {
   const key = (goal.sourceType === 'custom' ? 'custom' : goal.source || 'swot').toLowerCase();
   const meta = SOURCE_BADGES[key] || {
@@ -114,12 +116,13 @@ export function renderGoalSourceBadge(
     className: 'bg-sky-50 text-sky-700 border-sky-200',
   };
 
-  const runHref =
+  const baseHref =
     allowOpenTool && goal.sourceRun && goal.sourceType === 'tool'
       ? goal.sourceRun.toolSlug === 'swot'
         ? `/tools/swot/${goal.sourceRun.id}/strategies`
         : `/tools/${goal.sourceRun.toolSlug}?runId=${goal.sourceRun.id}`
       : null;
+  const runHref = baseHref ? appendReturnTo(baseHref, returnTo) : null;
 
   return (
     <div className="flex flex-col items-center gap-1 max-w-[160px] mx-auto">
@@ -205,7 +208,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] overflow-y-auto"
       dir="rtl"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -214,10 +217,10 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-in zoom-in-95 duration-150"
+        className="w-full max-w-lg rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100 bg-slate-50/60">
+        <div className="flex items-start justify-between gap-3 px-5 py-3.5 border-b border-slate-100 bg-slate-50/60">
           <div className="flex items-start gap-3 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-black text-sm shrink-0">
               #{formatNumber(goal.goalNumber)}
@@ -669,7 +672,7 @@ export default function GoalsPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>إدارة الأهداف | جدوى</title>
+        <title>إدارة الأهداف | Enterplan</title>
       </Head>
 
       <div className="space-y-6" dir="rtl">
@@ -837,7 +840,7 @@ export default function GoalsPage() {
                           {g.title}
                         </div>
                       </td>
-                      <td className={UNIFIED_TABLE_CLASSES.td}>{renderGoalSourceBadge(g, isAdmin)}</td>
+                      <td className={UNIFIED_TABLE_CLASSES.td}>{renderGoalSourceBadge(g, isAdmin, router.asPath)}</td>
                       <td
                         className={`${UNIFIED_TABLE_CLASSES.td} font-semibold`}
                         onClick={(e) => e.stopPropagation()}
@@ -943,7 +946,7 @@ export default function GoalsPage() {
                     </h3>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      {renderGoalSourceBadge(g, isAdmin)}
+                      {renderGoalSourceBadge(g, isAdmin, router.asPath)}
                       <div
                         className="text-xs"
                         onClick={(e) => e.stopPropagation()}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import {
@@ -6,6 +6,7 @@ import {
   Menu,
   X,
   ChevronLeft,
+  ChevronDown,
   Mail,
   MapPin,
   Heart,
@@ -18,6 +19,16 @@ import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButto
 import { AddTeamButton } from "@/components/workspace/AddTeamButton"
 import { Breadcrumb } from "@/components/Breadcrumb"
 import { EnterplanLogo } from "@/components/brand/EnterplanLogo"
+import {
+  ExitIntentFeedbackModal,
+  MobileInlineFeedbackPrompt,
+} from "@/components/feedback/VisitorFeedbackPrompt"
+import {
+  TOOL_STATUS_LABELS,
+  getAllTools,
+  getToolPath,
+} from "@/config/tools.registry"
+import { useEnabledTools } from "@/hooks/useEnabledTools"
 
 const XBrandIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
   <svg
@@ -62,9 +73,76 @@ interface PublicLayoutProps {
 
 export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   const [isOpen, setIsOpen] = useState(false)
+  const [isToolsDropdownOpen, setIsToolsDropdownOpen] = useState(false)
+  const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false)
+  const toolsDropdownRef = useRef<HTMLDivElement | null>(null)
+  const toolsCloseTimerRef = useRef<number | null>(null)
   const router = useRouter()
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { workspace } = useWorkspace()
+  const { isToolDisabled, isLoading: isToolsLoading } = useEnabledTools()
+  const rawTools = getAllTools()
+  const activeDropdownTools = rawTools.filter(
+    (t) => !isToolDisabled(t.slug) && t.status !== "soon"
+  )
+  const soonDropdownTools = rawTools.filter(
+    (t) => isToolDisabled(t.slug) || t.status === "soon"
+  )
+  const dropdownTools = [...activeDropdownTools, ...soonDropdownTools]
+
+  // إغلاق قائمة الأدوات عند النقر خارجها أو الضغط على Escape
+  useEffect(() => {
+    if (!isToolsDropdownOpen) return
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        toolsDropdownRef.current &&
+        !toolsDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsToolsDropdownOpen(false)
+      }
+    }
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsToolsDropdownOpen(false)
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    window.addEventListener("keydown", handleEsc)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      window.removeEventListener("keydown", handleEsc)
+    }
+  }, [isToolsDropdownOpen])
+
+  // إغلاق القوائم عند تغيّر المسار
+  useEffect(() => {
+    setIsToolsDropdownOpen(false)
+    setIsMobileToolsOpen(false)
+    setIsOpen(false)
+  }, [router.asPath])
+
+  useEffect(() => {
+    return () => {
+      if (toolsCloseTimerRef.current) {
+        window.clearTimeout(toolsCloseTimerRef.current)
+      }
+    }
+  }, [])
+
+  const openToolsDropdown = () => {
+    if (toolsCloseTimerRef.current) {
+      window.clearTimeout(toolsCloseTimerRef.current)
+      toolsCloseTimerRef.current = null
+    }
+    setIsToolsDropdownOpen(true)
+  }
+
+  const scheduleCloseToolsDropdown = () => {
+    if (toolsCloseTimerRef.current) {
+      window.clearTimeout(toolsCloseTimerRef.current)
+    }
+    toolsCloseTimerRef.current = window.setTimeout(() => {
+      setIsToolsDropdownOpen(false)
+    }, 150)
+  }
 
   // المستخدم المسجّل دخوله يبقى داخل لوحة القيادة ولا يعود للموقع العام إلا بعد تسجيل الخروج
   useEffect(() => {
@@ -96,6 +174,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   ]
 
   const isActive = (path: string) => router.pathname === path
+  const isToolsActive = router.pathname === "/tools" || router.pathname.startsWith("/tools/")
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas font-sans" dir="rtl">
@@ -124,19 +203,162 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.path}
-                  href={link.path}
-                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
-                    isActive(link.path)
-                      ? "bg-brand-blue-light text-brand-blue font-semibold"
-                      : "text-ink-secondary hover:text-ink hover:bg-surface-subtle"
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                if (link.path === "/tools") {
+                  return (
+                    <div
+                      key={link.path}
+                      ref={toolsDropdownRef}
+                      className="relative"
+                      onMouseEnter={openToolsDropdown}
+                      onMouseLeave={scheduleCloseToolsDropdown}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setIsToolsDropdownOpen((prev) => !prev)}
+                        aria-expanded={isToolsDropdownOpen}
+                        aria-haspopup="menu"
+                        className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                          isToolsActive || isToolsDropdownOpen
+                            ? "bg-brand-blue-light text-brand-blue font-semibold"
+                            : "text-ink-secondary hover:text-ink hover:bg-surface-subtle"
+                        }`}
+                      >
+                        <span>{link.name}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-150 ${
+                            isToolsDropdownOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {isToolsDropdownOpen && (
+                        <div
+                          role="menu"
+                          aria-label="قائمة الأدوات"
+                          className="absolute right-0 top-full mt-2 w-[312px] bg-surface rounded-2xl border border-line/80 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.16)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+                        >
+                          <div className="max-h-[68vh] overflow-y-auto space-y-0.5">
+                            {isToolsLoading && dropdownTools.length === 0 ? (
+                              <div className="flex items-center justify-center gap-2 py-5 text-xs text-ink-muted">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>جارٍ تحميل الأدوات...</span>
+                              </div>
+                            ) : dropdownTools.length === 0 ? (
+                              <div className="py-4 px-3 text-center text-xs text-ink-muted">
+                                لا توجد أدوات متاحة حاليًا.
+                              </div>
+                            ) : (
+                              <>
+                                {activeDropdownTools.map((tool) => {
+                                  const ToolIcon = tool.icon
+                                  return (
+                                    <Link
+                                      key={tool.slug}
+                                      href={getToolPath(tool.slug)}
+                                      role="menuitem"
+                                      onClick={() => setIsToolsDropdownOpen(false)}
+                                      className="group flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-brand-blue-light/55 transition-colors"
+                                    >
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span
+                                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-transform duration-150 group-hover:scale-105 ${tool.accent.bg} ${tool.accent.border} ${tool.accent.text}`}
+                                        >
+                                          <ToolIcon className="w-4 h-4" />
+                                        </span>
+                                        <span className="text-[13px] font-semibold text-ink group-hover:text-brand-blue truncate transition-colors">
+                                          {tool.name}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 bg-warning-light text-amber-700 border-amber-200/80">
+                                        {TOOL_STATUS_LABELS.beta}
+                                      </span>
+                                    </Link>
+                                  )
+                                })}
+
+                                {activeDropdownTools.length > 0 && soonDropdownTools.length > 0 && (
+                                  <div className="my-1.5 mx-2 h-px bg-line/70" aria-hidden="true" />
+                                )}
+
+                                {soonDropdownTools.map((tool) => {
+                                  const ToolIcon = tool.icon
+                                  const isDisabled = isToolDisabled(tool.slug)
+                                  const rowContent = (
+                                    <>
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-line/70 bg-surface-subtle/80 text-ink-muted/80">
+                                          <ToolIcon className="w-4 h-4" />
+                                        </span>
+                                        <span className="text-[13px] font-medium text-ink-secondary/70 truncate">
+                                          {tool.name}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 bg-surface-subtle text-ink-muted border-line/80">
+                                        {TOOL_STATUS_LABELS.soon}
+                                      </span>
+                                    </>
+                                  )
+
+                                  if (isDisabled) {
+                                    return (
+                                      <div
+                                        key={tool.slug}
+                                        aria-disabled="true"
+                                        className="flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl cursor-not-allowed select-none"
+                                      >
+                                        {rowContent}
+                                      </div>
+                                    )
+                                  }
+
+                                  return (
+                                    <Link
+                                      key={tool.slug}
+                                      href={getToolPath(tool.slug)}
+                                      role="menuitem"
+                                      onClick={() => setIsToolsDropdownOpen(false)}
+                                      className="group flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-surface-subtle transition-colors"
+                                    >
+                                      {rowContent}
+                                    </Link>
+                                  )
+                                })}
+                              </>
+                            )}
+                          </div>
+
+                          <div className="mt-2 pt-2 border-t border-line/70">
+                            <Link
+                              href="/tools"
+                              role="menuitem"
+                              onClick={() => setIsToolsDropdownOpen(false)}
+                              className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold text-brand-blue hover:bg-brand-blue-light/60 transition-colors"
+                            >
+                              <span>عرض جميع الأدوات</span>
+                              <ChevronLeft className="w-4 h-4" />
+                            </Link>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
+                return (
+                  <Link
+                    key={link.path}
+                    href={link.path}
+                    className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                      isActive(link.path)
+                        ? "bg-brand-blue-light text-brand-blue font-semibold"
+                        : "text-ink-secondary hover:text-ink hover:bg-surface-subtle"
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                )
+              })}
             </nav>
 
             {/* Auth Buttons */}
@@ -172,18 +394,106 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                 </Link>
               </div>
             )}
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                href={link.path}
-                onClick={() => setIsOpen(false)}
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  isActive(link.path) ? "bg-indigo-50 text-indigo-600" : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              if (link.path === "/tools") {
+                return (
+                  <div key={link.path} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileToolsOpen((prev) => !prev)}
+                      aria-expanded={isMobileToolsOpen}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium ${
+                        isToolsActive ? "bg-indigo-50 text-indigo-600" : "text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{link.name}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-150 ${
+                          isMobileToolsOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isMobileToolsOpen && (
+                      <div className="pr-3 mr-2 border-r border-slate-200 space-y-1 pb-1">
+                        {dropdownTools.map((tool) => {
+                          const ToolIcon = tool.icon
+                          const isDisabled = isToolDisabled(tool.slug)
+                          const isSoon = tool.status === "soon"
+
+                          if (isDisabled) {
+                            return (
+                              <div
+                                key={tool.slug}
+                                aria-disabled="true"
+                                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-sm text-slate-400 opacity-70 cursor-not-allowed select-none"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <ToolIcon className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{tool.name}</span>
+                                </div>
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 bg-slate-100 text-slate-500 border-slate-200">
+                                  {TOOL_STATUS_LABELS.soon}
+                                </span>
+                              </div>
+                            )
+                          }
+
+                          return (
+                            <Link
+                              key={tool.slug}
+                              href={getToolPath(tool.slug)}
+                              onClick={() => {
+                                setIsOpen(false)
+                                setIsMobileToolsOpen(false)
+                              }}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-50"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <ToolIcon className={`w-4 h-4 shrink-0 ${tool.accent.text}`} />
+                                <span className="truncate">{tool.name}</span>
+                              </div>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
+                                  isSoon
+                                    ? "bg-slate-100 text-slate-500 border-slate-200"
+                                    : "bg-warning-light text-amber-700 border-amber-200"
+                                }`}
+                              >
+                                {isSoon ? TOOL_STATUS_LABELS.soon : TOOL_STATUS_LABELS.beta}
+                              </span>
+                            </Link>
+                          )
+                        })}
+                        <Link
+                          href="/tools"
+                          onClick={() => {
+                            setIsOpen(false)
+                            setIsMobileToolsOpen(false)
+                          }}
+                          className="flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-semibold text-brand-blue hover:bg-brand-blue-light"
+                        >
+                          <span>عرض جميع الأدوات</span>
+                          <ChevronLeft className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )
+              }
+
+              return (
+                <Link
+                  key={link.path}
+                  href={link.path}
+                  onClick={() => setIsOpen(false)}
+                  className={`block px-3 py-2 rounded-md text-base font-medium ${
+                    isActive(link.path) ? "bg-indigo-50 text-indigo-600" : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              )
+            })}
             <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
               <AddTeamButton
                 onNavigate={() => setIsOpen(false)}
@@ -208,6 +518,12 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
           )}
         {children}
       </main>
+
+      {/* دعوة خفيفة داخل الصفحة للجوال بدل الاعتماد على حركة المؤشر */}
+      <MobileInlineFeedbackPrompt />
+
+      {/* نافذة ملاحظات اختيارية عند نية المغادرة على الكمبيوتر */}
+      <ExitIntentFeedbackModal />
 
       {/* Footer */}
       <footer className="relative bg-brand-navy text-[#9BA6BC] overflow-hidden">
@@ -275,16 +591,16 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
               <ul className="space-y-3.5 text-sm">
                 <li>
                   <a
-                    href="mailto:support@enterplan.io"
+                    href="mailto:support@entrplan.com"
                     className="inline-flex items-center gap-2.5 text-[#9BA6BC] hover:text-white transition-colors duration-150"
                   >
                     <Mail className="w-4 h-4 shrink-0 text-[#3B6BFF]" />
-                    <span dir="ltr">support@enterplan.io</span>
+                    <span dir="ltr">support@entrplan.com</span>
                   </a>
                 </li>
                 <li className="flex items-start gap-2.5 text-[#9BA6BC]">
                   <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-[#3B6BFF]" />
-                  <span dir="ltr" className="text-right">Taman Putra Sulaiman, Selangor, 68000 Ampang.</span>
+                  <span>ماليزيا، كوالالمبور</span>
                 </li>
               </ul>
             </div>

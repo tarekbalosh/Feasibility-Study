@@ -366,7 +366,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] transition-opacity"
             onClick={() => setIsOpen(false)}
           />
 

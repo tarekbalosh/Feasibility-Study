@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Loader2, Target } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import {
@@ -82,6 +83,11 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
 }) => {
   const effectiveInitial = initialGoal ?? initialData ?? null;
   const isEditing = Boolean(effectiveInitial?.id);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const { customSources: workspaceCustomSources } = useSourceFilterConfig({
     includeCustomOption: false,
@@ -371,9 +377,9 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] overflow-y-auto"
       dir="rtl"
       onClick={(e) => {
         if (e.target === e.currentTarget && !savingMode) onClose();
@@ -383,31 +389,26 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="goal-form-modal-title"
-        className="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+        className="w-full max-w-[440px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[calc(100vh-2rem)]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-lg bg-brand-blue-light text-brand-blue flex items-center justify-center border border-brand-blue-border">
-              <Target size={18} />
+        {/* Header (مدمج وناعم) */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-brand-blue-light text-brand-blue flex items-center justify-center border border-brand-blue-border shrink-0">
+              <Target size={15} />
             </span>
-            <div>
-              <h3 id="goal-form-modal-title" className="text-base font-bold text-slate-900">
-                {isEditing ? 'تعديل الهدف' : 'إضافة هدف جديد'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                يرتبط الهدف مباشرة بالخطة التشغيلية ويظهر في جدول تفاصيل الخطة والتقارير
-              </p>
-            </div>
+            <h3 id="goal-form-modal-title" className="text-sm font-bold text-slate-900">
+              {isEditing ? 'تعديل الهدف' : 'إضافة هدف جديد'}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={Boolean(savingMode)}
             aria-label="إغلاق"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -417,17 +418,18 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             e.preventDefault();
             triggerSave(false);
           }}
-          className="p-6 space-y-4 overflow-y-auto"
+          className="p-4 space-y-3 overflow-y-auto"
           noValidate
         >
           {/* 1. نص الهدف (إلزامي) */}
           <Input
             ref={titleInputRef}
             label="نص الهدف *"
-            placeholder="مثال: زيادة الحصة السوقية بنسبة 20% خلال الربع القادم"
+            placeholder="مثال: زيادة الحصة السوقية بنسبة 20%"
             value={title}
             error={errors.title}
             required
+            className="py-2 text-[13px]"
             onChange={(e) => {
               setTitle(e.target.value);
               if (errors.title) setErrors((p) => ({ ...p, title: '' }));
@@ -435,9 +437,9 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
           />
 
           {/* 2. الخطة التشغيلية (إلزامي، مع "+ إنشاء خطة جديدة") */}
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <label htmlFor="goal-plan-select" className="text-sm font-semibold text-slate-700">
+              <label htmlFor="goal-plan-select" className="text-xs font-semibold text-slate-700">
                 الخطة التشغيلية *
               </label>
               {!isEditing && !fixedPlan && (
@@ -447,7 +449,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                     setCreateNewPlanMode((v) => !v);
                     setErrors((p) => ({ ...p, planId: '' }));
                   }}
-                  className="text-xs font-semibold text-brand-blue hover:text-brand-blue-hover transition-colors"
+                  className="text-[11px] font-semibold text-brand-blue hover:text-brand-blue-hover transition-colors"
                 >
                   {createNewPlanMode ? 'اختيار من الخطط الحالية' : '+ إنشاء خطة جديدة'}
                 </button>
@@ -455,7 +457,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             </div>
 
             {fixedPlan ? (
-              <div className="w-full h-[42px] flex items-center px-3.5 border border-slate-200 rounded-lg text-sm text-slate-700 bg-slate-50 font-medium truncate">
+              <div className="w-full h-9 flex items-center px-3 border border-slate-200 rounded-lg text-[13px] text-slate-700 bg-slate-50 font-medium truncate">
                 {fixedPlan.name}
                 {fixedPlan.departmentName ? ` (${fixedPlan.departmentName})` : ''}
               </div>
@@ -464,6 +466,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 placeholder="أدخل اسم الخطة التشغيلية الجديدة..."
                 value={newPlanName}
                 error={errors.planId}
+                className="py-2 text-[13px]"
                 onChange={(e) => {
                   setNewPlanName(e.target.value);
                   if (errors.planId) setErrors((p) => ({ ...p, planId: '' }));
@@ -483,7 +486,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                     }
                     if (errors.planId) setErrors((p) => ({ ...p, planId: '' }));
                   }}
-                  className="w-full h-10 px-3.5 border border-line rounded-lg text-sm text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue"
+                  className="w-full h-9 px-3 border border-line rounded-lg text-[13px] text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue"
                 >
                   <option value="">اختر الخطة التشغيلية...</option>
                   {(editablePlans.length > 0 ? editablePlans : plans).map((p) => (
@@ -493,14 +496,14 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                   ))}
                 </select>
                 {errors.planId && (
-                  <span className="text-xs text-red-600 font-medium">{errors.planId}</span>
+                  <span className="text-[11px] text-red-600 font-medium">{errors.planId}</span>
                 )}
               </>
             )}
           </div>
 
-          {/* 3. صف واحد بعمودين متساويين: مرجع الهدف (SourceSelect بتحويل مضمّن) + الإدارة / القسم */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          {/* 3. صف واحد بعمودين متساويين: مرجع الهدف + الإدارة / القسم */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <SourceSelect
               id="goal-source-field"
               source={source}
@@ -515,9 +518,8 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
               autoFocusCustom={!isEditing}
             />
 
-            {/* الإدارة / القسم (حقل واحد موحّد: اختياري افتراضياً، وإلزامي فقط عند اختيار مرجع "الإدارة") */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="goal-department-select" className="text-sm font-semibold text-slate-700">
+              <label htmlFor="goal-department-select" className="text-xs font-semibold text-slate-700">
                 {isManagement ? 'الإدارة / القسم *' : 'الإدارة / القسم'}
               </label>
               <select
@@ -529,7 +531,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                   setDepartmentId(e.target.value);
                   if (errors.departmentId) setErrors((p) => ({ ...p, departmentId: '' }));
                 }}
-                className={`w-full h-10 px-3.5 border rounded-lg text-sm text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue ${
+                className={`w-full h-9 px-3 border rounded-lg text-[13px] text-ink bg-surface focus:outline-none focus:ring-[3px] focus:ring-brand-blue-light focus:border-brand-blue ${
                   errors.departmentId ? 'border-red-400' : 'border-slate-200'
                 }`}
               >
@@ -549,17 +551,18 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 )}
               </select>
               {errors.departmentId && (
-                <span className="text-xs text-red-600 font-medium">{errors.departmentId}</span>
+                <span className="text-[11px] text-red-600 font-medium">{errors.departmentId}</span>
               )}
             </div>
           </div>
 
           {/* 4. تاريخ البداية والنهاية (اختياري) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               type="date"
-              label="تاريخ البداية (اختياري)"
+              label="تاريخ البداية"
               value={startDate}
+              className="py-1.5 text-[13px]"
               onChange={(e) => {
                 setStartDate(e.target.value);
                 if (errors.dueDate) setErrors((p) => ({ ...p, dueDate: '' }));
@@ -567,9 +570,10 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             />
             <Input
               type="date"
-              label="تاريخ النهاية (اختياري)"
+              label="تاريخ النهاية"
               value={dueDate}
               error={errors.dueDate}
+              className="py-1.5 text-[13px]"
               onChange={(e) => {
                 setDueDate(e.target.value);
                 if (errors.dueDate) setErrors((p) => ({ ...p, dueDate: '' }));
@@ -578,12 +582,12 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
           </div>
 
           {/* 5. أزرار الحفظ والإلغاء */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
               disabled={Boolean(savingMode)}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200/80 transition-colors"
             >
               إلغاء
             </button>
@@ -592,18 +596,18 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 type="button"
                 disabled={Boolean(savingMode)}
                 onClick={() => triggerSave(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold text-brand-blue bg-brand-blue-light border border-brand-blue-border hover:bg-indigo-100 disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-brand-blue bg-brand-blue-light border border-brand-blue-border hover:bg-indigo-100 disabled:opacity-60 transition-colors"
               >
-                {savingMode === 'saveAndAdd' && <Loader2 size={14} className="animate-spin" />}
-                <span>حفظ وإضافة هدف آخر</span>
+                {savingMode === 'saveAndAdd' && <Loader2 size={13} className="animate-spin" />}
+                <span>حفظ وإضافة آخر</span>
               </button>
             )}
             <button
               type="submit"
               disabled={Boolean(savingMode)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-hover disabled:opacity-60 transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-hover disabled:opacity-60 transition-colors shadow-sm"
             >
-              {savingMode === 'save' && <Loader2 size={14} className="animate-spin" />}
+              {savingMode === 'save' && <Loader2 size={13} className="animate-spin" />}
               <span>حفظ</span>
             </button>
           </div>
@@ -611,6 +615,8 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       </div>
     </div>
   );
+
+  return isMounted ? createPortal(modalContent, document.body) : null;
 };
 
 export default GoalFormModal;

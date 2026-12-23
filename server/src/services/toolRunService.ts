@@ -239,6 +239,37 @@ export async function getToolRun(actor: Actor, id: string) {
   };
 }
 
+/** تعديل بيانات تعريف التحليل (العنوان/الملخص/القسم) دون الحاجة لإعادة إرسال الحمولة الكاملة */
+export async function updateToolRunMeta(
+  actor: Actor,
+  id: string,
+  input: { title?: string; summary?: string | null; departmentId?: string | null }
+) {
+  await getRunWithAccess(actor, id, "manage");
+
+  const data: Record<string, unknown> = {};
+  if (input.title !== undefined) {
+    const trimmed = input.title.trim();
+    if (!trimmed) throw ApiError.invalidInput("عنوان التحليل مطلوب.");
+    data.title = trimmed.slice(0, 150);
+  }
+  if (input.summary !== undefined) {
+    data.summary = input.summary ? input.summary.trim().slice(0, 300) : null;
+  }
+  if (input.departmentId !== undefined) {
+    const placement = await resolveProjectPlacement(actor, { departmentId: input.departmentId });
+    Object.assign(data, placement);
+  }
+
+  const updated = await prisma.toolRun.update({
+    where: { id },
+    data,
+    select: listSelect,
+  });
+
+  return present(actor, updated);
+}
+
 /** حذف مشروع — للمُنشئ ومن يملك «إدارة» والمالك/المشرفين */
 export async function deleteToolRun(actor: Actor, id: string) {
   await getRunWithAccess(actor, id, "manage");

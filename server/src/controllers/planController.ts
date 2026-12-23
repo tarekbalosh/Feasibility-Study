@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import * as planService from "../services/planService";
+import * as planDraftService from "../services/planDraftService";
 import * as sheetService from "../services/sheetService";
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
@@ -142,4 +143,32 @@ export const updateTask = asyncHandler(async (req: Request, res: Response) => {
 export const deleteTask = asyncHandler(async (req: Request, res: Response) => {
   const result = await planService.deleteTask(req.actor!, req.params.planId as string, req.params.taskId as string);
   res.status(200).json({ success: true, message: result.message });
+});
+
+// AI Operational Plan Draft
+export const generatePlanDraft = asyncHandler(async (req: Request, res: Response) => {
+  const draft = await planDraftService.generatePlanDraft(
+    req.actor!,
+    req.params.planId as string,
+    {
+      onlyEmptyGoals: req.body?.onlyEmptyGoals,
+      availableResources: req.body?.availableResources,
+      teamSkills: req.body?.teamSkills,
+      teamAvailability: req.body?.teamAvailability,
+    }
+  );
+  res.status(200).json({ success: true, data: draft });
+});
+
+export const applyPlanDraft = asyncHandler(async (req: Request, res: Response) => {
+  const result = await planDraftService.applyPlanDraft(
+    req.actor!,
+    req.params.planId as string,
+    req.body
+  );
+  res.status(201).json({
+    success: true,
+    message: `تم اعتماد وإضافة ${result.createdCount} مهمة إلى الخطة بنجاح.`,
+    data: result,
+  });
 });

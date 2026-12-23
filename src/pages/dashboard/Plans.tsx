@@ -4,12 +4,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { useProjects } from '@/hooks/useProjects';
-import { useToolRuns } from '@/hooks/useToolRuns';
+import { useToolRuns, useDeleteToolRun } from '@/hooks/useToolRuns';
 import { useDepartments } from '@/hooks/useDepartments';
-import { usePlanSheet } from '@/hooks/usePlans';
+import { usePlanSheet, useDeletePlan } from '@/hooks/usePlans';
 import { useOrgMembers } from '@/hooks/useOrg';
 import * as planService from '@/services/plan.service';
 import { AllPlansSheet } from '@/components/plans/AllPlansSheet';
+import { EditPlanModal } from '@/components/plans/EditPlanModal';
+import { EditToolRunModal } from '@/components/plans/EditToolRunModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import type { ToolRunSummary } from '@/types/toolRun';
 import { ToolRunCard } from '@/components/dashboard/ToolRunCard';
 import { ProjectCard, ProjectCardSkeleton } from '@/components/dashboard/ProjectCard';
 import { useAuth } from '@/context/AuthContext';
@@ -48,6 +52,30 @@ export default function Plans() {
   const [viewHydrated, setViewHydrated] = useState(false);
   const [sheetPage, setSheetPage] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<{ id: string; name: string } | null>(null);
+  const [deletingPlan, setDeletingPlan] = useState<{ id: string; name: string } | null>(null);
+  const [editingToolRun, setEditingToolRun] = useState<ToolRunSummary | null>(null);
+  const [deletingToolRun, setDeletingToolRun] = useState<ToolRunSummary | null>(null);
+  const deletePlan = useDeletePlan();
+  const deleteToolRun = useDeleteToolRun();
+
+  const handleConfirmDeletePlan = async () => {
+    if (!deletingPlan) return;
+    try {
+      await deletePlan.mutateAsync(deletingPlan.id);
+    } finally {
+      setDeletingPlan(null);
+    }
+  };
+
+  const handleConfirmDeleteToolRun = async () => {
+    if (!deletingToolRun) return;
+    try {
+      await deleteToolRun.mutateAsync(deletingToolRun.id);
+    } finally {
+      setDeletingToolRun(null);
+    }
+  };
 
   const [search, setSearch] = useState(() => (typeof router.query.search === 'string' ? router.query.search : ''));
   const [statusFilter, setStatusFilter] = useState(() => (typeof router.query.status === 'string' ? router.query.status : ''));
@@ -722,6 +750,10 @@ export default function Plans() {
               run={run}
               variant="plan"
               index={index}
+              onEditPlan={isAdmin ? (id, name) => setEditingPlan({ id, name }) : undefined}
+              onDeletePlan={isAdmin ? (id, name) => setDeletingPlan({ id, name }) : undefined}
+              onEditToolRun={(r) => setEditingToolRun(r)}
+              onDeleteToolRun={(r) => setDeletingToolRun(r)}
             />
           ))}
 
@@ -735,6 +767,56 @@ export default function Plans() {
           ))}
         </div>
       )}
+
+      {/* نافذة تعديل بيانات الخطة */}
+      <EditPlanModal
+        open={Boolean(editingPlan)}
+        planId={editingPlan?.id ?? null}
+        initialPlan={editingPlan ? { id: editingPlan.id, name: editingPlan.name } : null}
+        onClose={() => setEditingPlan(null)}
+      />
+
+      {/* نافذة تأكيد حذف الخطة */}
+      <ConfirmDialog
+        open={Boolean(deletingPlan)}
+        variant="danger"
+        title="حذف الخطة التشغيلية"
+        message={
+          <>
+            هل أنت متأكد من حذف الخطة «{deletingPlan?.name || 'هذه الخطة'}»؟ سيتم
+            حذف الخطة وأهدافها ومهامها نهائيًا.
+          </>
+        }
+        subMessage="ملاحظة: التحليلات والمشاريع المصدرية المرتبطة بهذه الخطة ستبقى محفوظة في القسم ولن تُحذف."
+        confirmLabel={deletePlan.isPending ? 'جارٍ الحذف...' : 'حذف الخطة'}
+        cancelLabel="إلغاء"
+        onConfirm={() => void handleConfirmDeletePlan()}
+        onCancel={() => setDeletingPlan(null)}
+      />
+
+      {/* نافذة تعديل بيانات التحليل / الخطة غير المرتبطة */}
+      <EditToolRunModal
+        open={Boolean(editingToolRun)}
+        run={editingToolRun}
+        onClose={() => setEditingToolRun(null)}
+      />
+
+      {/* نافذة تأكيد حذف التحليل / الخطة غير المرتبطة */}
+      <ConfirmDialog
+        open={Boolean(deletingToolRun)}
+        variant="danger"
+        title="حذف الخطة / التحليل"
+        message={
+          <>
+            هل أنت متأكد من حذف «{deletingToolRun?.title || 'هذا العنصر'}»؟ سيتم
+            حذف التحليل ومهامه المرتبطة نهائيًا.
+          </>
+        }
+        confirmLabel={deleteToolRun.isPending ? 'جارٍ الحذف...' : 'حذف'}
+        cancelLabel="إلغاء"
+        onConfirm={() => void handleConfirmDeleteToolRun()}
+        onCancel={() => setDeletingToolRun(null)}
+      />
     </DashboardLayout>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   User as UserIcon,
@@ -24,15 +25,54 @@ import * as workspaceService from '@/services/workspace.service';
 import type { Workspace } from '@/types/workspace';
 
 const QUICK_INDUSTRIES = ['تجاري', 'صناعي', 'خدمي', 'تقني', 'أخرى'];
+const CREATE_WS_DRAFT_KEY = 'enterplan_draft_create_workspace';
 
 export const UserProfileDropdown: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newWsName, setNewWsName] = useState('');
   const [newWsIndustry, setNewWsIndustry] = useState('');
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const raw = sessionStorage.getItem(CREATE_WS_DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { name?: string; industry?: string };
+        if (parsed.name || parsed.industry) {
+          setNewWsName(parsed.name || '');
+          setNewWsIndustry(parsed.industry || '');
+          setHasSavedDraft(true);
+        }
+      }
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, []);
+
+  // حفظ مسودة نموذج إنشاء مساحة العمل مؤقتاً حتى لا تضيع عند الإغلاق العرضي
+  useEffect(() => {
+    if (!isMounted) return;
+    try {
+      if (newWsName.trim() || newWsIndustry) {
+        sessionStorage.setItem(
+          CREATE_WS_DRAFT_KEY,
+          JSON.stringify({ name: newWsName, industry: newWsIndustry })
+        );
+        setHasSavedDraft(true);
+      } else {
+        sessionStorage.removeItem(CREATE_WS_DRAFT_KEY);
+        setHasSavedDraft(false);
+      }
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, [isMounted, newWsName, newWsIndustry]);
 
   const [editingWorkspace, setEditingWorkspace] = useState<Workspace | null>(null);
   const [editName, setEditName] = useState('');
@@ -48,7 +88,7 @@ export const UserProfileDropdown: React.FC = () => {
   const { user, logout } = useAuth();
   const { workspace, workspaces, switchWorkspace, setWorkspace, refresh } = useWorkspace();
 
-  // Close on click outside or escape key
+  // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -56,8 +96,23 @@ export const UserProfileDropdown: React.FC = () => {
       }
     };
 
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  // Close dropdown or any active modal on Escape key
+  useEffect(() => {
+    const anyModalOpen = isModalOpen || Boolean(editingWorkspace) || Boolean(deletingWorkspace);
+    if (!isOpen && !anyModalOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isCreating || isSavingEdit || isDeleting) return;
         setIsOpen(false);
         setIsModalOpen(false);
         setEditingWorkspace(null);
@@ -65,16 +120,11 @@ export const UserProfileDropdown: React.FC = () => {
       }
     };
 
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
-    }
-
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, isModalOpen, editingWorkspace, deletingWorkspace, isCreating, isSavingEdit, isDeleting]);
 
   const handleLogout = () => {
     setIsOpen(false);
@@ -119,6 +169,12 @@ export const UserProfileDropdown: React.FC = () => {
       setIsOpen(false);
       setNewWsName('');
       setNewWsIndustry('');
+      setHasSavedDraft(false);
+      try {
+        sessionStorage.removeItem(CREATE_WS_DRAFT_KEY);
+      } catch {
+        // تجاهل أخطاء التخزين
+      }
 
       await refresh();
       await switchWorkspace(result.workspace.id);
@@ -474,14 +530,30 @@ export const UserProfileDropdown: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Create Workspace Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-200 relative">
+      {/* Quick Create Workspace Modal — Portal to document.body so header backdrop-blur never clips it */}
+      {isMounted && isModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100] bg-slate-900/35 backdrop-blur-[2px] overflow-y-auto"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-workspace-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isCreating) setIsModalOpen(false);
+          }}
+        >
+          <div
+            className="flex min-h-full items-center justify-center p-4 py-8"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isCreating) setIsModalOpen(false);
+            }}
+          >
+          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100vh-4rem)] overflow-y-auto">
             
             <button
               type="button"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => !isCreating && setIsModalOpen(false)}
+              aria-label="إغلاق"
               className="absolute top-4 left-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             >
               <X size={20} />
@@ -492,7 +564,7 @@ export const UserProfileDropdown: React.FC = () => {
                 <Building2 size={22} />
               </div>
               <div>
-                <h3 className="font-bold text-lg text-gray-900 leading-tight">
+                <h3 id="create-workspace-modal-title" className="font-bold text-lg text-gray-900 leading-tight">
                   إنشاء مساحة عمل جديدة
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -500,6 +572,12 @@ export const UserProfileDropdown: React.FC = () => {
                 </p>
               </div>
             </div>
+
+            {hasSavedDraft && (
+              <p className="text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-1.5">
+                تم حفظ مدخلاتك السابقة تلقائيًا حتى لا تضيع.
+              </p>
+            )}
 
             <form onSubmit={handleCreateWorkspace} className="space-y-4 mt-5">
               <div>
@@ -586,16 +664,33 @@ export const UserProfileDropdown: React.FC = () => {
             </form>
 
           </div>
-        </div>
+          </div>
+        </div>,
+        document.body
       )}
 
-      {/* Edit Workspace Modal */}
-      {editingWorkspace && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-200 relative">
+      {/* Edit Workspace Modal — Portal to document.body */}
+      {isMounted && editingWorkspace && createPortal(
+        <div
+          className="fixed inset-0 z-[100] bg-slate-900/35 backdrop-blur-[2px] overflow-y-auto"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSavingEdit) setEditingWorkspace(null);
+          }}
+        >
+          <div
+            className="flex min-h-full items-center justify-center p-4 py-8"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isSavingEdit) setEditingWorkspace(null);
+            }}
+          >
+          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100vh-4rem)] overflow-y-auto">
             <button
               type="button"
-              onClick={() => setEditingWorkspace(null)}
+              onClick={() => !isSavingEdit && setEditingWorkspace(null)}
+              aria-label="إغلاق"
               className="absolute top-4 left-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             >
               <X size={20} />
@@ -687,13 +782,29 @@ export const UserProfileDropdown: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+          </div>
+        </div>,
+        document.body
       )}
 
-      {/* Delete Workspace Confirmation */}
-      {deletingWorkspace && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-sm w-full p-6 animate-in fade-in zoom-in-95 duration-200 relative text-center">
+      {/* Delete Workspace Confirmation — Portal to document.body */}
+      {isMounted && deletingWorkspace && createPortal(
+        <div
+          className="fixed inset-0 z-[100] bg-slate-900/35 backdrop-blur-[2px] overflow-y-auto"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeleting) setDeletingWorkspace(null);
+          }}
+        >
+          <div
+            className="flex min-h-full items-center justify-center p-4 py-8"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isDeleting) setDeletingWorkspace(null);
+            }}
+          >
+          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[360px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative text-center">
             <div className="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-3">
               <Trash2 size={22} />
             </div>
@@ -734,7 +845,9 @@ export const UserProfileDropdown: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+          </div>
+        </div>,
+        document.body
       )}
     </>
   );

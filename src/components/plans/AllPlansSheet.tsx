@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ExternalLink,
@@ -16,6 +17,11 @@ import {
 import { toast } from 'react-hot-toast';
 import api from '@/lib/axios';
 import { getToolStartPath } from '@/config/tools.registry';
+import {
+  appendReturnTo,
+  consumePlanReturnState,
+  savePlanReturnState,
+} from '@/utils/planReturnContext';
 import { useOrgMembers } from '@/hooks/useOrg';
 import { TaskFormModal, type TaskFormData } from '@/components/tasks/TaskFormModal';
 import { formatDate } from '@/utils/formatters';
@@ -99,8 +105,10 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
   isFetchingMore = false,
   stickyHeader,
 }) => {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [visibleRowLimit, setVisibleRowLimit] = useState(ROW_BATCH_SIZE);
+  const [highlightedRowKey, setHighlightedRowKey] = useState<string | null>(null);
   const [addTaskTarget, setAddTaskTarget] = useState<{
     goalId: string;
     goalTitle: string;
@@ -145,6 +153,36 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
     () => sliceRowsByGoalBoundary(rows, visibleRowLimit),
     [rows, visibleRowLimit]
   );
+
+  // استعادة موضع الصف والتمرير عند الرجوع من مرجع الهدف (SWOT / PEST / بورتر / الجدوى)
+  useEffect(() => {
+    if (!router.isReady || isLoading || rows.length === 0) return;
+    const saved = consumePlanReturnState(router.asPath);
+    if (!saved) return;
+
+    if (saved.rowKey) {
+      const targetIndex = rows.findIndex((r) => (r.goalId || r.rowId) === saved.rowKey);
+      if (targetIndex >= visibleRowLimit) {
+        setVisibleRowLimit(targetIndex + ROW_BATCH_SIZE);
+      }
+      setHighlightedRowKey(saved.rowKey);
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(
+          `[data-goal-row-key="${CSS.escape(saved.rowKey!)}"]`
+        );
+        if (el) {
+          el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        } else if (typeof saved.scrollY === 'number') {
+          window.scrollTo({ top: saved.scrollY, behavior: 'auto' });
+        }
+      }, 60);
+      window.setTimeout(() => setHighlightedRowKey(null), 2600);
+    } else if (typeof saved.scrollY === 'number') {
+      window.setTimeout(() => {
+        window.scrollTo({ top: saved.scrollY!, behavior: 'auto' });
+      }, 60);
+    }
+  }, [router.isReady, router.asPath, isLoading, rows, visibleRowLimit]);
 
   const hasDepartment = useMemo(
     () =>
@@ -191,7 +229,10 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
       r.sourceType !== 'custom' &&
       r.sourceRun?.id &&
       r.sourceRun?.toolSlug
-        ? `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`
+        ? appendReturnTo(
+            `${getToolStartPath(r.sourceRun.toolSlug)}?run=${r.sourceRun.id}`,
+            router.asPath
+          )
         : null;
 
     if (!refMeta && !detail) {
@@ -204,7 +245,14 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
           openHref ? (
             <Link
               href={openHref}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                savePlanReturnState({
+                  path: router.asPath,
+                  rowKey: r.goalId || r.rowId,
+                  scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                });
+              }}
               title={`فتح تحليل: ${detail || refMeta.text}`}
               className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold border hover:brightness-95 transition-all ${refMeta.cls}`}
             >
@@ -526,11 +574,17 @@ export const AllPlansSheet: React.FC<AllPlansSheetProps> = ({
                       : `/dashboard/plans/${r.planId}`;
                   const canEditPlan = Boolean(meta?.canEditContent ?? r.canEdit);
 
+                  const rowKey = r.goalId || r.rowId;
+                  const isHighlighted = highlightedRowKey === rowKey;
+
                   return (
                     <tr
                       key={`${r.planId}:${r.rowId}`}
+                      data-goal-row-key={rowKey}
                       style={{ backgroundColor: bg }}
-                      className={`${gs} hover:brightness-98 transition-all`}
+                      className={`${gs} hover:brightness-98 transition-all ${
+                        isHighlighted ? 'ring-2 ring-inset ring-brand-blue/60' : ''
+                      }`}
                     >
                       {span && (
                         <td

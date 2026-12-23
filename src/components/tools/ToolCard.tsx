@@ -16,6 +16,8 @@ interface ToolCardProps {
   /** تخطيط أفقي واسع عند عرض أداة واحدة منفردة */
   layout?: "vertical" | "horizontal"
   planId?: string
+  /** معطّلة من لوحة الأدمن — تبقى ظاهرة بشارة «غير متاحة» دون إمكانية الفتح */
+  disabled?: boolean
 }
 
 export const ToolCard: React.FC<ToolCardProps> = ({
@@ -24,11 +26,14 @@ export const ToolCard: React.FC<ToolCardProps> = ({
   compact = false,
   layout = "vertical",
   planId,
+  disabled = false,
 }) => {
   const Icon = tool.icon
   const isSoon = tool.status === "soon"
 
-  const statusBadge = isSoon ? (
+  const statusBadge = disabled ? (
+    <Badge variant="default">{TOOL_STATUS_LABELS.soon}</Badge>
+  ) : isSoon ? (
     <Badge variant="default">{TOOL_STATUS_LABELS.soon}</Badge>
   ) : tool.status === "beta" ? (
     <Badge variant="warning">{TOOL_STATUS_LABELS.beta}</Badge>
@@ -41,19 +46,15 @@ export const ToolCard: React.FC<ToolCardProps> = ({
     : getToolPath(tool.slug);
 
   if (layout === "horizontal") {
-    return (
-      <Link
-        href={toolHref}
-        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 rounded-xl"
-        style={{ animationDelay: `${index * 60}ms` }}
+    const horizontalCard = (
+      <Card
+        className={clsx(
+          "overflow-hidden",
+          disabled ? "opacity-75" : "card-hover-glow",
+          !disabled && isSoon && "opacity-90"
+        )}
       >
-        <Card
-          className={clsx(
-            "overflow-hidden card-hover-glow",
-            isSoon && "opacity-90"
-          )}
-        >
-          <div className="h-1.5 bg-brand-blue" />
+          <div className={clsx("h-1.5", disabled ? "bg-slate-300" : "bg-brand-blue")} />
 
           <div className="grid grid-cols-1 md:grid-cols-12">
             {/* العمود الأساسي: الهوية والوصف وزر البدء */}
@@ -62,9 +63,9 @@ export const ToolCard: React.FC<ToolCardProps> = ({
                 <div
                   className={clsx(
                     "w-12 h-12 rounded-lg flex items-center justify-center shrink-0 border",
-                    tool.accent.bg,
-                    tool.accent.border,
-                    tool.accent.text
+                    disabled
+                      ? "bg-slate-100 border-slate-200 text-slate-400"
+                      : clsx(tool.accent.bg, tool.accent.border, tool.accent.text)
                   )}
                 >
                   <Icon className="w-6 h-6" />
@@ -73,7 +74,10 @@ export const ToolCard: React.FC<ToolCardProps> = ({
               </div>
 
               <div className="flex flex-col gap-2">
-                <h3 className="text-xl sm:text-2xl font-bold text-ink group-hover:text-brand-blue transition-colors duration-150">
+                <h3 className={clsx(
+                  "text-xl sm:text-2xl font-bold transition-colors duration-150",
+                  disabled ? "text-slate-500" : "text-ink group-hover:text-brand-blue"
+                )}>
                   {tool.name}
                 </h3>
                 <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
@@ -100,13 +104,15 @@ export const ToolCard: React.FC<ToolCardProps> = ({
                 <span
                   className={clsx(
                     "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150",
-                    isSoon
+                    disabled || isSoon
                       ? "bg-surface-subtle text-ink-muted"
                       : "bg-brand-blue text-white group-hover:bg-brand-blue-hover"
                   )}
                 >
-                  <span>{isSoon ? "اعرف المزيد" : "ابدأ التحليل الآن"}</span>
-                  <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
+                  <span>{disabled ? TOOL_STATUS_LABELS.soon : isSoon ? "اعرف المزيد" : "ابدأ التحليل الآن"}</span>
+                  {!disabled && (
+                    <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
+                  )}
                 </span>
               </div>
             </div>
@@ -123,7 +129,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
                       key={highlight}
                       className="flex items-start gap-2.5 text-sm text-ink leading-snug"
                     >
-                      <span className="mt-1.5 w-2 h-2 rounded-full bg-brand-blue shrink-0" />
+                      <span className={clsx("mt-1.5 w-2 h-2 rounded-full shrink-0", disabled ? "bg-slate-300" : "bg-brand-blue")} />
                       <span>{highlight}</span>
                     </li>
                   ))}
@@ -131,8 +137,128 @@ export const ToolCard: React.FC<ToolCardProps> = ({
               </div>
             )}
           </div>
-        </Card>
+      </Card>
+    )
+
+    if (disabled) {
+      return (
+        <div
+          aria-disabled="true"
+          className="block cursor-not-allowed select-none rounded-xl"
+          style={{ animationDelay: `${index * 60}ms` }}
+        >
+          {horizontalCard}
+        </div>
+      )
+    }
+
+    return (
+      <Link
+        href={toolHref}
+        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 rounded-xl"
+        style={{ animationDelay: `${index * 60}ms` }}
+      >
+        {horizontalCard}
       </Link>
+    )
+  }
+
+  const verticalCard = (
+    <Card
+      className={clsx(
+        "h-full flex flex-col overflow-hidden",
+        disabled ? "opacity-75" : "card-hover-glow",
+        !disabled && isSoon && "opacity-90"
+      )}
+    >
+      {/* شريط لوني علوي */}
+      <div className={clsx("h-1.5", disabled ? "bg-slate-300" : clsx("bg-gradient-to-l", tool.accent.gradient))} />
+
+      <div className="p-6 flex flex-col gap-4 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div
+            className={clsx(
+              "w-12 h-12 rounded-lg flex items-center justify-center shrink-0 border",
+              disabled
+                ? "bg-slate-100 border-slate-200 text-slate-400"
+                : clsx(tool.accent.bg, tool.accent.border, tool.accent.text)
+            )}
+          >
+            <Icon className="w-6 h-6" />
+          </div>
+          {statusBadge}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h3 className={clsx(
+            "text-lg font-bold transition-colors duration-150",
+            disabled ? "text-slate-500" : "text-slate-900 group-hover:text-indigo-600"
+          )}>
+            {tool.name}
+          </h3>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            {tool.shortDescription}
+          </p>
+        </div>
+
+        {!compact && tool.highlights && tool.highlights.length > 0 && (
+          <ul className="flex flex-col gap-1.5 mt-1">
+            {tool.highlights.map((highlight) => (
+              <li
+                key={highlight}
+                className="flex items-center gap-2 text-xs text-slate-500"
+              >
+                <span
+                  className={clsx(
+                    "w-1.5 h-1.5 rounded-full shrink-0",
+                    disabled ? "bg-slate-300" : tool.accent.dot
+                  )}
+                />
+                {highlight}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* تذييل البطاقة */}
+        <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 text-xs text-slate-400">
+            {tool.estimatedMinutes && (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                {tool.estimatedMinutes} دقائق
+              </span>
+            )}
+            {tool.requiresAuth && (
+              <span className="inline-flex items-center gap-1">
+                <Lock className="w-3.5 h-3.5" />
+                يتطلب حساباً
+              </span>
+            )}
+          </div>
+          <span
+            className={clsx(
+              "inline-flex items-center gap-1 text-sm font-semibold transition-transform duration-150",
+              disabled ? "text-slate-400" : isSoon ? "text-slate-400 group-hover:-translate-x-1" : clsx(tool.accent.text, "group-hover:-translate-x-1")
+            )}
+          >
+            {disabled ? TOOL_STATUS_LABELS.soon : isSoon ? "اعرف المزيد" : "ابدأ الآن"}
+            {!disabled && <ArrowLeft className="w-4 h-4" />}
+          </span>
+        </div>
+      </div>
+    </Card>
+  )
+
+  if (disabled) {
+    return (
+      <div
+        aria-disabled="true"
+        className="block h-full cursor-not-allowed select-none rounded-xl"
+        style={{ animationDelay: `${index * 60}ms` }}
+      >
+        {verticalCard}
+      </div>
     )
   }
 
@@ -142,86 +268,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
       className="group block h-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-xl"
       style={{ animationDelay: `${index * 60}ms` }}
     >
-      <Card
-        className={clsx(
-          "h-full flex flex-col overflow-hidden card-hover-glow",
-          isSoon && "opacity-90"
-        )}
-      >
-        {/* شريط لوني علوي */}
-        <div className={clsx("h-1.5 bg-gradient-to-l", tool.accent.gradient)} />
-
-        <div className="p-6 flex flex-col gap-4 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div
-              className={clsx(
-                "w-12 h-12 rounded-lg flex items-center justify-center shrink-0 border",
-                tool.accent.bg,
-                tool.accent.border,
-                tool.accent.text
-              )}
-            >
-              <Icon className="w-6 h-6" />
-            </div>
-            {statusBadge}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors duration-150">
-              {tool.name}
-            </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {tool.shortDescription}
-            </p>
-          </div>
-
-          {!compact && tool.highlights && tool.highlights.length > 0 && (
-            <ul className="flex flex-col gap-1.5 mt-1">
-              {tool.highlights.map((highlight) => (
-                <li
-                  key={highlight}
-                  className="flex items-center gap-2 text-xs text-slate-500"
-                >
-                  <span
-                    className={clsx(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
-                      tool.accent.dot
-                    )}
-                  />
-                  {highlight}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* تذييل البطاقة */}
-          <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-xs text-slate-400">
-              {tool.estimatedMinutes && (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  {tool.estimatedMinutes} دقائق
-                </span>
-              )}
-              {tool.requiresAuth && (
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5" />
-                  يتطلب حساباً
-                </span>
-              )}
-            </div>
-            <span
-              className={clsx(
-                "inline-flex items-center gap-1 text-sm font-semibold transition-transform duration-150 group-hover:-translate-x-1",
-                isSoon ? "text-slate-400" : tool.accent.text
-              )}
-            >
-              {isSoon ? "اعرف المزيد" : "ابدأ الآن"}
-              <ArrowLeft className="w-4 h-4" />
-            </span>
-          </div>
-        </div>
-      </Card>
+      {verticalCard}
     </Link>
   )
 }

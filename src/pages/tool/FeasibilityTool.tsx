@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Home } from 'lucide-react';
+import { useRouter } from 'next/router';
+import { ArrowRight } from 'lucide-react';
+import { getReturnLabel, sanitizeReturnTo } from '@/utils/planReturnContext';
 import { FeasibilityProvider, useFeasibilityTool } from '@/hooks/useFeasibilityTool';
 import { useAuth } from '@/context/AuthContext';
 import { StepIndicator } from '@/components/tool/StepIndicator';
@@ -102,10 +104,15 @@ const WizardContent = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [hideButtons, disableNext, nextStep]);
 
+  const router = useRouter();
+  const returnTo = sanitizeReturnTo(router.query.returnTo);
+  const backHref = returnTo || '/dashboard/Overview';
+  const backLabel = getReturnLabel(returnTo);
+
   return (
-    <div className="bg-gray-50 min-h-screen py-6 sm:py-12 px-3 sm:px-6 lg:px-8 font-sans" dir="rtl">
+    <div className="py-2 sm:py-4 font-sans" dir="rtl">
       <Head>
-        <title>أداة دراسة الجدوى الذكية</title>
+        <title>أداة دراسة الجدوى الذكية | Enterplan</title>
         <meta name="description" content="أداة متعددة الخطوات لإنشاء دراسة جدوى مبدئية" />
       </Head>
 
@@ -113,11 +120,11 @@ const WizardContent = () => {
         <div className="text-center mb-10 print:hidden">
           <div className="flex justify-start mb-4">
             <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-primary-600 transition-colors"
+              href={backHref}
+              className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-brand-blue transition-colors"
             >
-              <Home className="w-4 h-4" />
-              العودة للصفحة الرئيسية
+              <ArrowRight className="w-4 h-4" />
+              <span>{backLabel}</span>
             </Link>
           </div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3">أداة دراسة الجدوى الذكية</h1>

@@ -155,7 +155,7 @@ export const IntersectionStrategiesTab: React.FC<IntersectionStrategiesTabProps>
                 <textarea
                   value={newValue}
                   onChange={(e) => setNewValue(e.target.value)}
-                  placeholder="اكتب الاستراتيجية الجديدة هنا..."
+                  placeholder="اكتب الهدف الجديد وفق استراتيجية التقاطع هنا..."
                   className="w-full text-sm p-2 border border-sky-300 rounded-md focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none resize-none bg-white"
                   rows={2}
                   autoFocus
@@ -181,7 +181,7 @@ export const IntersectionStrategiesTab: React.FC<IntersectionStrategiesTabProps>
                 onClick={() => handleAddClick(groupKey)}
                 className="mt-2 flex items-center justify-center gap-1.5 w-full py-2 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-white/50 transition-all text-xs font-semibold"
               >
-                <Plus className="w-4 h-4" /> إضافة استراتيجية جديدة
+                <Plus className="w-4 h-4" /> إضافة هدف جديد وفق استراتيجية التقاطع
               </button>
             )}
             </div>

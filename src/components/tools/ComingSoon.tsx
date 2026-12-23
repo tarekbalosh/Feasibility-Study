@@ -38,7 +38,7 @@ export const ComingSoon: React.FC<ComingSoonProps> = ({
           </div>
 
           <div className="flex flex-col items-center gap-3">
-            <Badge variant="default">قريباً</Badge>
+            <Badge variant="default">قريبًا</Badge>
             <h2 className="text-2xl font-bold text-slate-900">{tool.name}</h2>
             <p className="text-slate-600 leading-relaxed max-w-2xl">
               {tool.longDescription}

@@ -112,7 +112,7 @@ export async function verifyMailboxSmtp(
           case 0: {
             // Server greeting — expect 220
             if (response.startsWith('220')) {
-              socket.write('EHLO verify.feasibility-suite.com\r\n');
+              socket.write('EHLO verify.enterplan.io\r\n');
               step++;
             } else {
               finish('unknown');
@@ -122,7 +122,7 @@ export async function verifyMailboxSmtp(
           case 1: {
             // EHLO response — expect 250
             if (response.includes('250')) {
-              socket.write('MAIL FROM:<noreply@feasibility-suite.com>\r\n');
+              socket.write('MAIL FROM:<noreply@enterplan.io>\r\n');
               step++;
             } else {
               finish('unknown');

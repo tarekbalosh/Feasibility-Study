@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Check, ListChecks, Loader2, Pencil, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, ListChecks, Loader2, Pencil, Sparkles, X } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import api from "@/lib/axios";
@@ -15,6 +15,7 @@ interface ReviewGoalsSectionProps {
   smartifiedGoals: Record<string, string>;
   setSmartifiedGoals: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onUpdateGoalText?: (meta: GoalEditMeta, oldText: string, newText: string) => void;
+  onContinueAsIs?: () => void;
 }
 
 const QUADRANT_PREFIX: Record<SwotQuadrantKey, string> = {
@@ -42,6 +43,7 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
   smartifiedGoals,
   setSmartifiedGoals,
   onUpdateGoalText,
+  onContinueAsIs,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [editingGoalKey, setEditingGoalKey] = useState<string | null>(null);
@@ -500,28 +502,71 @@ export const ReviewGoalsSection: React.FC<ReviewGoalsSectionProps> = ({
         {renderGoalsTable(traditionalGoals, "الأهداف التقليدية", 0)}
         {renderGoalsTable(intersectionGoals, "الأهداف التقاطعية", traditionalGoals.length)}
 
-        {/* زر صياغة الأهداف بطريقة SMART */}
-        <div className="w-full flex justify-end mt-2 mb-4">
-          <button
-            id="smart-goals-generate-btn"
-            type="button"
-            onClick={handleGenerateSmart}
-            disabled={isGenerating}
-            className="py-3.5 px-10 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base rounded-full transition-all duration-300 shadow-[0_10px_30px_-10px_rgba(84,82,246,0.8)] hover:shadow-[0_15px_35px_-10px_rgba(84,82,246,0.9)] hover:-translate-y-0.5 focus:ring-4 focus:ring-[#1A4BE6]/30 focus:outline-none flex justify-center items-center gap-2.5"
-          >
-            {isGenerating ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                جارٍ التوليد...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-5 h-5" strokeWidth={2.5} />
-                صياغة الأهداف بطريقة SMART
-              </>
-            )}
-          </button>
-        </div>
+        {/* قسم التوجيه لصياغة الأهداف بطريقة SMART — مفصول بصريًا عن زر التالي أسفل الصفحة */}
+        {allGoalsList.length > 0 && (
+          <div className="my-6 rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-indigo-50/70 to-white p-6 sm:p-7 text-center shadow-sm">
+            <div className="mx-auto max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100/80 border border-indigo-200 px-3 py-1 text-xs font-bold text-indigo-700">
+                <Sparkles className="w-3.5 h-3.5" />
+                توصية هامة قبل إعداد الخطة التشغيلية
+              </div>
+              <p className="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+                ننصح بشدة بصياغة الأهداف بطريقة SMART حتى تكون قابلة للقياس ومحددة بموعد
+              </p>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto">
+              <button
+                id="smart-goals-generate-btn"
+                type="button"
+                onClick={handleGenerateSmart}
+                disabled={isGenerating}
+                className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-[#1A4BE6] bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-4 text-white text-sm font-bold shadow-sm transition-all"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>جارٍ الصياغة...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-5 h-5" />
+                    <span>صياغة بالذكاء الاصطناعي</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const first = allGoalsList[0];
+                  if (!first) return;
+                  if (smartifiedGoals[first.goal]) {
+                    startEditSmartGoal(first.goal, smartifiedGoals[first.goal]);
+                  } else {
+                    startEditRawGoal(first.id, first.goal);
+                  }
+                  toast("يمكنك تعديل أي هدف مباشرة بالضغط على أيقونة التعديل بجانبه.");
+                }}
+                className="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-indigo-300 px-4 py-4 text-slate-800 text-sm font-bold shadow-2xs transition-all"
+              >
+                <Pencil className="w-5 h-5 text-indigo-600" />
+                <span>صياغة يدويًا</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (onContinueAsIs) onContinueAsIs();
+                }}
+                className="flex flex-col items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 hover:border-amber-300 px-4 py-4 text-amber-900 text-xs sm:text-sm font-bold shadow-2xs transition-all leading-snug"
+              >
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span>المتابعة بالأهداف كما هي (لا ننصح بذلك)</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
     </>

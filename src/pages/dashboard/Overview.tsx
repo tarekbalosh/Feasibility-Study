@@ -210,6 +210,14 @@ export default function Overview() {
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-gray-900">الخطط التشغيلية النشطة</h2>
+              {plans.length > 0 && (
+                <Link
+                  href="/dashboard/Plans"
+                  className="text-sm font-medium text-indigo-600 hover:underline"
+                >
+                  عرض جميع الخطط
+                </Link>
+              )}
             </div>
             {plans.length === 0 ? (
               <EmptyState 

@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react"
 import Head from "next/head"
 import Link from "next/link"
 import { useRouter } from "next/router"
-import { Grid2x2, Loader2 } from "lucide-react"
+import { ArrowRight, Grid2x2, Loader2 } from "lucide-react"
+import { appendReturnTo, getReturnLabel, sanitizeReturnTo } from "@/utils/planReturnContext"
 import { useSwotTool } from "@/hooks/useSwotTool"
 import { SwotForm } from "@/components/tools/swot/SwotForm"
 import { SwotResult } from "@/components/tools/swot/SwotResult"
@@ -90,8 +91,6 @@ const SaveStatus: React.FC<{ state: "idle" | "saving" | "saved" | "error" }> = (
   )
 }
 
-import { Breadcrumb } from "@/components/Breadcrumb"
-
 /**
  * أداة تحليل SWOT — تُحمّل عبر سجلّ الأدوات على المسار
  * /tools/swot/start
@@ -135,6 +134,9 @@ export const SwotTool: React.FC = () => {
 
   // ── فتح تحليل محفوظ قادم من لوحة التحكم (/tools/swot/start?run=...) ──
   const router = useRouter()
+  const returnTo = sanitizeReturnTo(router.query.returnTo)
+  const backHref = returnTo || "/dashboard/Overview"
+  const backLabel = getReturnLabel(returnTo)
   const loadedRunRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -169,28 +171,12 @@ export const SwotTool: React.FC = () => {
       toast.error("تعذّر حفظ التحليل للانتقال إلى صفحة الاستراتيجيات. يرجى المحاولة مرة أخرى.")
       return
     }
-    await router.push(`/tools/swot/${id}/strategies`)
-  }
-
-  let currentPhaseLabel = ""
-  switch (phase) {
-    case "form":
-      currentPhaseLabel = "إعداد المدخلات"
-      break
-    case "selection":
-      currentPhaseLabel = "تحديد البنود"
-      break
-    case "generating":
-      currentPhaseLabel = "توليد التحليل"
-      break
-    case "result":
-      currentPhaseLabel = "النتائج"
-      break
+    await router.push(appendReturnTo(`/tools/swot/${id}/strategies`, returnTo))
   }
 
   return (
     <div
-      className="bg-gray-50 min-h-screen py-6 sm:py-12 px-3 sm:px-6 lg:px-8"
+      className="py-2 sm:py-4"
       dir="rtl"
     >
       <Head>
@@ -202,10 +188,8 @@ export const SwotTool: React.FC = () => {
       </Head>
 
       <div className="max-w-5xl mx-auto">
-        <Breadcrumb appendItems={[{ label: currentPhaseLabel }]} />
-        
         {/* الترويسة */}
-        <div className="text-center mb-10 print:hidden mt-4">
+        <div className="text-center mb-10 print:hidden mt-2">
           <div className="flex items-center justify-center gap-3 mb-3">
             <span className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center">
               <Grid2x2 className="w-6 h-6" />
@@ -218,10 +202,11 @@ export const SwotTool: React.FC = () => {
             صِف مشروعك، وسنبني لك مصفوفة رباعية واستراتيجيات عملية مستخرجة منها.
           </p>
           <Link
-            href="/"
+            href={backHref}
             className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-sky-600 hover:border-sky-200 transition-all shadow-sm"
           >
-            العودة إلى الصفحة الرئيسية
+            <ArrowRight className="w-4 h-4 shrink-0" />
+            <span>{backLabel}</span>
           </Link>
         </div>
 
@@ -230,6 +215,7 @@ export const SwotTool: React.FC = () => {
             currentStep="results"
             analysisId={savedRunId}
             canAccessGoals={Boolean(analysis.strategiesReviewed)}
+            returnTo={returnTo}
           />
         )}
 

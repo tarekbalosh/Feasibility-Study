@@ -1,15 +1,16 @@
 import React from "react"
 import Head from "next/head"
 import Link from "next/link"
-import { AlertCircle, Grid2x2, Loader2 } from "lucide-react"
-import { Breadcrumb } from "@/components/Breadcrumb"
+import { AlertCircle, ArrowRight, Grid2x2, Loader2 } from "lucide-react"
 import { SwotFlowStepper, type SwotFlowStep } from "./SwotFlowStepper"
+import { appendReturnTo, getReturnLabel } from "@/utils/planReturnContext"
 
 interface SwotPageShellProps {
   title: string
   currentStep: SwotFlowStep
   analysisId?: string | null
   canAccessGoals?: boolean
+  returnTo?: string | null
   isLoading?: boolean
   error?: string | null
   notice?: string | null
@@ -21,14 +22,18 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
   currentStep,
   analysisId,
   canAccessGoals = false,
+  returnTo = null,
   isLoading = false,
   error = null,
   notice = null,
   children,
 }) => {
+  const backHref = returnTo || "/dashboard/Overview"
+  const backLabel = getReturnLabel(returnTo)
+
   return (
     <div
-      className="bg-gray-50 min-h-screen py-6 sm:py-12 px-3 sm:px-6 lg:px-8"
+      className="py-2 sm:py-4"
       dir="rtl"
     >
       <Head>
@@ -37,10 +42,8 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
       </Head>
 
       <div className="max-w-5xl mx-auto">
-        <Breadcrumb />
-
         {/* الترويسة */}
-        <div className="text-center mb-8 print:hidden mt-4">
+        <div className="text-center mb-8 print:hidden mt-2">
           <div className="flex items-center justify-center gap-3 mb-3">
             <span className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center">
               <Grid2x2 className="w-6 h-6" />
@@ -52,12 +55,22 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
           <p className="text-slate-500 text-base sm:text-lg">
             صِف مشروعك، وسنبني لك مصفوفة رباعية واستراتيجيات عملية مستخرجة منها.
           </p>
+          {returnTo && (
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-sky-600 hover:border-sky-200 transition-all shadow-sm"
+            >
+              <ArrowRight className="w-4 h-4 shrink-0" />
+              <span>{backLabel}</span>
+            </Link>
+          )}
         </div>
 
         <SwotFlowStepper
           currentStep={currentStep}
           analysisId={analysisId}
           canAccessGoals={canAccessGoals}
+          returnTo={returnTo}
         />
 
         {notice && (
@@ -87,7 +100,7 @@ export const SwotPageShell: React.FC<SwotPageShellProps> = ({
                 {error}
               </p>
               <Link
-                href="/tools/swot/start"
+                href={appendReturnTo("/tools/swot/start", returnTo)}
                 className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition-colors"
               >
                 العودة إلى أداة SWOT

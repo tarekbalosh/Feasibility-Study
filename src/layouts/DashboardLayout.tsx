@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Loader2, LogOut, Menu, MessageSquareHeart, X } from 'lucide-react';
+import { Loader2, LogOut, Menu, MessageSquareHeart, PanelRightClose, PanelRightOpen, X } from 'lucide-react';
 import { EnterplanLogo } from '@/components/brand/EnterplanLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -9,6 +9,8 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { UserProfileDropdown } from '@/components/dashboard/UserProfileDropdown';
 import { SidebarNav } from '@/components/dashboard/SidebarNav';
 import { FeedbackModal } from '@/components/dashboard/FeedbackModal';
+
+const SIDEBAR_COLLAPSED_KEY = 'dashboard_sidebar_collapsed';
 
 export const DashboardLayout = ({
   children,
@@ -19,9 +21,32 @@ export const DashboardLayout = ({
 }) => {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const { logout, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { workspace } = useWorkspace();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      if (saved === 'true') setIsSidebarCollapsed(true);
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // تجاهل أخطاء التخزين
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (isAuthLoading || !router.isReady) return;
@@ -52,11 +77,25 @@ export const DashboardLayout = ({
     <div className="min-h-screen bg-canvas flex" dir="rtl">
       
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-surface border-l border-line fixed right-0 top-0 h-full z-30">
-        <div className="h-16 px-5 flex items-center border-b border-line">
+      <aside
+        className={`hidden md:flex flex-col w-64 bg-surface border-l border-line fixed right-0 top-0 h-full z-30 transition-transform duration-200 ease-in-out ${
+          isSidebarCollapsed ? 'translate-x-full pointer-events-none' : 'translate-x-0'
+        }`}
+        aria-hidden={isSidebarCollapsed}
+      >
+        <div className="h-16 px-4 flex items-center justify-between border-b border-line gap-2">
           <Link href="/dashboard/Overview" aria-label="Enterplan — لوحة القيادة" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25">
             <EnterplanLogo size={26} />
           </Link>
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            title="طي القائمة الجانبية"
+            aria-label="طي القائمة الجانبية"
+            className="p-1.5 rounded-lg text-ink-secondary hover:text-ink hover:bg-surface-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 shrink-0"
+          >
+            <PanelRightClose size={18} />
+          </button>
         </div>
 
         <div className="flex-1 px-3 py-4 overflow-y-auto">
@@ -121,9 +160,32 @@ export const DashboardLayout = ({
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 w-full overflow-x-clip md:mr-64 pb-20 md:pb-0 min-h-screen flex flex-col">
+      <main
+        className={`flex-1 min-w-0 w-full overflow-x-clip pb-20 md:pb-0 min-h-screen flex flex-col transition-[margin] duration-200 ease-in-out ${
+          isSidebarCollapsed ? 'md:mr-0' : 'md:mr-64'
+        }`}
+      >
         {/* Header */}
-        <header className="bg-surface/90 backdrop-blur-md border-b border-line sticky top-0 z-40 px-4 md:px-8 h-16 flex items-center justify-between">
+        <header className="bg-surface/90 backdrop-blur-md border-b border-line sticky top-0 z-40 px-4 md:px-8 h-16 flex items-center justify-between gap-2">
+          {/* Desktop reopen sidebar button when collapsed */}
+          {isSidebarCollapsed && (
+            <div className="hidden md:flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                title="فتح القائمة الجانبية"
+                aria-label="فتح القائمة الجانبية"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:bg-surface-subtle text-ink-secondary hover:text-ink text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
+              >
+                <PanelRightOpen size={18} />
+                <span>القائمة</span>
+              </button>
+              <Link href="/dashboard/Overview" aria-label="Enterplan — لوحة القيادة" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25">
+                <EnterplanLogo size={24} />
+              </Link>
+            </div>
+          )}
+
           <div className="md:hidden flex items-center gap-2">
             <Link href="/dashboard/Overview" className="flex items-center shrink-0" aria-label="Enterplan — لوحة القيادة">
               <EnterplanLogo variant="mark" size={26} />
@@ -148,8 +210,8 @@ export const DashboardLayout = ({
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
-              title="شاركنا رأيك وتقييمك عن المنصة"
-              aria-label="إرسال تقييم وملاحظات عن المنصة"
+              title="رأيك يهمنا"
+              aria-label="رأيك يهمنا"
               className="feedback-cta-btn group relative overflow-hidden inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-gradient-to-l from-indigo-50 via-brand-blue-light to-sky-50 hover:from-brand-blue hover:to-indigo-600 text-brand-blue hover:text-white border border-brand-blue/30 hover:border-brand-blue text-xs font-bold shadow-xs hover:shadow-md transition-all duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
             >
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
@@ -160,7 +222,7 @@ export const DashboardLayout = ({
                 size={16}
                 className="shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
               />
-              <span className="hidden sm:inline">رأيك يهمنا</span>
+              <span className="hidden sm:inline text-ink group-hover:text-white transition-colors">رأيك يهمنا</span>
             </button>
             <UserProfileDropdown />
             <button
@@ -176,7 +238,7 @@ export const DashboardLayout = ({
         {/* Page Content */}
         <div className="flex-1 p-4 md:p-8 animate-in fade-in duration-500 max-w-7xl mx-auto w-full">
           {/* Breadcrumb Navigation */}
-          <Breadcrumb overrides={breadcrumbOverrides} />
+          <Breadcrumb overrides={breadcrumbOverrides} inWorkspace />
           {children}
         </div>
       </main>

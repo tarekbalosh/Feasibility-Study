@@ -874,9 +874,9 @@ model AuthOtp {
 // ——————————————————————————————————————————————
 model PlatformFeedback {
   id          String   @id @default(uuid())
-  userId      String   @map("user_id")
+  userId      String?  @map("user_id")
   workspaceId String?  @map("workspace_id")
-  rating      Int
+  rating      Int?
   category    String   @default("general") // general | improvement | feature | bug
   comment     String?
   suggestions String?
@@ -885,7 +885,7 @@ model PlatformFeedback {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])

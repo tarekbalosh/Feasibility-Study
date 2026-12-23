@@ -45,7 +45,7 @@ async function sendBrevoEmail(
 
   const payload: Record<string, unknown> = {
     sender: {
-      name: env.MAIL_FROM_NAME,
+      name: env.MAIL_FROM_NAME?.trim() || "Enterplan",
       email: env.MAIL_FROM,
     },
     to: [
@@ -117,13 +117,14 @@ export async function sendWorkspaceInviteEmail(params: {
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #4f46e5; padding: 20px; text-align: center;">
+        <p style="color: rgba(255,255,255,0.85); margin: 0 0 6px 0; font-size: 13px; font-weight: bold; letter-spacing: 0.5px;">Enterplan</p>
         <h1 style="color: white; margin: 0; font-size: 24px;">دعوة للانضمام إلى مساحة عمل</h1>
       </div>
       <div style="padding: 30px;">
         <p style="font-size: 16px;">مرحباً،</p>
         <p style="font-size: 16px;">
           دعاك <strong>${inviterName}</strong> للانضمام إلى مساحة العمل
-          <strong>«${workspaceName}»</strong> على منصة Feasibility Suite بصفة <strong>${roleLabel}</strong>.
+          <strong>«${workspaceName}»</strong> على منصة Enterplan بصفة <strong>${roleLabel}</strong>.
         </p>
         <p style="font-size: 16px;">اضغط الزر أدناه لقبول الدعوة والبدء في استخدام أدوات المنصة مع فريقك:</p>
         <div style="text-align: center; margin: 30px 0;">
@@ -139,7 +140,7 @@ export async function sendWorkspaceInviteEmail(params: {
         </p>
       </div>
       <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
-        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+        &copy; ${new Date().getFullYear()} Enterplan. جميع الحقوق محفوظة.
       </div>
     </div>
   `;
@@ -147,7 +148,7 @@ export async function sendWorkspaceInviteEmail(params: {
   return await sendBrevoEmail(
     email,
     email,
-    `تمت دعوتك للانضمام إلى مساحة عمل «${workspaceName}» على Feasibility Suite`,
+    `تمت دعوتك للانضمام إلى مساحة عمل «${workspaceName}» على Enterplan`,
     htmlContent
   );
 }
@@ -177,11 +178,12 @@ export async function sendLoginOtpEmail(
   const htmlContent = `
     <div dir="rtl" style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #4f46e5; padding: 20px; text-align: center;">
+        <p style="color: rgba(255,255,255,0.85); margin: 0 0 6px 0; font-size: 13px; font-weight: bold; letter-spacing: 0.5px;">Enterplan</p>
         <h1 style="color: white; margin: 0; font-size: 22px;">رمز التحقق</h1>
       </div>
       <div style="padding: 30px;">
         <p style="font-size: 16px;">${greeting}</p>
-        <p style="font-size: 16px;">استخدم الرمز التالي لإكمال تسجيل الدخول:</p>
+        <p style="font-size: 16px;">استخدم الرمز التالي لإكمال تسجيل الدخول إلى <strong>Enterplan</strong>:</p>
         <div dir="ltr" style="text-align: center; margin: 28px 0; padding: 18px; background-color: #f8fafc; border: 1px dashed #c7d2fe; border-radius: 10px;">
           <span style="font-family: 'Courier New', monospace; font-size: 40px; font-weight: bold; letter-spacing: 8px; color: #1e1b4b;">${spacedCode}</span>
         </div>
@@ -191,13 +193,13 @@ export async function sendLoginOtpEmail(
         </p>
       </div>
       <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
-        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+        &copy; ${new Date().getFullYear()} Enterplan. جميع الحقوق محفوظة.
       </div>
     </div>
   `;
 
   const textContent = [
-    "رمز التحقق الخاص بك:",
+    "رمز التحقق الخاص بك في Enterplan:",
     code,
     "",
     `صالح لمدة ${validMinutes} دقائق ويُستخدم مرة واحدة فقط.`,
@@ -207,7 +209,7 @@ export async function sendLoginOtpEmail(
   return await sendBrevoEmail(
     email,
     name || email,
-    "رمز التحقق لتسجيل الدخول - Feasibility Suite",
+    "رمز التحقق لتسجيل الدخول إلى Enterplan",
     htmlContent,
     textContent
   );
@@ -232,6 +234,7 @@ export async function sendTaskAssignedEmail(params: {
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #059669; padding: 20px; text-align: center;">
+        <p style="color: rgba(255,255,255,0.85); margin: 0 0 6px 0; font-size: 13px; font-weight: bold; letter-spacing: 0.5px;">Enterplan</p>
         <h1 style="color: white; margin: 0; font-size: 22px;">تم إسناد مهمة جديدة إليك</h1>
       </div>
       <div style="padding: 28px;">
@@ -250,7 +253,7 @@ export async function sendTaskAssignedEmail(params: {
         </div>
       </div>
       <div style="background-color: #f9fafb; padding: 15px; text-align: center; font-size: 12px; color: #666;">
-        &copy; ${new Date().getFullYear()} Feasibility Suite. جميع الحقوق محفوظة.
+        &copy; ${new Date().getFullYear()} Enterplan. جميع الحقوق محفوظة.
       </div>
     </div>
   `;
@@ -258,7 +261,7 @@ export async function sendTaskAssignedEmail(params: {
   return await sendBrevoEmail(
     email,
     assigneeName || email,
-    `مهمة جديدة مسندة إليك: ${taskTitle}`,
+    `Enterplan — مهمة جديدة مسندة إليك: ${taskTitle}`,
     htmlContent
   );
 }

@@ -1,10 +1,8 @@
 import React from "react"
-import { Mail, MapPin, Phone } from "lucide-react"
+import { Mail, MapPin } from "lucide-react"
 
-const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@enterplan.io"
-const SUPPORT_PHONE =
-  process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+60 3-4270 8400"
+export const SUPPORT_EMAIL =
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@entrplan.com"
 
 /** قنوات الاتصال الرسمية — مصدر واحد تقرأ منه صفحة التواصل والصفحة الرئيسية */
 export const CONTACT_CHANNELS = [
@@ -16,18 +14,11 @@ export const CONTACT_CHANNELS = [
     dir: "ltr" as const,
   },
   {
-    icon: Phone,
-    title: "رقم الهاتف الرسمي",
-    value: SUPPORT_PHONE,
-    href: `tel:${SUPPORT_PHONE.replace(/[^+\d]/g, "")}`,
-    dir: "ltr" as const,
-  },
-  {
     icon: MapPin,
     title: "المقر الرئيسي للشركة",
-    value: "Taman Putra Sulaiman, Selangor, 68000 Ampang.",
+    value: "ماليزيا، كوالالمبور",
     href: undefined,
-    dir: "ltr" as const,
+    dir: "rtl" as const,
   },
 ]
 

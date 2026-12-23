@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Compass,
   Copy,
   MoreHorizontal,
@@ -226,6 +227,17 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
           >
             <Printer className="w-4 h-4" />
             طباعة / PDF
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              toast.success("تم حفظ المشروع بنجاح")
+            }}
+            className="px-4 py-2 text-sm gap-1.5 bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500"
+          >
+            <Save className="w-4 h-4" />
+            حفظ المشروع
           </Button>
 
           {/* قائمة ⋯ — موضع الإجراءات النادرة والمدمِّرة */}
@@ -480,87 +492,26 @@ export const SwotReportView: React.FC<SwotReportViewProps> = ({
           )
         })}
       </div>
-      {/* ── زر الانتقال إلى صفحة الاستراتيجيات وتوليد الأهداف ── */}
-      <div className="flex justify-end">
+      {/* ── شريط التنقل: السابق / التالي ── */}
+      <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onEditSelection}
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
+        >
+          <ChevronRight className="w-4 h-4 shrink-0" />
+          السابق: اختيار البنود
+        </button>
+
         <button
           type="button"
           onClick={onGoToStrategies}
           disabled={isNavigatingToStrategies}
           className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A4BE6] hover:bg-[#143BB8] disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
         >
-          توليد الأهداف
+          التالي: الاستراتيجيات
           <ChevronLeft className="w-4 h-4 shrink-0" />
         </button>
-      </div>
-
-          {/* ── ج) بيانات التقرير ──────────────────────────────── */}
-      <ReportMetaBox
-        input={input}
-        analysis={analysis}
-        idAction={
-          <button
-            type="button"
-            onClick={handleCopyId}
-            aria-label={`نسخ معرّف التقرير ${analysis.id}`}
-            className="shrink-0 p-1 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200 transition-colors duration-150"
-          >
-            <Copy className="w-3 h-3" />
-          </button>
-        }
-      />
-
-      {/* ── د) إخلاء المسؤولية ─────────────────────────────── */}
-      <ReportDisclaimer analysis={analysis} />
-
-      {/* ── هـ) شريط الإجراءات — لا يعود المستخدم للأعلى ──── */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-4 border-t border-slate-200">
-        <Button
-          type="button"
-          variant="primary"
-          onClick={() => window.print()}
-          className="w-full sm:w-auto min-h-[48px] px-5 py-3 text-sm gap-2 bg-sky-600 hover:bg-sky-700 focus:ring-sky-500"
-        >
-          <Printer className="w-4 h-4" />
-          تصدير PDF
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={handleCopy}
-          className="w-full sm:w-auto min-h-[48px] border border-slate-200 bg-white hover:bg-slate-50 px-5 py-3 text-sm gap-2"
-        >
-          <Copy className="w-4 h-4" />
-          نسخ التحليل
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onEditSelection}
-          className="w-full sm:w-auto min-h-[48px] border border-slate-200 bg-white hover:bg-slate-50 px-5 py-3 text-sm gap-2"
-        >
-          <Check className="w-4 h-4" />
-          تعديل الاختيارات
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onRegenerate}
-          className="w-full sm:w-auto min-h-[48px] border border-slate-200 bg-white hover:bg-slate-50 px-5 py-3 text-sm gap-2"
-        >
-          <RefreshCw className="w-4 h-4" />
-          إعادة التوليد
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={() => {
-            toast.success("تم حفظ المشروع بنجاح")
-          }}
-          className="w-full sm:w-auto min-h-[48px] px-5 py-3 text-sm gap-2 bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500"
-        >
-          <Save className="w-4 h-4" />
-          حفظ المشروع
-        </Button>
       </div>
 
       {/* حذف التحليل — لا يقع إلا بعد قراءة اسمه في نافذة التأكيد */}

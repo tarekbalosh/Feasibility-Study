@@ -31,8 +31,14 @@ export const ToolsGrid: React.FC<ToolsGridProps> = ({
   const router = useRouter()
   const activePlanId = planId || router.query.planId as string
   const [activeCategory, setActiveCategory] = useState<ToolCategory | "all">("all")
-  const { filterEnabledTools } = useEnabledTools()
-  const source = useMemo(() => filterEnabledTools(tools ?? getAllTools()), [tools, filterEnabledTools])
+  const { isToolDisabled } = useEnabledTools()
+  // عرض الأدوات المفعّلة أولاً ثم الأدوات القادمة/المعطّلة
+  const source = useMemo(() => {
+    const raw = tools ?? getAllTools()
+    const active = raw.filter((t) => !isToolDisabled(t.slug) && t.status !== "soon")
+    const comingSoon = raw.filter((t) => isToolDisabled(t.slug) || t.status === "soon")
+    return [...active, ...comingSoon]
+  }, [tools, isToolDisabled])
 
   const visibleTools = useMemo(
     () =>
@@ -94,6 +100,7 @@ export const ToolsGrid: React.FC<ToolsGridProps> = ({
             compact={compact}
             layout="horizontal"
             planId={activePlanId}
+            disabled={isToolDisabled(visibleTools[0].slug)}
           />
         </div>
       ) : (
@@ -114,6 +121,7 @@ export const ToolsGrid: React.FC<ToolsGridProps> = ({
               index={index}
               compact={compact}
               planId={activePlanId}
+              disabled={isToolDisabled(tool.slug)}
             />
           ))}
         </div>

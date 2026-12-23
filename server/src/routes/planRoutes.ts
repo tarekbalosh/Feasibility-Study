@@ -167,6 +167,28 @@ router.post(
   planController.importGoals
 );
 
+// AI Operational Plan Draft (generate -> review/edit -> apply)
+router.post(
+  "/:planId/draft/generate",
+  validateRequest([
+    param("planId").isUUID(),
+    body("onlyEmptyGoals").optional().isBoolean(),
+    body("availableResources").optional({ values: "falsy" }).isString().isLength({ max: 1000 }),
+    body("teamSkills").optional({ values: "falsy" }).isString().isLength({ max: 1000 }),
+    body("teamAvailability").optional({ values: "falsy" }).isString().isLength({ max: 1000 }),
+  ]),
+  planController.generatePlanDraft
+);
+
+router.post(
+  "/:planId/draft/apply",
+  validateRequest([
+    param("planId").isUUID(),
+    body("tasks").isArray({ min: 1, max: 100 }),
+  ]),
+  planController.applyPlanDraft
+);
+
 // Tasks
 router.get(
   "/:planId/tasks",

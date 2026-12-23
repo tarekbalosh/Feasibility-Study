@@ -44,12 +44,12 @@ export const SwotStrategiesSection: React.FC<SwotStrategiesSectionProps> = ({
           </h3>
         </div>
         <p className="text-[15px] text-slate-500 leading-relaxed max-w-2xl text-right">
-          اختر الأسلوب الذي يناسبك للانتقال من التحليل إلى استراتيجيات قابلة للتنفيذ.
+          اختر الأسلوب الذي يناسبك لتوليد الأهداف
         </p>
       </div>
 
       <div className="border-b border-slate-200">
-        <nav className="-mb-px flex space-x-8 space-x-reverse" aria-label="Tabs">
+        <nav className="-mb-px flex flex-wrap gap-6 sm:gap-8" aria-label="Tabs">
           <button
             type="button"
             onClick={() => setActiveTab("traditional")}
@@ -60,7 +60,7 @@ export const SwotStrategiesSection: React.FC<SwotStrategiesSectionProps> = ({
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             )}
           >
-            الاستراتيجيات التقليدية
+            توليد الأهداف بالطريقة التقليدية
           </button>
 
           <button
@@ -73,9 +73,15 @@ export const SwotStrategiesSection: React.FC<SwotStrategiesSectionProps> = ({
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             )}
           >
-            استراتيجية التقاطع
+            توليد الأهداف باستراتيجية التقاطع
           </button>
         </nav>
+      </div>
+
+      <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3 text-sm text-slate-700 leading-relaxed">
+        {activeTab === "traditional"
+          ? "في الطريقة التقليدية نولّد هدفًا من كل بند بمفرده: الحفاظ على نقطة قوة أو تعزيزها، معالجة نقطة ضعف، استثمار فرصة، أو الحد من خطر."
+          : "في استراتيجية التقاطع نربط بندين لتوليد هدف، مثل استثمار قوة لاقتناص فرصة، أو استخدام فرصة لمعالجة ضعف."}
       </div>
 
       <div className="mt-2 min-h-[300px]">

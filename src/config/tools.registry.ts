@@ -1,12 +1,8 @@
 import {
-  Calculator,
   ClipboardList,
   Globe2,
   Grid2x2,
-  Landmark,
-  PieChart,
   Shield,
-  Tags,
 } from "lucide-react"
 import type {
   ToolCategory,
@@ -35,7 +31,7 @@ export const TOOLS: ToolDefinition[] = [
       "أداة متعددة الخطوات تجمع بيانات مشروعك المالية والتشغيلية، ثم تحلّلها وتصدر لك دراسة جدوى كاملة تشمل التحليل السوقي، قائمة الدخل التقديرية، التدفقات النقدية، نقطة التعادل، ومؤشرات العائد على الاستثمار — جاهزة للتقديم للبنوك وجهات التمويل.",
     icon: ClipboardList,
     category: "planning",
-    status: "live",
+    status: "beta",
     accent: {
       gradient: "from-indigo-600 to-indigo-800",
       text: "text-indigo-600",
@@ -63,7 +59,7 @@ export const TOOLS: ToolDefinition[] = [
       "أداة تحليل استراتيجي — تُعرف أيضاً بالتحليل الرباعي أو مصفوفة سوات — تأخذ وصف مشروعك وقطاعه وسوقه المستهدف، ثم تبني لك مصفوفة SWOT رباعية متكاملة — نقاط القوة، نقاط الضعف، الفرص، والتهديدات — مرفقة بتوصيات استراتيجية عملية مبنية على تقاطعات المصفوفة، وجاهزة للطباعة أو التصدير.",
     icon: Grid2x2,
     category: "analysis",
-    status: "live",
+    status: "beta",
     accent: {
       gradient: "from-sky-500 to-cyan-600",
       text: "text-sky-600",
@@ -90,7 +86,7 @@ export const TOOLS: ToolDefinition[] = [
       "أداة لتحليل البيئة الخارجية المحيطة بمشروعك عبر خمسة أبعاد: السياسي والاقتصادي والاجتماعي والتقني والقانوني. لكل بُعد أبرز التوجهات والمؤشرات، وانعكاساتها الإيجابية والسلبية المحتملة. اكتب التحليل بنفسك، أو ولّده تلقائياً، أو اجمع بين الطريقتين، ثم صدّره PDF.",
     icon: Globe2,
     category: "analysis",
-    status: "live",
+    status: "beta",
     accent: {
       gradient: "from-emerald-500 to-teal-600",
       text: "text-emerald-600",
@@ -117,7 +113,7 @@ export const TOOLS: ToolDefinition[] = [
       "أداة لتحليل البيئة التنافسية وجاذبية قطاعك عبر قوى بورتر الخمس: المنافسون الجدد، العملاء والجمهور، مزودو الخدمة والموردون، المنتجات البديلة، والمنافسة الحالية. رصد أبرز التوجهات والمؤشرات، وانعكاساتها الإيجابية والسلبية يدوياً أو بالتوليد التلقائي، ثم تصدير تقريرك بصيغة PDF.",
     icon: Shield,
     category: "analysis",
-    status: "live",
+    status: "beta",
     accent: {
       gradient: "from-teal-500 to-indigo-600",
       text: "text-teal-600",
@@ -135,110 +131,6 @@ export const TOOLS: ToolDefinition[] = [
     estimatedMinutes: 5,
     featured: true,
   },
-  {
-    slug: "pricing-calculator",
-    name: "حاسبة التسعير",
-    shortDescription:
-      "حدّد السعر الأمثل لمنتجك أو خدمتك بناءً على التكلفة وهامش الربح المستهدف.",
-    longDescription:
-      "احسب سعر البيع المناسب انطلاقاً من تكلفة الوحدة وهامش الربح المستهدف، مع أخذ العمولات والضريبة والخصومات في الحسبان، ومقارنة سيناريوهات تسعير متعددة جنباً إلى جنب.",
-    icon: Tags,
-    category: "financial",
-    status: "soon",
-    accent: {
-      gradient: "from-amber-500 to-orange-600",
-      text: "text-amber-600",
-      bg: "bg-amber-50",
-      border: "border-amber-100",
-      dot: "bg-amber-500",
-    },
-    requiresAuth: false,
-    order: 4,
-    highlights: [
-      "التسعير بالتكلفة أو بالهامش",
-      "احتساب العمولة والضريبة",
-      "مقارنة سيناريوهات",
-    ],
-    estimatedMinutes: 2,
-  },
-  {
-    slug: "loan-calculator",
-    name: "حاسبة التمويل والأقساط",
-    shortDescription:
-      "اعرف قيمة القسط الشهري وإجمالي التكلفة قبل التوقيع على أي تمويل.",
-    longDescription:
-      "أدخل مبلغ التمويل ونسبة الفائدة ومدة السداد، لتحصل على جدول إطفاء كامل يوضّح القسط الشهري وتوزيعه بين أصل الدين والفوائد وإجمالي المبلغ المسدد على مدى فترة القرض.",
-    icon: Landmark,
-    category: "financial",
-    status: "soon",
-    accent: {
-      gradient: "from-blue-500 to-indigo-600",
-      text: "text-blue-600",
-      bg: "bg-blue-50",
-      border: "border-blue-100",
-      dot: "bg-blue-500",
-    },
-    requiresAuth: false,
-    order: 5,
-    highlights: [
-      "جدول إطفاء تفصيلي",
-      "إجمالي الفوائد والتكلفة",
-      "مقارنة مدد السداد",
-    ],
-    estimatedMinutes: 2,
-  },
-  {
-    slug: "roi-calculator",
-    name: "حاسبة العائد على الاستثمار",
-    shortDescription:
-      "قِس جدوى استثمارك عبر ROI و IRR وفترة استرداد رأس المال.",
-    longDescription:
-      "أدخل رأس المال المستثمر والتدفقات النقدية المتوقعة، لتحصل على معدل العائد على الاستثمار، معدل العائد الداخلي، صافي القيمة الحالية، وفترة الاسترداد — مؤشرات تحسم قرارك الاستثماري بالأرقام.",
-    icon: PieChart,
-    category: "analysis",
-    status: "soon",
-    accent: {
-      gradient: "from-violet-500 to-purple-600",
-      text: "text-violet-600",
-      bg: "bg-violet-50",
-      border: "border-violet-100",
-      dot: "bg-violet-500",
-    },
-    requiresAuth: false,
-    order: 6,
-    highlights: [
-      "ROI و IRR و NPV",
-      "فترة استرداد رأس المال",
-      "تحليل حساسية مبسّط",
-    ],
-    estimatedMinutes: 4,
-  },
-  {
-    slug: "business-plan",
-    name: "مولّد خطة العمل",
-    shortDescription:
-      "حوّل فكرتك إلى خطة عمل مكتوبة ومنظّمة جاهزة للعرض على المستثمرين.",
-    longDescription:
-      "أجب عن أسئلة موجّهة حول فكرتك وسوقك المستهدف ونموذج إيراداتك، لتحصل على خطة عمل متكاملة تشمل الملخص التنفيذي ونموذج العمل واستراتيجية التسويق وخارطة الطريق التنفيذية.",
-    icon: Calculator,
-    category: "planning",
-    status: "soon",
-    accent: {
-      gradient: "from-rose-500 to-pink-600",
-      text: "text-rose-600",
-      bg: "bg-rose-50",
-      border: "border-rose-100",
-      dot: "bg-rose-500",
-    },
-    requiresAuth: true,
-    order: 7,
-    highlights: [
-      "ملخص تنفيذي احترافي",
-      "نموذج العمل التجاري",
-      "خارطة طريق تنفيذية",
-    ],
-    estimatedMinutes: 8,
-  },
 ]
 
 /** تسميات التصنيفات لفلترة الكتالوج */
@@ -252,8 +144,8 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
 /** تسميات حالات الأدوات */
 export const TOOL_STATUS_LABELS: Record<ToolDefinition["status"], string> = {
   live: "متاحة الآن",
-  beta: "تجريبية",
-  soon: "قريباً",
+  beta: "تجريبي",
+  soon: "قريبًا",
 }
 
 // ─────────────────────────────────────────────────────────────

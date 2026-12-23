@@ -1,15 +1,20 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { getEnabledToolsFromDb } from "../services/toolService";
+import { getAllToolsFromDb, getEnabledToolsFromDb } from "../services/toolService";
 
 const router = Router();
 
 /**
  * GET /api/tools
- * قائمة الأدوات المفعّلة فقط للمستخدمين العاديين
+ * قائمة الأدوات المفعّلة للمستخدمين العاديين،
+ * وعند تمرير ?includeDisabled=1 تُعاد كل الأدوات مع حقل isEnabled
+ * لتظهر الأدوات المعطّلة من لوحة الأدمن بشارة «غير متاحة» دون إتاحة الدخول إليها.
  */
-router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
+router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const tools = await getEnabledToolsFromDb();
+    const includeDisabled = req.query.includeDisabled === "1" || req.query.includeDisabled === "true";
+    const tools = includeDisabled
+      ? await getAllToolsFromDb()
+      : await getEnabledToolsFromDb();
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({
       success: true,

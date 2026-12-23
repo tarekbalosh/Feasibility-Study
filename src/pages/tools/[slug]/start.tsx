@@ -5,6 +5,7 @@ import { useRouter } from "next/router"
 import { Loader2, ShieldAlert } from "lucide-react"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
 import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useWorkspace } from "@/context/WorkspaceContext"
 import { getToolComponent } from "@/config/tools.components"
 import { getToolBySlug, getToolPath, canRoleAccessTool } from "@/config/tools.registry"
@@ -90,7 +91,7 @@ export default function ToolStartPage() {
   }
 
   const content = (
-    <>
+    <DashboardLayout>
       <Head>
         {/* شاشات الأدوات نفسها لا تُفهرس — الصفحة المفهرسة هي صفحة التعريف */}
         <meta name="robots" content="noindex" />
@@ -98,7 +99,7 @@ export default function ToolStartPage() {
       <ToolRouteGuard slug={tool.slug}>
         <ToolComponent />
       </ToolRouteGuard>
-    </>
+    </DashboardLayout>
   )
 
   return <WorkspaceGuard>{content}</WorkspaceGuard>

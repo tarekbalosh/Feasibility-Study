@@ -44,6 +44,15 @@ export const saveToolRun = async (
   return data.data
 }
 
+/** تحديث بيانات العرض للتحليل (العنوان/الملخص/القسم) */
+export const updateToolRunMeta = async (
+  id: string,
+  payload: { title?: string; summary?: string | null; departmentId?: string | null }
+): Promise<ToolRunSummary> => {
+  const { data } = await apiClient.patch(`/tool-runs/${id}`, payload, SILENT)
+  return data.data
+}
+
 /** حذف تحليل من لوحة التحكم */
 export const deleteToolRun = async (id: string): Promise<void> => {
   await apiClient.delete(`/tool-runs/${id}`, SILENT)

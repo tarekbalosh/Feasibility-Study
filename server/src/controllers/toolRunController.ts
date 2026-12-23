@@ -48,6 +48,17 @@ export const save = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+// ——— PATCH /api/tool-runs/:id ———
+export const updateMeta = asyncHandler(async (req: Request, res: Response) => {
+  const run = await toolRunService.updateToolRunMeta(req.actor!, req.params.id as string, {
+    title: req.body.title,
+    summary: req.body.summary,
+    departmentId: req.body.departmentId,
+  });
+
+  res.status(200).json({ success: true, message: "تم تحديث البيانات بنجاح.", data: run });
+});
+
 // ——— DELETE /api/tool-runs/:id ———
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   const result = await toolRunService.deleteToolRun(req.actor!, req.params.id as string);

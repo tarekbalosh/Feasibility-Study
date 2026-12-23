@@ -184,7 +184,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     >
       {/* خلفية معتمة بتمويه خفيف */}
       <div
-        className="fixed inset-0 bg-slate-900/45 backdrop-blur-[4px] animate-in fade-in duration-200 motion-reduce:animate-none"
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] animate-in fade-in duration-150 motion-reduce:animate-none"
         onClick={onCancel}
         aria-hidden="true"
       />
@@ -195,7 +195,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        className="relative w-[92%] max-w-[460px] rounded-xl bg-surface dark:bg-slate-900 border border-line dark:border-slate-800 p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none"
+        className="relative w-full max-w-[380px] rounded-2xl bg-surface dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none"
       >
         {/* زر الإغلاق في الزاوية العلوية اليسرى (RTL) */}
         <button

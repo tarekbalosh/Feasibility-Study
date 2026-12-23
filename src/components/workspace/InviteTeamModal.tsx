@@ -95,15 +95,15 @@ export const InviteTeamModal: React.FC<InviteTeamModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/40 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/35 backdrop-blur-[2px]"
       onClick={handleBackdropClick}
       dir="rtl"
     >
       {/* min-h-full + py تمنع قصّ أعلى النافذة (وزر الإغلاق فيه) عند
           قصر ارتفاع الشاشة — بدل التمركز الثابت الذي كان يدفع الزائد
           خارج حدود الرؤية بلا أي وسيلة للتمرير إليه */}
-      <div className="flex min-h-full items-center justify-center p-4 py-10">
-        <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex min-h-full items-center justify-center p-4 py-8">
+        <div className="relative w-full max-w-[420px] overflow-hidden rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-start justify-between gap-4 p-6 pb-0">
             <div>
               <h2 className="text-lg font-bold text-slate-900">

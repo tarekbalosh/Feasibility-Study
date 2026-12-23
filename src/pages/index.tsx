@@ -19,13 +19,13 @@ import { StartWorkspaceButton } from "@/components/workspace/StartWorkspaceButto
  * فإضافة أداة جديدة إلى الصفحة لا تتطلب أي تعديل هنا.
  */
 export default function Home() {
-  const { tools: enabledToolsFromApi, filterEnabledTools, isFetched } = useEnabledTools()
-  const featuredTools = filterEnabledTools(getFeaturedTools())
+  const { tools: enabledToolsFromApi, isToolEnabled, isFetched } = useEnabledTools()
+  const featuredTools = getFeaturedTools()
   const comingSoonSlugs = new Set(
     enabledToolsFromApi.filter((t) => t.comingSoon).map((t) => t.slug)
   )
-  const activeEnabledTools = filterEnabledTools(getAvailableTools()).filter(
-    (t) => !comingSoonSlugs.has(t.slug)
+  const activeEnabledTools = getAvailableTools().filter(
+    (t) => isToolEnabled(t.slug) && !comingSoonSlugs.has(t.slug)
   )
   const showCatalogButton = isFetched && activeEnabledTools.length > 1
 
@@ -112,7 +112,9 @@ export default function Home() {
           <StartWorkspaceButton
             icon={<ArrowLeft className="w-4 h-4 shrink-0" />}
             className="btn-primary px-8 py-3 text-base"
-          />
+          >
+            ابدأ التخطيط الآن
+          </StartWorkspaceButton>
         </div>
       </section>
     </PublicLayout>

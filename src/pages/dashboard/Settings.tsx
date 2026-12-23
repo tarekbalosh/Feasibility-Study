@@ -92,7 +92,7 @@ export default function Settings() {
   return (
     <DashboardLayout>
       <Head>
-        <title>الإعدادات - أداة دراسة الجدوى</title>
+        <title>الإعدادات - Enterplan</title>
       </Head>
 
       <div className="max-w-3xl mx-auto space-y-8">
@@ -215,8 +215,21 @@ export default function Settings() {
 
         {/* Delete Account Modal (Double Confirmation) */}
         {showDeleteModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] animate-in fade-in duration-150 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowDeleteModal(false);
+                setDeleteConfirmText('');
+              }
+            }}
+          >
+            <div
+              className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[400px] w-full p-5 animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
                 <AlertTriangle size={24} />
               </div>

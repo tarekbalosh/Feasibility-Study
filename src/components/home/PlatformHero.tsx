@@ -108,7 +108,9 @@ export const PlatformHero: React.FC = () => {
               <StartWorkspaceButton
                 icon={<ArrowLeft className="w-4 h-4 shrink-0" />}
                 className="btn-primary w-full sm:w-auto text-sm sm:text-base px-7 py-3"
-              />
+              >
+                ابدأ التخطيط الآن
+              </StartWorkspaceButton>
               <Link href="#tools" passHref>
                 <Button
                   variant="secondary"

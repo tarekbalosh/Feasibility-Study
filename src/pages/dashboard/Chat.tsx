@@ -265,7 +265,7 @@ export default function ChatPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>الدردشة والمكالمات | جدوى</title>
+        <title>الدردشة والمكالمات | Enterplan</title>
       </Head>
 
       <div className="h-[calc(100vh-8.5rem)] flex flex-col font-sans">

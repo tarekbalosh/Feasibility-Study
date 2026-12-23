@@ -2,7 +2,9 @@ import React, { useCallback, useState } from "react"
 import { useRouter } from "next/router"
 import { WorkspaceGuard } from "@/components/workspace/WorkspaceGuard"
 import { ToolRouteGuard } from "@/components/tools/ToolRouteGuard"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { SwotPageShell } from "@/components/tools/swot/SwotPageShell"
+import { appendReturnTo, sanitizeReturnTo } from "@/utils/planReturnContext"
 import {
   SwotStrategiesSection,
   type TraditionalGoalsMap,
@@ -15,6 +17,7 @@ const SwotStrategiesContent: React.FC = () => {
   const rawId = router.query.analysisId
   const analysisId = Array.isArray(rawId) ? rawId[0] : rawId
   const redirectedReason = router.query.reason
+  const returnTo = sanitizeReturnTo(router.query.returnTo)
 
   const { input, analysis, isLoading, error, updateAnalysis, persistNow } =
     useSwotAnalysisRun(router.isReady ? analysisId : undefined)
@@ -71,7 +74,7 @@ const SwotStrategiesContent: React.FC = () => {
 
   const handleBackToResults = () => {
     if (!analysisId) return
-    void router.push(`/tools/swot/start?run=${analysisId}`)
+    void router.push(appendReturnTo(`/tools/swot/start?run=${analysisId}`, returnTo))
   }
 
   const handleNextToGoals = async () => {
@@ -79,7 +82,7 @@ const SwotStrategiesContent: React.FC = () => {
     setIsNavigating(true)
     const nextAnalysis = { ...analysis, strategiesReviewed: true }
     await persistNow(input, nextAnalysis)
-    await router.push(`/tools/swot/${analysisId}/goals`)
+    await router.push(appendReturnTo(`/tools/swot/${analysisId}/goals`, returnTo))
   }
 
   const notice =
@@ -93,6 +96,7 @@ const SwotStrategiesContent: React.FC = () => {
       currentStep="strategies"
       analysisId={analysisId}
       canAccessGoals={Boolean(analysis?.strategiesReviewed)}
+      returnTo={returnTo}
       isLoading={!router.isReady || isLoading}
       error={error}
       notice={notice}
@@ -116,9 +120,11 @@ const SwotStrategiesContent: React.FC = () => {
 export default function SwotStrategiesPage() {
   return (
     <WorkspaceGuard>
-      <ToolRouteGuard slug="swot">
-        <SwotStrategiesContent />
-      </ToolRouteGuard>
+      <DashboardLayout>
+        <ToolRouteGuard slug="swot">
+          <SwotStrategiesContent />
+        </ToolRouteGuard>
+      </DashboardLayout>
     </WorkspaceGuard>
   )
 }

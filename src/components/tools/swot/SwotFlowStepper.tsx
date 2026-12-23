@@ -2,6 +2,7 @@ import React from "react"
 import Link from "next/link"
 import clsx from "clsx"
 import { Check, ChevronLeft } from "lucide-react"
+import { appendReturnTo } from "@/utils/planReturnContext"
 
 export type SwotFlowStep = "results" | "strategies" | "goals"
 
@@ -9,6 +10,7 @@ interface SwotFlowStepperProps {
   currentStep: SwotFlowStep
   analysisId?: string | null
   canAccessGoals?: boolean
+  returnTo?: string | null
 }
 
 const STEPS: { key: SwotFlowStep; number: string; label: string }[] = [
@@ -21,14 +23,15 @@ export const SwotFlowStepper: React.FC<SwotFlowStepperProps> = ({
   currentStep,
   analysisId,
   canAccessGoals = false,
+  returnTo = null,
 }) => {
   const currentIndex = STEPS.findIndex((s) => s.key === currentStep)
 
   const getStepHref = (step: SwotFlowStep): string | undefined => {
     if (!analysisId) return undefined
-    if (step === "results") return `/tools/swot/start?run=${analysisId}`
-    if (step === "strategies") return `/tools/swot/${analysisId}/strategies`
-    if (step === "goals" && canAccessGoals) return `/tools/swot/${analysisId}/goals`
+    if (step === "results") return appendReturnTo(`/tools/swot/start?run=${analysisId}`, returnTo)
+    if (step === "strategies") return appendReturnTo(`/tools/swot/${analysisId}/strategies`, returnTo)
+    if (step === "goals" && canAccessGoals) return appendReturnTo(`/tools/swot/${analysisId}/goals`, returnTo)
     return undefined
   }
 

@@ -13,10 +13,10 @@ interface TraditionalStrategiesTabProps {
 const ar = (value: number): string => formatNumber(value);
 
 const TRADITIONAL_GROUPS = [
-  { key: "strengths", title: "نقاط القوة", formula: "كل نقطة قوة الحفاظ عليها أو تعزيزها هدف", accent: "bg-emerald-50/30 border-emerald-200 text-emerald-900", btnColor: "text-emerald-700 bg-emerald-100 hover:bg-emerald-200" },
-  { key: "weaknesses", title: "نقاط الضعف", formula: "كل نقطة ضعف علاجها أو التخلص منها هدف", accent: "bg-rose-50/30 border-rose-200 text-rose-900", btnColor: "text-rose-700 bg-rose-100 hover:bg-rose-200" },
-  { key: "opportunities", title: "الفرص", formula: "كل فرصة استثمارها والاستفادة منها هدف", accent: "bg-sky-50/30 border-sky-200 text-sky-900", btnColor: "text-sky-700 bg-sky-100 hover:bg-sky-200" },
-  { key: "threats", title: "المخاطر", formula: "كل خطر تجنبه أو التقليل من آثاره هدف", accent: "bg-amber-50/30 border-amber-200 text-amber-900", btnColor: "text-amber-700 bg-amber-100 hover:bg-amber-200" },
+  { key: "strengths", title: "نقاط القوة", formula: "الحفاظ على نقطة قوة أو تعزيزها", accent: "bg-emerald-50/30 border-emerald-200 text-emerald-900", btnColor: "text-emerald-700 bg-emerald-100 hover:bg-emerald-200" },
+  { key: "weaknesses", title: "نقاط الضعف", formula: "معالجة نقطة ضعف", accent: "bg-rose-50/30 border-rose-200 text-rose-900", btnColor: "text-rose-700 bg-rose-100 hover:bg-rose-200" },
+  { key: "opportunities", title: "الفرص", formula: "استثمار فرصة", accent: "bg-sky-50/30 border-sky-200 text-sky-900", btnColor: "text-sky-700 bg-sky-100 hover:bg-sky-200" },
+  { key: "threats", title: "المخاطر", formula: "الحد من خطر", accent: "bg-amber-50/30 border-amber-200 text-amber-900", btnColor: "text-amber-700 bg-amber-100 hover:bg-amber-200" },
 ];
 
 export const TraditionalStrategiesTab: React.FC<TraditionalStrategiesTabProps> = ({ analysis, goals, setGoals }) => {
@@ -174,14 +174,14 @@ export const TraditionalStrategiesTab: React.FC<TraditionalStrategiesTabProps> =
                           "shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50",
                           group.btnColor
                         )}
-                        title="توليد هدف ذكي لهذه النقطة"
+                        title="اقتراح هدف لهذا البند"
                       >
                         {loading ? (
                           <span className="animate-spin w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full" />
                         ) : (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
-                        توليد
+                        اقتراح هدف
                       </button>
                     </div>
 

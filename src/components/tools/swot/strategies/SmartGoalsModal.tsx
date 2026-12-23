@@ -63,16 +63,16 @@ export const SmartGoalsModal: React.FC<SmartGoalsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="smart-goals-modal-title"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="relative w-full max-w-5xl max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl ring-1 ring-slate-200 overflow-hidden">
+      <div className="relative w-full max-w-3xl max-h-[86vh] flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
 
         {/* ── رأس المودال ── */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 bg-gradient-to-l from-indigo-50/60 to-white shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-gradient-to-l from-indigo-50/60 to-white shrink-0">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 shadow-sm ring-1 ring-indigo-200/60">
               <Target className="w-5 h-5" />

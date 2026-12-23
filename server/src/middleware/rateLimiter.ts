@@ -72,3 +72,18 @@ export const otpVerifyLimiter = rateLimit({
     },
   },
 });
+
+/** حدّ إرسال ملاحظات الزوار العامة لمنع الإغراق */
+export const publicFeedbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 200 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: "RATE_LIMIT_EXCEEDED",
+      message: "تم إرسال عدة ملاحظات خلال وقت قصير. يرجى المحاولة لاحقًا.",
+    },
+  },
+});
