@@ -1,5 +1,6 @@
 import React from "react"
 import Link from "next/link"
+import { FileText, Calculator, BarChart3, Users, Download, Zap } from "lucide-react"
 import { EnterplanLogo } from "@/components/brand/EnterplanLogo"
 
 interface AuthLayoutProps {
@@ -11,6 +12,15 @@ interface AuthLayoutProps {
   /** الفقرة تحت العنوان في اللوحة الجانبية */
   brandSubtitle?: string
 }
+
+const FEATURES = [
+  { icon: FileText, label: "دراسات جدوى احترافية" },
+  { icon: Calculator, label: "نماذج وتوقعات مالية دقيقة" },
+  { icon: BarChart3, label: "تحليلات وتقارير ذكية" },
+  { icon: Users, label: "مساحات عمل مشتركة للفريق" },
+  { icon: Download, label: "تصدير التقارير بصيغ متعددة" },
+  { icon: Zap, label: "نتائج فورية في دقائق" },
+]
 
 export const AuthLayout: React.FC<AuthLayoutProps> = ({
   children,
@@ -39,39 +49,38 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
               backgroundSize: "48px 48px",
             }}
           />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] border border-white/[0.08] rounded-xl" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[38%] w-[220px] h-[340px] border border-white/[0.08] rounded-t-xl border-b-0" />
           <div className="absolute bottom-24 left-24 w-3 h-3 rounded-full bg-brand-blue" />
         </div>
 
-        <div className="relative z-10 flex flex-col items-center justify-center w-full px-12 text-center text-white">
+        <div className="relative z-10 flex flex-col w-full h-full min-h-screen px-10 xl:px-14 py-10 text-white">
           {/* اللوجو */}
-          <Link href="/" className="flex items-center gap-3 mb-10">
-            <EnterplanLogo tone="light" size={40} />
+          <Link href="/" className="flex items-center gap-3 self-start">
+            <EnterplanLogo tone="light" size={36} />
           </Link>
 
-          <h2 className="text-3xl font-bold leading-tight tracking-[-0.02em] mb-4 text-white">
+          <h2 className="mt-8 text-2xl xl:text-3xl font-bold leading-[1.4] tracking-[-0.02em] text-white">
             {brandHeading}
           </h2>
-          <p className="text-[#9BA6BC] text-base leading-relaxed max-w-md">
+          <p className="mt-3 text-[#B4BDD0] text-sm leading-relaxed max-w-lg">
             {brandSubtitle}
           </p>
 
-          {/* مؤشرات الثقة */}
-          <div className="mt-12 grid grid-cols-3 divide-x divide-x-reverse divide-white/10 border-y border-white/10 py-6 w-full max-w-md text-center">
-            <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold tracking-[-0.02em]">+5,000</span>
-              <span className="text-xs text-[#9BA6BC] mt-1">دراسة مُنجزة</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold tracking-[-0.02em]">98%</span>
-              <span className="text-xs text-[#9BA6BC] mt-1">نسبة الرضا</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold tracking-[-0.02em]">3 دقائق</span>
-              <span className="text-xs text-[#9BA6BC] mt-1">متوسط الإنجاز</span>
-            </div>
-          </div>
+          {/* المزايا — تملأ كامل القسم */}
+          <ul className="mt-8 flex flex-col flex-1 justify-between gap-2">
+            {FEATURES.map(({ icon: Icon, label }, i) => (
+              <li
+                key={label}
+                className={`flex items-center gap-4 w-full ${i % 2 === 0 ? "flex-row-reverse" : ""}`}
+              >
+                <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
+                  <span className="absolute h-12 w-12 rotate-45 rounded-xl border border-brand-blue bg-brand-blue/10 shadow-[0_0_24px_rgba(59,91,255,0.45)]" />
+                  <Icon className="relative h-5 w-5 text-white" strokeWidth={1.7} />
+                </span>
+                <span className="h-px w-5 rounded-full bg-brand-blue" />
+                <span className="text-base xl:text-lg font-medium text-white">{label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
