@@ -10,6 +10,7 @@ import {
   Mail,
   MapPin,
   MessageSquareHeart,
+  Send,
   ShieldCheck,
   Sparkles,
 } from "lucide-react"
@@ -35,6 +36,11 @@ const HELP_TOPICS = [
 ]
 
 export default function Contact() {
+  const [name, setName] = useState("")
+  const [subject, setSubject] = useState("")
+  const [message, setMessage] = useState("")
+  const [error, setError] = useState("")
+  const [opened, setOpened] = useState(false)
   const [copied, setCopied] = useState(false)
 
   const handleCopyEmail = async () => {
@@ -45,6 +51,34 @@ export default function Contact() {
     } catch {
       // تجاهل خطأ النسخ في المتصفحات غير الداعمة
     }
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+
+    const trimmedMessage = message.trim()
+    if (!trimmedMessage) {
+      setError("يرجى كتابة رسالتك قبل الإرسال.")
+      return
+    }
+
+    setError("")
+
+    const finalSubject =
+      subject.trim() || "رسالة من صفحة تواصل معنا - Enterplan"
+    const bodyLines: string[] = []
+    if (name.trim()) {
+      bodyLines.push(`الاسم: ${name.trim()}`)
+      bodyLines.push("")
+    }
+    bodyLines.push(trimmedMessage)
+
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+      finalSubject
+    )}&body=${encodeURIComponent(bodyLines.join("\r\n"))}`
+
+    window.location.href = mailtoUrl
+    setOpened(true)
   }
 
   return (
@@ -107,14 +141,14 @@ export default function Contact() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Contact Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
-            {/* Primary Email Card */}
-            <div className="lg:col-span-3 relative overflow-hidden rounded-2xl border border-brand-blue-border/80 bg-surface p-6 sm:p-7 shadow-[0_8px_30px_-16px_rgba(26,75,230,0.14)] flex flex-col justify-between gap-6 text-right animate-fade-in-up">
+            {/* Primary Contact Form Card */}
+            <div className="lg:col-span-3 relative overflow-hidden rounded-2xl border border-brand-blue-border/80 bg-surface p-6 sm:p-7 shadow-[0_8px_30px_-16px_rgba(26,75,230,0.14)] flex flex-col justify-between gap-5 text-right animate-fade-in-up">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-0 h-36 w-36 -translate-x-1/3 -translate-y-1/3 rounded-full bg-brand-blue-light/80 blur-2xl"
               />
 
-              <div className="relative space-y-4">
+              <div className="relative flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-brand-blue text-white shadow-sm shadow-brand-blue/20 flex items-center justify-center shrink-0">
                     <Mail className="w-5 h-5" />
@@ -124,56 +158,123 @@ export default function Contact() {
                       قناة التواصل الرسمية
                     </span>
                     <h2 className="text-base sm:text-lg font-semibold text-slate-800">
-                      البريد الإلكتروني للدعم
+                      أرسل لنا رسالة
                     </h2>
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  راسلنا مباشرة عبر البريد الإلكتروني الرسمي، وسنراجع رسالتك
-                  ونعود إليك في أقرب وقت ممكن.
-                </p>
-
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    dir="ltr"
-                    className="text-sm sm:text-[15px] font-medium text-slate-700 hover:text-brand-blue transition-colors break-all"
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyEmail()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 hover:text-slate-800 transition-colors shrink-0"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-emerald-700">تم النسخ</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>نسخ البريد</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="relative flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-blue-hover text-white px-5 py-2.5 text-xs sm:text-sm font-medium shadow-xs transition-colors"
+                <button
+                  type="button"
+                  onClick={() => void handleCopyEmail()}
+                  title="نسخ البريد الإلكتروني"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 hover:bg-slate-100/80 px-2.5 py-1.5 text-xs text-slate-600 hover:text-slate-800 transition-colors"
                 >
-                  <Mail className="w-4 h-4" />
-                  <span>أرسل رسالة الآن</span>
-                </a>
-                <span className="text-xs text-slate-400">
-                  يفتح تطبيق البريد الإلكتروني لديك مباشرة
-                </span>
+                  <span dir="ltr" className="font-medium">
+                    {SUPPORT_EMAIL}
+                  </span>
+                  {copied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  )}
+                </button>
               </div>
+
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="relative space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      الاسم{" "}
+                      <span className="text-slate-400 font-normal">
+                        (اختياري)
+                      </span>
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="اسمك الكامل"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/15 transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-subject"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      الموضوع{" "}
+                      <span className="text-slate-400 font-normal">
+                        (اختياري)
+                      </span>
+                    </label>
+                    <input
+                      id="contact-subject"
+                      type="text"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      placeholder="مثال: استفسار، دعم فني، اقتراح..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/15 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    الرسالة <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    rows={4}
+                    required
+                    value={message}
+                    onChange={(e) => {
+                      setMessage(e.target.value)
+                      if (error) setError("")
+                      if (opened) setOpened(false)
+                    }}
+                    placeholder="اكتب رسالتك هنا وسنفتح لك تطبيق البريد جاهزاً للإرسال..."
+                    className={`w-full rounded-xl border bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 transition-all resize-y min-h-[110px] ${
+                      error
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-500/15"
+                        : "border-slate-200 focus:border-brand-blue focus:ring-brand-blue/15"
+                    }`}
+                  />
+                  {error && (
+                    <p className="mt-1.5 text-xs text-red-600">{error}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-blue-hover text-white px-5 py-2.5 text-xs sm:text-sm font-medium shadow-xs transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>إرسال الرسالة</span>
+                  </button>
+                  <span className="text-xs text-slate-400">
+                    يفتح تطبيق البريد الإلكتروني لديك فوراً والرسالة جاهزة للإرسال
+                  </span>
+                </div>
+
+                {opened && (
+                  <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-xl px-3.5 py-2">
+                    تم فتح تطبيق البريد الإلكتروني وتجهيز رسالتك — يمكنك الآن الضغط على إرسال داخل البريد.
+                  </p>
+                )}
+              </form>
             </div>
 
             {/* Headquarters + Info Card */}
