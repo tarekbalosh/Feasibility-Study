@@ -23,6 +23,9 @@ module.exports = {
     } else if (['/pricing', '/features', '/about', '/about-platform', '/contact'].includes(path)) {
       priority = 0.8;
       changefreq = 'monthly';
+    } else if (['/terms', '/privacy'].includes(path)) {
+      priority = 0.5;
+      changefreq = 'yearly';
     }
 
     return {
