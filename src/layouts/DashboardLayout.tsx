@@ -9,6 +9,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { UserProfileDropdown } from '@/components/dashboard/UserProfileDropdown';
 import { SidebarNav } from '@/components/dashboard/SidebarNav';
 import { FeedbackModal } from '@/components/dashboard/FeedbackModal';
+import { PlatformAdminButton } from '@/components/dashboard/PlatformAdminButton';
 
 const SIDEBAR_COLLAPSED_KEY = 'dashboard_sidebar_collapsed';
 
@@ -102,7 +103,8 @@ export const DashboardLayout = ({
           <SidebarNav />
         </div>
 
-        <div className="p-3 border-t border-line">
+        <div className="p-3 border-t border-line space-y-1.5">
+          <PlatformAdminButton variant="sidebar" />
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-red-600 hover:bg-danger-light hover:text-red-700 transition-colors font-medium text-[15px]"
@@ -146,7 +148,8 @@ export const DashboardLayout = ({
               <SidebarNav onItemClick={() => setIsMobileMenuOpen(false)} />
             </div>
 
-            <div className="p-3 border-t border-line">
+            <div className="p-3 border-t border-line space-y-1.5">
+              <PlatformAdminButton variant="sidebar" onBeforeNavigate={() => setIsMobileMenuOpen(false)} />
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-red-600 hover:bg-danger-light hover:text-red-700 transition-colors font-medium text-[15px]"
@@ -207,6 +210,7 @@ export const DashboardLayout = ({
           <div className="flex-1" /> {/* Spacer */}
 
           <div className="flex items-center gap-2 sm:gap-3 justify-end w-full md:w-auto">
+            <PlatformAdminButton variant="header" />
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}

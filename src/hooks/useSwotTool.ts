@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "react-hot-toast"
+import { useDepartments } from "@/hooks/useDepartments"
 import { MAX_CUSTOM_ITEMS_PER_CATEGORY } from "@/config/swotSuggestions"
 import {
   buildSelectionPayload,
@@ -45,6 +46,7 @@ const emptyInput: SwotInput = {
   projectName: "",
   sector: "",
   description: "",
+  departmentId: "",
   targetMarket: "",
   competitors: "",
   stage: "idea",
@@ -95,7 +97,7 @@ const readDraft = (): StoredDraft | null => {
 }
 
 /** تحقّق من المدخلات على الطرف العميل — يطابق مخطط الـ API */
-const validate = (input: SwotInput): SwotFieldErrors => {
+const validate = (input: SwotInput, requireDepartment = false): SwotFieldErrors => {
   const errors: SwotFieldErrors = {}
 
   if (input.projectName.trim().length < 2) {
@@ -106,6 +108,10 @@ const validate = (input: SwotInput): SwotFieldErrors => {
 
   if (!input.sector) {
     errors.sector = "يرجى اختيار قطاع المشروع"
+  }
+
+  if (requireDepartment && !input.departmentId?.trim()) {
+    errors.departmentId = "يرجى تحديد القسم التابع له التحليل"
   }
 
   const description = input.description.trim()
@@ -119,6 +125,8 @@ const validate = (input: SwotInput): SwotFieldErrors => {
 }
 
 export const useSwotTool = () => {
+  const { data: departments = [] } = useDepartments()
+  const hasDepartments = Array.isArray(departments) && departments.length > 0
   const [input, setInput] = useState<SwotInput>(emptyInput)
   const [selections, setSelections] = useState<SwotSelections>(
     emptySwotSelections
@@ -149,6 +157,10 @@ export const useSwotTool = () => {
   useEffect(() => {
     if (typeof window !== "undefined" && !window.location.search.includes("run=")) {
       window.localStorage.removeItem(DRAFT_KEY)
+      const deptParam = new URLSearchParams(window.location.search).get("departmentId")
+      if (deptParam) {
+        setInput((prev) => ({ ...prev, departmentId: deptParam }))
+      }
     }
   }, [])
 
@@ -168,7 +180,16 @@ export const useSwotTool = () => {
 
       runIdRef.current = run.id
       setSavedRunId(run.id)
-      const nextInput = run.input ? { ...emptyInput, ...run.input } : emptyInput
+      const nextInput: SwotInput = run.input
+        ? {
+            ...emptyInput,
+            ...run.input,
+            departmentId: run.department?.id || run.input.departmentId || "",
+          }
+        : {
+            ...emptyInput,
+            departmentId: run.department?.id || "",
+          }
       setInput(nextInput)
 
       const serverAnalysis = normalizeStoredSwotAnalysis(run.output)
@@ -211,7 +232,7 @@ export const useSwotTool = () => {
 
   // ── الانتقال من النموذج إلى شاشة اختيار العناصر ────────────
   const goToSelection = useCallback(() => {
-    const validationErrors = validate(input)
+    const validationErrors = validate(input, hasDepartments)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
       toast.error("يرجى إكمال الحقول المطلوبة قبل بدء التحليل")
@@ -219,7 +240,7 @@ export const useSwotTool = () => {
     }
     setErrors({})
     setPhase("selection")
-  }, [input])
+  }, [input, hasDepartments])
 
   /** العودة من شاشة الاختيار إلى النموذج — الحالة كلها محفوظة */
   const backToForm = useCallback(() => setPhase("form"), [])
@@ -362,6 +383,7 @@ export const useSwotTool = () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const planId = urlParams.get('planId') || undefined;
+        const departmentId = currentInput.departmentId?.trim() || urlParams.get('departmentId') || undefined;
 
         const saved = await toolRunsService.saveToolRun({
           id: runIdRef.current ?? undefined,
@@ -371,6 +393,7 @@ export const useSwotTool = () => {
           input: currentInput,
           output: currentAnalysis,
           planId: planId,
+          departmentId: departmentId,
         })
 
         runIdRef.current = saved.id
@@ -405,7 +428,7 @@ export const useSwotTool = () => {
 
   const runGeneration = useCallback(
     async (withSelections: boolean) => {
-      const validationErrors = validate(input)
+      const validationErrors = validate(input, hasDepartments)
       if (Object.keys(validationErrors).length > 0) {
         setErrors(validationErrors)
         setPhase("form")
@@ -465,7 +488,7 @@ export const useSwotTool = () => {
         setPhase("selection")
       }
     },
-    [input, selections, persist]
+    [input, selections, persist, hasDepartments]
   )
 
   /** توليد التحليل مع اختيارات المستخدم */
@@ -536,8 +559,8 @@ export const useSwotTool = () => {
   }, [])
 
   const isComplete = useMemo(
-    () => Object.keys(validate(input)).length === 0,
-    [input]
+    () => Object.keys(validate(input, hasDepartments)).length === 0,
+    [input, hasDepartments]
   )
 
   return {

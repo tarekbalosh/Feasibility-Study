@@ -178,6 +178,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem("refreshToken")
     localStorage.removeItem("user")
     localStorage.removeItem("active_workspace_id")
+    // إنهاء جلسة لوحة تحكم المنصة إن كانت نشطة لضمان عدم بقاء الجلسة بعد خروج المستخدم
+    fetch("/api/admin/auth/logout", { method: "POST" }).catch(() => {})
     setState({
       user: null,
       token: null,

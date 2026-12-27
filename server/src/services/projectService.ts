@@ -117,7 +117,7 @@ export async function createProject(
     financialInputs: Record<string, any>;
   }
 ) {
-  // Check user generation limits
+  // Check user generation limits (-1 = غير محدود)
   const userLimit = await prisma.userLimit.findUnique({
     where: { userId },
   });
@@ -132,7 +132,10 @@ export async function createProject(
           resetAt: getNextMonthDate(),
         },
       });
-    } else if (userLimit.generationsUsed >= userLimit.generationsLimit) {
+    } else if (
+      userLimit.generationsLimit >= 0 &&
+      userLimit.generationsUsed >= userLimit.generationsLimit
+    ) {
       throw ApiError.insufficientLimits();
     }
   }
@@ -172,14 +175,14 @@ export async function createProject(
       },
     });
 
-    // Increment generations used
+    // Increment generations used (-1 = غير محدود للمستخدمين الجدد)
     await tx.userLimit.upsert({
       where: { userId },
       update: { generationsUsed: { increment: 1 } },
       create: {
         userId,
         generationsUsed: 1,
-        generationsLimit: 10,
+        generationsLimit: -1,
         resetAt: getNextMonthDate(),
       },
     });

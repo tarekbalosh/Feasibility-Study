@@ -462,3 +462,118 @@
     page-break-inside: avoid;
   }
 }
+
+/* ── حركات لوحة البراندينق في صفحات الدخول (AuthLayout) ── */
+@keyframes auth-dot-orbit {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  25% {
+    transform: translate(4px, -6px) scale(1.12);
+  }
+  50% {
+    transform: translate(-3px, -10px) scale(0.96);
+  }
+  75% {
+    transform: translate(-6px, -3px) scale(1.08);
+  }
+}
+
+@keyframes auth-dot-ripple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes auth-floating-orb {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(14px, -16px) scale(1.15);
+  }
+  66% {
+    transform: translate(-10px, -8px) scale(0.92);
+  }
+}
+
+@keyframes auth-branch-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes auth-emerge-from-center-left {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes auth-emerge-from-center-right {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.auth-dot-orbit {
+  animation: auth-dot-orbit 6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-dot-ripple {
+  animation: auth-dot-ripple 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-floating-orb {
+  animation: auth-floating-orb 7s ease-in-out infinite;
+}
+
+.auth-branch-flow {
+  stroke-dasharray: 4 14;
+  animation: auth-branch-flow 2.8s linear infinite;
+}
+
+.auth-emerge-left {
+  animation: auth-emerge-from-center-left 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-emerge-right {
+  animation: auth-emerge-from-center-right 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-dot-orbit,
+  .auth-dot-ripple,
+  .auth-floating-orb,
+  .auth-branch-flow,
+  .auth-emerge-left,
+  .auth-emerge-right {
+    animation: none !important;
+  }
+}
+

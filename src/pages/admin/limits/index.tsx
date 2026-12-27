@@ -47,10 +47,11 @@ export default function AdminLimits() {
                     <td colSpan={5} className="text-center py-8 text-gray-500">جاري التحميل...</td>
                   </tr>
                 ) : data?.data?.map((limitItem: any) => {
-                  const percentage = limitItem.generationsLimit > 0 
-                    ? Math.round((limitItem.generationsUsed / limitItem.generationsLimit) * 100) 
+                  const isUnlimited = limitItem.generationsLimit < 0;
+                  const percentage = !isUnlimited && limitItem.generationsLimit > 0
+                    ? Math.round((limitItem.generationsUsed / limitItem.generationsLimit) * 100)
                     : 0;
-                    
+
                   return (
                     <tr key={limitItem.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4 text-gray-900">
@@ -58,26 +59,36 @@ export default function AdminLimits() {
                         <span className="text-xs text-gray-500" data-clarity-mask="true">{limitItem.user?.email || 'لا يوجد بريد'}</span>
                       </td>
                       <td className="px-6 py-4 font-medium">
-                        <span className={percentage >= 90 ? 'text-red-600' : 'text-gray-900'}>
+                        <span className={!isUnlimited && percentage >= 90 ? 'text-red-600' : 'text-gray-900'}>
                           {limitItem.generationsUsed}
                         </span>
                         <span className="text-gray-400 mx-1">/</span>
-                        <span className="text-gray-600">{limitItem.generationsLimit}</span>
+                        <span className={isUnlimited ? 'text-emerald-600 font-semibold' : 'text-gray-600'}>
+                          {isUnlimited ? 'غير محدود' : limitItem.generationsLimit}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="w-full bg-gray-200 rounded-full h-2.5 max-w-[150px]">
-                          <div 
-                            className={`h-2.5 rounded-full ${
-                              percentage >= 90 ? 'bg-red-600' : 
-                              percentage >= 75 ? 'bg-yellow-400' : 'bg-blue-600'
-                            }`}
-                            style={{ width: `${Math.min(100, percentage)}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs text-gray-500 mt-1 block">{percentage}%</span>
+                        {isUnlimited ? (
+                          <span className="px-2 py-1 rounded-full text-xs bg-emerald-100 text-emerald-800 font-medium">
+                            مفتوح (غير محدود)
+                          </span>
+                        ) : (
+                          <>
+                            <div className="w-full bg-gray-200 rounded-full h-2.5 max-w-[150px]">
+                              <div
+                                className={`h-2.5 rounded-full ${
+                                  percentage >= 90 ? 'bg-red-600' :
+                                  percentage >= 75 ? 'bg-yellow-400' : 'bg-blue-600'
+                                }`}
+                                style={{ width: `${Math.min(100, percentage)}%` }}
+                              ></div>
+                            </div>
+                            <span className="text-xs text-gray-500 mt-1 block">{percentage}%</span>
+                          </>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-gray-600">
-                        مخصص
+                        {isUnlimited ? 'مفتوحة' : 'مخصص'}
                       </td>
                       <td className="px-6 py-4">
                         <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">

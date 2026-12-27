@@ -24,6 +24,7 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
+  Target,
 } from 'lucide-react';
 
 export default function DepartmentDetailsPage() {
@@ -347,14 +348,25 @@ export default function DepartmentDetailsPage() {
 
               {/* قسم المهام والأهداف المسندة مع الفلاتر الكاملة */}
               <section className="bg-white rounded-3xl border border-gray-100 p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
                   <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                     <Clock className="text-indigo-600" size={20} />
                     المهام والأهداف المسندة
                   </h2>
-                  <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-semibold">
-                    {department.tasksCount ?? 0} مهمة
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {departmentId && (
+                      <Link
+                        href={`/dashboard/Goals?departmentId=${departmentId}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 hover:bg-indigo-100 transition-colors"
+                      >
+                        <Target size={13} />
+                        <span>عرض أهداف القسم</span>
+                      </Link>
+                    )}
+                    <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-semibold">
+                      {department.tasksCount ?? 0} مهمة
+                    </span>
+                  </div>
                 </div>
 
                 {/* شريط الفلاتر الأنيق (الحالة، الشخص، الخطة، البحث، ومسح الفلاتر) */}

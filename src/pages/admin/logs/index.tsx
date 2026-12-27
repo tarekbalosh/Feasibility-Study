@@ -55,14 +55,17 @@ export default function AdminLogs() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-gray-600">
-                      {log.entityType} <br/>
-                      <span className="text-xs text-gray-400">{log.entityId}</span>
+                      {log.targetType || log.entityType || '-'} <br/>
+                      <span className="text-xs text-gray-400">{log.targetId || log.entityId || ''}</span>
                     </td>
                     <td className="px-6 py-4 text-gray-600">
-                      {log.adminId === 'SYSTEM_ADMIN' ? 'مدير النظام' : log.adminId}
+                      <div>{log.adminName || (log.adminId === 'SYSTEM_ADMIN' ? 'مدير النظام' : log.adminId)}</div>
+                      {log.adminEmail && (
+                        <span className="text-xs text-gray-400" data-clarity-mask="true">{log.adminEmail}</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-gray-500 max-w-xs truncate">
-                      {log.details ? JSON.stringify(log.details) : '-'}
+                      {log.metadata || (log.details ? JSON.stringify(log.details) : '-')}
                     </td>
                     <td className="px-6 py-4 text-gray-500 whitespace-nowrap">
                       {formatDateTime(log.createdAt)}

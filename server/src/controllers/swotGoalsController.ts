@@ -117,7 +117,8 @@ export const createGoal = async (req: Request, res: Response) => {
     const normalizedToolSlug =
       normalizedSourceType === "tool" ? (typeof toolSlug === "string" && toolSlug.trim() ? toolSlug.trim() : "swot") : null;
 
-    let resolvedDeptId: string | null = typeof departmentId === "string" && departmentId.trim() ? departmentId.trim() : null;
+    let resolvedDeptId: string | null =
+      typeof departmentId === "string" && departmentId.trim() ? departmentId.trim() : null;
     let resolvedDeptName: string | null = null;
     if (resolvedDeptId) {
       const dept = await prisma.department.findFirst({
@@ -129,6 +130,18 @@ export const createGoal = async (req: Request, res: Response) => {
         resolvedDeptName = dept.name;
       } else {
         resolvedDeptId = null;
+      }
+    }
+
+    // وراثة القسم من تحليل SWOT الأب تلقائياً إذا لم يُحدَّد قسم صريح للهدف
+    if (!resolvedDeptId && toolRun.departmentId) {
+      const parentDept = await prisma.department.findFirst({
+        where: { id: toolRun.departmentId, workspaceId },
+        select: { id: true, name: true },
+      });
+      if (parentDept) {
+        resolvedDeptId = parentDept.id;
+        resolvedDeptName = parentDept.name;
       }
     }
 
@@ -204,23 +217,45 @@ export const updateGoal = async (req: Request, res: Response) => {
         ? sourceType
         : undefined;
 
+    let nextDeptId: string | null | undefined = undefined;
+    let resolvedDeptName: string | null = null;
+    if (departmentId !== undefined) {
+      if (typeof departmentId === "string" && departmentId.trim()) {
+        const dept = await prisma.department.findFirst({
+          where: { id: departmentId.trim(), workspaceId },
+          select: { id: true, name: true },
+        });
+        if (!dept) {
+          return res.status(404).json({ message: "القسم المختار غير موجود." });
+        }
+        nextDeptId = dept.id;
+        resolvedDeptName = dept.name;
+      } else {
+        nextDeptId = null;
+      }
+    }
+
+    const effectiveSourceType = normalizedSourceType ?? goalToUpdate.sourceType;
     let nextReferenceDetail: string | null | undefined =
       referenceDetail !== undefined
         ? typeof referenceDetail === "string" && referenceDetail.trim()
           ? referenceDetail.trim().slice(0, 300)
           : null
         : undefined;
-    if (normalizedSourceType === "custom" && nextReferenceDetail !== undefined) {
+    if (effectiveSourceType === "custom" && nextReferenceDetail !== undefined) {
       if (!cleanCustomSourceLabel(nextReferenceDetail)) {
         return res.status(400).json({ message: "اسم المرجع المخصص مطلوب." });
       }
       nextReferenceDetail = await resolveCanonicalCustomLabel(workspaceId, nextReferenceDetail!);
+    } else if (effectiveSourceType === "management" && resolvedDeptName) {
+      nextReferenceDetail = resolvedDeptName;
     }
 
     const updatedGoal = await prisma.swotCustomGoal.update({
       where: { id },
       data: {
         goalText,
+        ...(nextDeptId !== undefined ? { departmentId: nextDeptId } : {}),
         ...(normalizedSourceType
           ? {
               sourceType: normalizedSourceType,

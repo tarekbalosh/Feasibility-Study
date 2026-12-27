@@ -407,7 +407,12 @@ export async function queryTasksPageSql(
     whereClauses.push("is_standalone = FALSE");
   }
   if (filters.departmentId?.trim()) {
-    whereClauses.push(`department_id = ${pushParam(filters.departmentId.trim())}`);
+    const deptFilter = filters.departmentId.trim();
+    if (deptFilter === "__none__") {
+      whereClauses.push(`department_id IS NULL`);
+    } else {
+      whereClauses.push(`department_id = ${pushParam(deptFilter)}`);
+    }
   }
   if (filters.status?.trim()) {
     whereClauses.push(`computed_status = ${pushParam(filters.status.trim().toLowerCase())}`);
@@ -863,7 +868,12 @@ export async function queryGoalsPageSql(
     whereClauses.push(`plan_id = ${pushParam(filters.planId.trim())}`);
   }
   if (filters.departmentId?.trim()) {
-    whereClauses.push(`department_id = ${pushParam(filters.departmentId.trim())}`);
+    const deptFilter = filters.departmentId.trim();
+    if (deptFilter === "__none__") {
+      whereClauses.push(`department_id IS NULL`);
+    } else {
+      whereClauses.push(`department_id = ${pushParam(deptFilter)}`);
+    }
   }
   if (filters.status?.trim()) {
     whereClauses.push(`computed_status = ${pushParam(filters.status.trim().toLowerCase())}`);

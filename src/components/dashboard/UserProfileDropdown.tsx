@@ -23,6 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import * as workspaceService from '@/services/workspace.service';
 import type { Workspace } from '@/types/workspace';
+import { PlatformAdminButton } from '@/components/dashboard/PlatformAdminButton';
 
 const QUICK_INDUSTRIES = ['تجاري', 'صناعي', 'خدمي', 'تقني', 'أخرى'];
 const CREATE_WS_DRAFT_KEY = 'enterplan_draft_create_workspace';
@@ -479,6 +480,7 @@ export const UserProfileDropdown: React.FC = () => {
 
             {/* 3. Settings & Quick Actions (الإعدادات) */}
             <div className="p-2 space-y-0.5">
+              <PlatformAdminButton variant="dropdown" onBeforeNavigate={() => setIsOpen(false)} />
               <Link
                 href="/dashboard/Settings"
                 onClick={() => setIsOpen(false)}

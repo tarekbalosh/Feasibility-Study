@@ -1,4 +1,27 @@
 import axios from 'axios';
+import type { PlatformPermission, PlatformRole } from '@/config/platformPermissions';
+
+export interface AdminMe {
+  id: string;
+  name: string;
+  email: string | null;
+  role: PlatformRole;
+  permissions: PlatformPermission[];
+  isOwner: boolean;
+}
+
+export interface PlatformAdminRecord {
+  userId: string;
+  name: string;
+  email: string;
+  userStatus: string;
+  role: PlatformRole;
+  permissions: PlatformPermission[];
+  isActive: boolean;
+  isOwner: boolean;
+  addedBy: string | null;
+  createdAt: string;
+}
 
 // Define standard axios for admin so we bypass the custom Bearer token logic
 const adminApi = axios.create({
@@ -97,5 +120,44 @@ export const updateFeedbackStatus = async (
 
 export const deleteFeedback = async (id: string) => {
   const { data } = await adminApi.delete(`/feedback/${id}`);
+  return data;
+};
+
+// ——————————————————————————————————————————————
+// مسؤولو المنصة وصلاحياتهم (Platform Admins)
+// ——————————————————————————————————————————————
+export const getAdminMe = async (): Promise<{ success: boolean; data: AdminMe }> => {
+  const { data } = await adminApi.get('/me');
+  return data;
+};
+
+export const getPlatformAdmins = async (): Promise<{ success: boolean; data: PlatformAdminRecord[] }> => {
+  const { data } = await adminApi.get('/admins');
+  return data;
+};
+
+export const createPlatformAdmin = async (payload: {
+  email: string;
+  role: PlatformRole;
+  permissions: PlatformPermission[];
+}) => {
+  const { data } = await adminApi.post('/admins', payload);
+  return data;
+};
+
+export const updatePlatformAdmin = async (
+  userId: string,
+  payload: {
+    role?: PlatformRole;
+    permissions?: PlatformPermission[];
+    isActive?: boolean;
+  }
+) => {
+  const { data } = await adminApi.patch(`/admins/${userId}`, payload);
+  return data;
+};
+
+export const deletePlatformAdmin = async (userId: string) => {
+  const { data } = await adminApi.delete(`/admins/${userId}`);
   return data;
 };

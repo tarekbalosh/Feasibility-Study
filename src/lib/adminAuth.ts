@@ -1,17 +1,18 @@
 import { GetServerSideProps, GetServerSidePropsContext, GetServerSidePropsResult } from 'next';
+import { ADMIN_COOKIE, verifyAdminSession } from './adminSession';
 
 /**
- * حارس (Guard) للتحقق من مصادقة مدير النظام في الخادم.
- * يمكن تغليف أي دالة `getServerSideProps` في لوحة الإدارة بهذا الحارس.
+ * حارس (Guard) للتحقق من مصادقة مسؤول المنصة في الخادم.
+ * يتحقق من توقيع كعكة الجلسة؛ أما الصلاحيات التفصيلية فيفرضها الخادم الخلفي
+ * على كل طلب، وتُخفي واجهة AdminLayout الأقسام غير المصرّح بها.
  */
 export function withAdminAuth<P extends { [key: string]: any }>(
   gssp?: GetServerSideProps<P>
 ): GetServerSideProps<P> {
   return async (context: GetServerSidePropsContext): Promise<GetServerSidePropsResult<P>> => {
-    const { admin_session } = context.req.cookies;
+    const session = verifyAdminSession(context.req.cookies?.[ADMIN_COOKIE]);
 
-    // التحقق من وجود وتطابق كعكة جلسة المدير
-    if (!admin_session || admin_session !== 'authenticated') {
+    if (!session) {
       return {
         redirect: {
           destination: '/admin',
@@ -20,12 +21,10 @@ export function withAdminAuth<P extends { [key: string]: any }>(
       };
     }
 
-    // إذا وُجدت دالة gssp أخرى ممررة، قم بتنفيذها
     if (gssp) {
       return await gssp(context);
     }
 
-    // افتراضياً، إرجاع خصائص فارغة
     return {
       props: {} as P,
     };

@@ -2,6 +2,7 @@ import React from "react"
 import clsx from "clsx"
 import {
   Briefcase,
+  Building2,
   ChevronLeft,
   Cpu,
   Factory,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
+import { useDepartments } from "@/hooks/useDepartments"
 import type { SwotInput, SwotStage } from "@/types/swot"
 import type { SwotFieldErrors } from "@/hooks/useSwotTool"
 
@@ -70,6 +72,10 @@ export const SwotForm: React.FC<SwotFormProps> = ({
   hasAnalysis = false,
   onBackToResult,
 }) => {
+  const { data: departments = [] } = useDepartments()
+  const deptList = Array.isArray(departments)
+    ? (departments as Array<{ id: string; name: string }>)
+    : []
   const descriptionLength = input.description.trim().length
   const [otherSectorMode, setOtherSectorMode] = React.useState(
     () => input.sector !== "" && !SECTORS.some((s) => s.id === input.sector)
@@ -218,6 +224,50 @@ export const SwotForm: React.FC<SwotFormProps> = ({
         placeholder="مثال: مقهى تخصصي في حي الياسمين"
         maxLength={100}
       />
+
+      {/* القسم التابع له التحليل */}
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="swot-department-select"
+          className="text-sm font-semibold text-slate-700 flex items-center gap-1.5"
+        >
+          <Building2 className="w-4 h-4 text-sky-600" />
+          <span>
+            القسم التابع له التحليل {deptList.length > 0 && <span className="text-red-500">*</span>}
+          </span>
+        </label>
+        <select
+          id="swot-department-select"
+          value={input.departmentId || ""}
+          onChange={(e) => setField("departmentId", e.target.value)}
+          required={deptList.length > 0}
+          className={clsx(
+            "w-full h-11 px-4 border rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-1 transition-all duration-150",
+            errors.departmentId
+              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+              : "border-slate-200 focus:border-sky-500 focus:ring-sky-500"
+          )}
+        >
+          {deptList.length === 0 ? (
+            <option value="">لا توجد أقسام مضافة بعد</option>
+          ) : (
+            <>
+              <option value="">اختر القسم التابع له التحليل...</option>
+              {deptList.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </>
+          )}
+        </select>
+        <p className="text-xs text-slate-500">
+          ترتبط الأهداف الناتجة عن هذا التحليل بالقسم المختار تلقائياً لتسهيل متابعتها وتصفيتها.
+        </p>
+        {errors.departmentId && (
+          <span className="text-xs text-red-500 font-medium">{errors.departmentId}</span>
+        )}
+      </div>
 
       {/* الوصف */}
       <div className="flex flex-col gap-1.5">

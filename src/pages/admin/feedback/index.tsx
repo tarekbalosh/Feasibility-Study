@@ -19,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import { withAdminAuth } from '@/lib/adminAuth';
 import { AdminLayout } from '@/layouts/AdminLayout';
+import { useAdminMe } from '@/hooks/useAdminMe';
 import {
   getFeedbacks,
   updateFeedbackStatus,
@@ -65,6 +66,8 @@ const STATUS_META: Record<FeedbackStatus, { label: string; className: string }> 
 
 export default function AdminFeedbackPage() {
   const queryClient = useQueryClient();
+  const { hasPermission } = useAdminMe();
+  const canManageFeedback = hasPermission('feedback.manage');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [ratingFilter, setRatingFilter] = useState<number | ''>('');
@@ -345,6 +348,7 @@ export default function AdminFeedbackPage() {
                     </div>
 
                     {/* Actions */}
+                    {canManageFeedback && (
                     <div className="flex items-center gap-2 shrink-0">
                       <select
                         value={statusKey}
@@ -375,6 +379,7 @@ export default function AdminFeedbackPage() {
                         <Trash2 size={15} />
                       </button>
                     </div>
+                    )}
                   </div>
 
                   {/* Content: Comment & Suggestions */}

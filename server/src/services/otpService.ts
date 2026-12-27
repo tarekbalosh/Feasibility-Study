@@ -255,6 +255,8 @@ async function completeSignIn(
   let user = await prisma.user.findUnique({ where: { email } });
 
   if (!user) {
+    const now = new Date();
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     user = await prisma.user.create({
       data: {
         name: pendingName && pendingName.length >= 2 ? pendingName : email.split("@")[0],
@@ -262,6 +264,14 @@ async function completeSignIn(
         // لا كلمة مرور في هذا المسار؛ العمود إلزامي فنضع قيمة عشوائية لا يعرفها أحد
         passwordHash: crypto.randomBytes(32).toString("hex"),
         isVerified: true,
+        // الاستخدام مفتوح حالياً لأي مستخدم جديد (-1 = غير محدود)
+        userLimit: {
+          create: {
+            generationsUsed: 0,
+            generationsLimit: -1,
+            resetAt: nextMonth,
+          },
+        },
       },
     });
   } else if (!user.isVerified) {

@@ -32,25 +32,10 @@ import {
 } from "./porterGeneration";
 
 // ─────────────────────────────────────────────────────────────
-// Rate Limiter for AI Generation (In-Memory per user)
+// Rate Limiter for AI Generation — مفتوح حالياً (غير محدود)
 // ─────────────────────────────────────────────────────────────
-const AI_RATE_LIMIT_PER_HOUR = 20;
-const aiGenerationLogMap = new Map<string, number[]>();
-
-function checkAiRateLimit(userId: string) {
-  const now = Date.now();
-  const oneHourAgo = now - 60 * 60 * 1000;
-  const history = aiGenerationLogMap.get(userId) || [];
-  const activeRequests = history.filter((timestamp) => timestamp > oneHourAgo);
-
-  if (activeRequests.length >= AI_RATE_LIMIT_PER_HOUR) {
-    throw ApiError.rateLimitExceeded(
-      `تم تجاوز الحد المسموح لتوليد الذكاء الاصطناعي (${AI_RATE_LIMIT_PER_HOUR} عملية/ساعة). يرجى المحاولة لاحقاً.`
-    );
-  }
-
-  activeRequests.push(now);
-  aiGenerationLogMap.set(userId, activeRequests);
+function checkAiRateLimit(_userId: string) {
+  return; // Limit removed as requested — الاستخدام مفتوح حالياً
 }
 
 // ─────────────────────────────────────────────────────────────

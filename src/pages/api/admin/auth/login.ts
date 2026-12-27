@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { createAdminSessionCookie, safeCompare } from '@/lib/adminSession';
 
 
 // A simple in-memory store for rate limiting (since admin login is low traffic)
@@ -8,16 +9,16 @@ const rateLimitCache = new Map<string, { count: number; expiresAt: number }>();
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
   const record = rateLimitCache.get(ip);
-  
+
   if (!record || record.expiresAt < now) {
     rateLimitCache.set(ip, { count: 1, expiresAt: now + 15 * 60 * 1000 }); // 15 minutes window
     return false;
   }
-  
+
   if (record.count >= 50) {
     return true; // Limit exceeded
   }
-  
+
   record.count++;
   return false;
 }
@@ -41,18 +42,9 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(500).json({ message: 'خطأ في إعدادات الخادم.' });
   }
 
-  if (password === envAdminPassword) {
-    // Generate a simple token (a static string is enough since we will just check its presence,
-    // but in a real scenario you might want a JWT signed with JWT_SECRET.
-    // Given the prompt constraints "Create a secure admin authentication session/cookie", 
-    // a basic random or static token paired with HttpOnly is fine. We will use a standard token).
-    
-    // Set cookie manually since 'cookie' v1.x changed its API
-    const isProd = process.env.NODE_ENV === 'production';
+  if (typeof password === 'string' && safeCompare(password, envAdminPassword)) {
     const maxAge = 60 * 60 * 24; // 1 day
-    const cookieString = `admin_session=authenticated; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${isProd ? '; Secure' : ''}`;
-
-    res.setHeader('Set-Cookie', cookieString);
+    res.setHeader('Set-Cookie', createAdminSessionCookie({ t: 'pwd' }, maxAge));
     return res.status(200).json({ success: true, message: 'تم تسجيل الدخول بنجاح.' });
   }
 

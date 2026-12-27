@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { toast } from "react-hot-toast";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { getTools, updateToolStatus } from "@/services/admin.service";
+import { useAdminMe } from "@/hooks/useAdminMe";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -27,6 +28,8 @@ interface DbToolRow {
 
 export default function AdminTools() {
   const queryClient = useQueryClient();
+  const { hasPermission } = useAdminMe();
+  const canManageTools = hasPermission("tools.manage");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [search, setSearch] = useState("");
   const [updatingSlug, setUpdatingSlug] = useState<string | null>(null);
@@ -244,8 +247,9 @@ export default function AdminTools() {
                       role="switch"
                       aria-checked={tool.isEnabled}
                       aria-label={tool.isEnabled ? `تعطيل ${tool.name}` : `تفعيل ${tool.name}`}
-                      disabled={Boolean(updatingSlug)}
-                      onClick={() => handleToggleClick(tool.slug, tool.isEnabled)}
+                      title={!canManageTools ? "تحتاج صلاحية تفعيل وتعطيل الأدوات" : undefined}
+                      disabled={!canManageTools || Boolean(updatingSlug)}
+                      onClick={() => canManageTools && handleToggleClick(tool.slug, tool.isEnabled)}
                       className={clsx(
                         "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A4BE6] focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed",
                         tool.isEnabled ? "bg-emerald-500" : "bg-slate-300"

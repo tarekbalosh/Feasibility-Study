@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { toast } from "react-hot-toast";
 import { formatDate } from "@/utils/formatters";
 import {
+  Building2,
   Shield,
   Sparkles,
   PenTool,
@@ -18,6 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import porterService, { CreatePorterPayload } from "@/services/porter.service";
+import { useDepartments } from "@/hooks/useDepartments";
 import type { PorterAnalysisSummary } from "@/types/porter";
 import { CREATION_MODE_LABELS } from "@/types/porter";
 
@@ -28,16 +30,28 @@ interface PorterStartProps {
 export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) => {
   const router = useRouter();
   const planId = typeof router.query.planId === "string" ? router.query.planId : undefined;
+  const queryDeptId = typeof router.query.departmentId === "string" ? router.query.departmentId : "";
+  const { data: departments = [] } = useDepartments();
+  const deptList = Array.isArray(departments)
+    ? (departments as Array<{ id: string; name: string }>)
+    : [];
   const [activeTab, setActiveTab] = useState<"create" | "history">("create");
   const [createMode, setCreateMode] = useState<"manual" | "ai">("manual");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form fields
   const [title, setTitle] = useState("");
+  const [departmentId, setDepartmentId] = useState(queryDeptId);
   const [projectName, setProjectName] = useState("");
   const [industry, setIndustry] = useState("");
   const [countryRegion, setCountryRegion] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
+
+  useEffect(() => {
+    if (queryDeptId && !departmentId) {
+      setDepartmentId(queryDeptId);
+    }
+  }, [queryDeptId, departmentId]);
 
   // History list
   const [history, setHistory] = useState<PorterAnalysisSummary[]>([]);
@@ -61,6 +75,10 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
 
   const handleCreateManual = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (deptList.length > 0 && !departmentId.trim()) {
+      toast.error("يرجى تحديد القسم التابع له التحليل.");
+      return;
+    }
     const cleanTitle =
       title.trim() ||
       (projectName.trim()
@@ -75,6 +93,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
         industry: industry.trim() || undefined,
         countryRegion: countryRegion.trim() || undefined,
         projectDescription: projectDescription.trim() || undefined,
+        departmentId: departmentId.trim() || undefined,
         planId,
         mode: "manual",
       };
@@ -91,6 +110,10 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
 
   const handleCreateAI = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (deptList.length > 0 && !departmentId.trim()) {
+      toast.error("يرجى تحديد القسم التابع له التحليل.");
+      return;
+    }
     if (!projectDescription.trim() || projectDescription.trim().length < 15) {
       toast.error("يرجى كتابة وصف موجز للمشروع (15 حرفاً على الأقل) لإعداد تحليل دقيق.");
       return;
@@ -121,6 +144,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
         industry: industry.trim() || undefined,
         countryRegion: countryRegion.trim() || undefined,
         projectDescription: projectDescription.trim(),
+        departmentId: departmentId.trim() || undefined,
         planId,
         mode: "ai",
         forces: genRes.forces,
@@ -161,6 +185,7 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
         industry: original.industry || undefined,
         countryRegion: original.countryRegion || undefined,
         projectDescription: original.projectDescription || undefined,
+        departmentId: original.department?.id || departmentId || undefined,
         planId,
         mode: original.creationMode,
         forces: original.forces,
@@ -299,6 +324,41 @@ export const PorterStart: React.FC<PorterStartProps> = ({ onSelectAnalysis }) =>
                 placeholder="تحليل قوى بورتر جديد"
                 className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm placeholder:text-slate-400 font-medium"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="porter-department-select"
+                className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5"
+              >
+                <Building2 className="w-3.5 h-3.5 text-teal-600" />
+                <span>
+                  القسم التابع له التحليل {deptList.length > 0 && <span className="text-rose-500">*</span>}
+                </span>
+              </label>
+              <select
+                id="porter-department-select"
+                value={departmentId}
+                required={deptList.length > 0}
+                onChange={(e) => setDepartmentId(e.target.value)}
+                className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm font-medium"
+              >
+                {deptList.length === 0 ? (
+                  <option value="">لا توجد أقسام مضافة بعد</option>
+                ) : (
+                  <>
+                    <option value="">اختر القسم التابع له التحليل...</option>
+                    {deptList.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                ترتبط الأهداف الناتجة عن هذا التحليل بالقسم المختار تلقائياً.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

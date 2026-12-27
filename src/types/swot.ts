@@ -16,6 +16,8 @@ export interface SwotInput {
   sector: string
   /** وصف المشروع ونشاطه */
   description: string
+  /** القسم التابع له التحليل — ترتبط الأهداف الناتجة عنه به تلقائياً */
+  departmentId?: string
   /** الفئة أو السوق المستهدف */
   targetMarket?: string
   /** المنافسون الرئيسيون */

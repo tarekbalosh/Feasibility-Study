@@ -47,8 +47,28 @@ model User {
   userPresence           UserPresence?
   calls                  Call[]               @relation("CallCaller")
   feedbacks              PlatformFeedback[]
+  platformAdmin          PlatformAdmin?
 
   @@map("users")
+}
+
+// ——————————————————————————————————————————————
+// مسؤولو المنصة (Platform Admins) — مستقلون عن أدوار مساحات العمل.
+// role: "super_admin" (كل الصلاحيات) | "admin" (صلاحيات مخصّصة في permissions)
+// ——————————————————————————————————————————————
+model PlatformAdmin {
+  id          String   @id @default(uuid())
+  userId      String   @unique @map("user_id")
+  role        String   @default("admin")
+  permissions String[] @default([])
+  isActive    Boolean  @default(true) @map("is_active")
+  addedById   String?  @map("added_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("platform_admins")
 }
 
 // ——————————————————————————————————————————————
@@ -96,12 +116,13 @@ model Payment {
 
 // ——————————————————————————————————————————————
 // User limits table
+//  generationsLimit: -1 = غير محدود (unlimited)
 // ——————————————————————————————————————————————
 model UserLimit {
   id               String   @id @default(uuid())
   userId           String   @unique @map("user_id")
   generationsUsed  Int      @default(0) @map("generations_used")
-  generationsLimit Int      @default(1) @map("generations_limit")
+  generationsLimit Int      @default(-1) @map("generations_limit")
   resetAt          DateTime @map("reset_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

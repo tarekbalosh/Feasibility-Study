@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { getAllToolsFromDb, setToolEnabled } from "../services/toolService";
+import { isOwnerEmail } from "../services/platformAdminService";
 
 const getPagination = (req: Request) => {
   const page = parseInt(req.query.page as string) || 1;
@@ -60,7 +61,7 @@ export const getUsers = async (req: Request, res: Response, next: NextFunction):
   try {
     const { skip, take, page, limit } = getPagination(req);
     const search = req.query.search as string;
-    
+
     const where = search ? {
       OR: [
         { name: { contains: search, mode: "insensitive" as const } },
@@ -149,13 +150,36 @@ export const updateUserStatus = async (req: Request, res: Response, next: NextFu
       throw ApiError.badRequest("حالة غير صالحة.");
     }
 
+    if (status === "suspended") {
+      if (req.admin?.id === id) {
+        throw ApiError.accessDenied("لا يمكنك إيقاف حسابك الشخصي.");
+      }
+      const existingTarget = await prisma.user.findUnique({
+        where: { id },
+        select: { email: true, platformAdmin: { select: { role: true, isActive: true } } },
+      });
+      if (!existingTarget) {
+        throw ApiError.notFound("المستخدم غير موجود.");
+      }
+      if (isOwnerEmail(existingTarget.email)) {
+        throw ApiError.accessDenied("لا يمكن إيقاف حساب مالك المنصة.");
+      }
+      if (
+        existingTarget.platformAdmin?.isActive &&
+        existingTarget.platformAdmin.role === "super_admin" &&
+        req.admin?.role !== "super_admin"
+      ) {
+        throw ApiError.accessDenied("لا يمكنك إيقاف حساب مسؤول أعلى.");
+      }
+    }
+
     const user = await prisma.user.update({
       where: { id },
       data: { status },
       select: { id: true, name: true, status: true },
     });
 
-    await createAuditLog("SYSTEM_ADMIN", "UPDATE_USER_STATUS", "User", id, { status });
+    await createAuditLog(req.admin?.id ?? "SYSTEM_ADMIN", "UPDATE_USER_STATUS", "User", id, { status });
 
     res.json({ success: true, data: user, message: "تم تحديث حالة المستخدم بنجاح." });
   } catch (error) {
@@ -167,7 +191,7 @@ export const getWorkspaces = async (req: Request, res: Response, next: NextFunct
   try {
     const { skip, take, page, limit } = getPagination(req);
     const search = req.query.search as string;
-    
+
     const where = search ? {
       name: { contains: search, mode: "insensitive" as const },
     } : {};
@@ -291,7 +315,7 @@ export const updateToolStatus = async (req: Request, res: Response, next: NextFu
       throw ApiError.badRequest("قيمة isEnabled يجب أن تكون boolean.");
     }
 
-    const result = await setToolEnabled(slug, isEnabled, "SYSTEM_ADMIN");
+    const result = await setToolEnabled(slug, isEnabled, req.admin?.id ?? "SYSTEM_ADMIN");
     if (!result) {
       throw ApiError.notFound("الأداة غير موجودة.");
     }
@@ -299,7 +323,7 @@ export const updateToolStatus = async (req: Request, res: Response, next: NextFu
     const { previous, updated } = result;
     const action = isEnabled ? "TOOL_ENABLED" : "TOOL_DISABLED";
 
-    await createAuditLog("SYSTEM_ADMIN", action, "TOOL", updated.slug, {
+    await createAuditLog(req.admin?.id ?? "SYSTEM_ADMIN", action, "TOOL", updated.slug, {
       toolSlug: updated.slug,
       toolName: updated.name,
       from: previous.isEnabled ? "مفعّلة" : "معطّلة",
@@ -329,11 +353,11 @@ export const getToolRuns = async (req: Request, res: Response, next: NextFunctio
         : rawSource === "management" || rawSource === "kpi"
           ? { swotCustomGoals: { some: { sourceType: rawSource } } }
           : {
-              OR: [
-                { toolSlug: rawSource },
-                { swotCustomGoals: { some: { sourceType: "tool", toolSlug: rawSource } } },
-              ],
-            };
+            OR: [
+              { toolSlug: rawSource },
+              { swotCustomGoals: { some: { sourceType: "tool", toolSlug: rawSource } } },
+            ],
+          };
 
     const [runs, total] = await Promise.all([
       prisma.toolRun.findMany({
@@ -413,16 +437,24 @@ export const updateUserLimit = async (req: Request, res: Response, next: NextFun
   try {
     const { userId } = req.params;
     const { generationsLimit, generationsUsed } = req.body;
+    const now = new Date();
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-    const limit = await prisma.userLimit.update({
+    const limit = await prisma.userLimit.upsert({
       where: { userId },
-      data: {
+      update: {
         generationsLimit: generationsLimit !== undefined ? generationsLimit : undefined,
         generationsUsed: generationsUsed !== undefined ? generationsUsed : undefined,
       },
+      create: {
+        userId,
+        generationsLimit: generationsLimit !== undefined ? generationsLimit : -1,
+        generationsUsed: generationsUsed !== undefined ? generationsUsed : 0,
+        resetAt: nextMonth,
+      },
     });
 
-    await createAuditLog("SYSTEM_ADMIN", "UPDATE_USER_LIMIT", "UserLimit", userId, { generationsLimit, generationsUsed });
+    await createAuditLog(req.admin?.id ?? "SYSTEM_ADMIN", "UPDATE_USER_LIMIT", "UserLimit", userId, { generationsLimit, generationsUsed });
 
     res.json({ success: true, data: limit, message: "تم تحديث حدود المستخدم بنجاح." });
   } catch (error) {
@@ -442,9 +474,20 @@ export const getAuditLogs = async (req: Request, res: Response, next: NextFuncti
       prisma.auditLog.count(),
     ]);
 
+    // إرفاق اسم المسؤول المنفِّذ لكل سجل
+    const adminIds = Array.from(new Set(logs.map((l) => l.adminId).filter((id) => id !== "SYSTEM_ADMIN")));
+    const admins = adminIds.length
+      ? await prisma.user.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true, email: true } })
+      : [];
+    const adminMap = new Map(admins.map((a) => [a.id, a]));
+
     res.json({
       success: true,
-      data: logs,
+      data: logs.map((l) => ({
+        ...l,
+        adminName: l.adminId === "SYSTEM_ADMIN" ? "مدير النظام" : adminMap.get(l.adminId)?.name ?? l.adminId,
+        adminEmail: adminMap.get(l.adminId)?.email ?? null,
+      })),
       pagination: { total, page, limit, pages: Math.ceil(total / limit) },
     });
   } catch (error) {
@@ -532,7 +575,7 @@ export const updateFeedbackStatus = async (req: Request, res: Response, next: Ne
       },
     });
 
-    await createAuditLog("SYSTEM_ADMIN", "UPDATE_FEEDBACK_STATUS", "PlatformFeedback", id, { status });
+    await createAuditLog(req.admin?.id ?? "SYSTEM_ADMIN", "UPDATE_FEEDBACK_STATUS", "PlatformFeedback", id, { status });
 
     res.json({ success: true, data: updated, message: "تم تحديث حالة التقييم بنجاح." });
   } catch (error) {
@@ -544,7 +587,7 @@ export const deleteFeedback = async (req: Request, res: Response, next: NextFunc
   try {
     const { id } = req.params;
     await prisma.platformFeedback.delete({ where: { id } });
-    await createAuditLog("SYSTEM_ADMIN", "DELETE_FEEDBACK", "PlatformFeedback", id);
+    await createAuditLog(req.admin?.id ?? "SYSTEM_ADMIN", "DELETE_FEEDBACK", "PlatformFeedback", id);
     res.json({ success: true, message: "تم حذف التقييم بنجاح." });
   } catch (error) {
     next(error);

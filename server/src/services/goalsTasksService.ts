@@ -884,7 +884,11 @@ function filterGoalsList(goals: UnifiedGoalItem[], filters: GoalQueryFilters): U
 
   let list = goals.filter((g) => {
     if (planId && g.planId !== planId) return false;
-    if (departmentId && g.departmentId !== departmentId) return false;
+    if (departmentId === "__none__") {
+      if (g.departmentId) return false;
+    } else if (departmentId && g.departmentId !== departmentId) {
+      return false;
+    }
     if (status && g.status !== status) return false;
 
     if (sourceFilter) {
@@ -1139,25 +1143,26 @@ export async function createWorkspaceGoal(
       throw ApiError.accessDenied("صلاحيتك في هذه الخطة لا تسمح بإضافة أهداف.");
     }
 
-    // عند مرجع «الإدارة»: إن لم يُمرّر departmentId أصلاً نرث قسم الخطة، وإن مُرّر فارغاً نرفض عند وجود أقسام
+    // وراثة قسم الخطة تلقائياً إن لم يُحدَّد departmentId صريح للهدف
+    if (!resolvedDeptId && input.departmentId === undefined && plan.departmentId) {
+      const planDept = await prisma.department.findUnique({
+        where: { id: plan.departmentId },
+        select: { id: true, name: true },
+      });
+      if (planDept) {
+        resolvedDeptId = planDept.id;
+        resolvedDeptName = planDept.name;
+      }
+    }
+
+    // عند مرجع «الإدارة»: نلزم اختيار القسم عند وجود أقسام
     if (srcMeta.sourceType === "management" && !resolvedDeptId) {
-      if (input.departmentId === undefined && plan.departmentId) {
-        const planDept = await prisma.department.findUnique({
-          where: { id: plan.departmentId },
-          select: { id: true, name: true },
-        });
-        if (planDept) {
-          resolvedDeptId = planDept.id;
-          resolvedDeptName = planDept.name;
-        }
-      } else {
-        const anyDept = await prisma.department.findFirst({
-          where: { workspaceId: actor.workspaceId },
-          select: { id: true },
-        });
-        if (anyDept) {
-          throw ApiError.invalidInput("يرجى اختيار الإدارة / القسم.");
-        }
+      const anyDept = await prisma.department.findFirst({
+        where: { workspaceId: actor.workspaceId },
+        select: { id: true },
+      });
+      if (anyDept) {
+        throw ApiError.invalidInput("يرجى اختيار الإدارة / القسم.");
       }
     }
 
@@ -1204,24 +1209,25 @@ export async function createWorkspaceGoal(
   // Otherwise check ToolRun
   const { run } = await getRunWithAccess(actor, targetPlanId, "edit");
 
+  // وراثة قسم التحليل الأب تلقائياً لكل هدف ناتج عنه ما لم يُحدَّد قسم آخر صراحةً
+  if (!resolvedDeptId && input.departmentId === undefined && run.departmentId) {
+    const runDept = await prisma.department.findUnique({
+      where: { id: run.departmentId },
+      select: { id: true, name: true },
+    });
+    if (runDept) {
+      resolvedDeptId = runDept.id;
+      resolvedDeptName = runDept.name;
+    }
+  }
+
   if (srcMeta.sourceType === "management" && !resolvedDeptId) {
-    if (input.departmentId === undefined && run.departmentId) {
-      const runDept = await prisma.department.findUnique({
-        where: { id: run.departmentId },
-        select: { id: true, name: true },
-      });
-      if (runDept) {
-        resolvedDeptId = runDept.id;
-        resolvedDeptName = runDept.name;
-      }
-    } else {
-      const anyDept = await prisma.department.findFirst({
-        where: { workspaceId: actor.workspaceId },
-        select: { id: true },
-      });
-      if (anyDept) {
-        throw ApiError.invalidInput("يرجى اختيار الإدارة / القسم.");
-      }
+    const anyDept = await prisma.department.findFirst({
+      where: { workspaceId: actor.workspaceId },
+      select: { id: true },
+    });
+    if (anyDept) {
+      throw ApiError.invalidInput("يرجى اختيار الإدارة / القسم.");
     }
   }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
@@ -9,6 +9,7 @@ import {
   Wrench,
   CreditCard,
   Shield,
+  ShieldCheck,
   Activity,
   MessageSquareHeart,
   LogOut,
@@ -21,30 +22,57 @@ import {
   ChevronLeft,
   History,
   FileText,
+  Lock,
+  Loader2,
+  type LucideIcon,
 } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { EnterplanLogo } from '@/components/brand/EnterplanLogo';
+import { useAdminMe } from '@/hooks/useAdminMe';
+import {
+  ROLE_LABELS,
+  getFirstPermittedAdminPath,
+  type PlatformPermission,
+} from '@/config/platformPermissions';
 
 const ADMIN_SIDEBAR_COLLAPSED_KEY = 'admin_sidebar_collapsed';
 
-const NAVIGATION = [
-  { name: 'نظرة عامة', href: '/admin/dashboard', icon: LayoutDashboard, exact: true },
-  { name: 'المستخدمين', href: '/admin/users', icon: Users, exact: false },
-  { name: 'مساحات العمل', href: '/admin/workspaces', icon: Briefcase, exact: false },
-  { name: 'المشاريع', href: '/admin/projects', icon: FolderGit2, exact: false },
-  { name: 'الأدوات', href: '/admin/tools', icon: Wrench, exact: false },
-  { name: 'سجل الأدوات', href: '/admin/tool-runs', icon: History, exact: false },
-  { name: 'المدفوعات', href: '/admin/payments', icon: CreditCard, exact: false },
-  { name: 'حدود الاستخدام', href: '/admin/limits', icon: Shield, exact: false },
-  { name: 'ملاحظات العملاء', href: '/admin/feedback', icon: MessageSquareHeart, exact: false },
-  { name: 'سجل النشاطات', href: '/admin/logs', icon: Activity, exact: false },
+interface AdminNavItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  exact: boolean;
+  permission: PlatformPermission;
+}
+
+const NAVIGATION: AdminNavItem[] = [
+  { name: 'نظرة عامة', href: '/admin/dashboard', icon: LayoutDashboard, exact: true, permission: 'overview.view' },
+  { name: 'المستخدمين', href: '/admin/users', icon: Users, exact: false, permission: 'users.view' },
+  { name: 'مساحات العمل', href: '/admin/workspaces', icon: Briefcase, exact: false, permission: 'workspaces.view' },
+  { name: 'المشاريع', href: '/admin/projects', icon: FolderGit2, exact: false, permission: 'projects.view' },
+  { name: 'الأدوات', href: '/admin/tools', icon: Wrench, exact: false, permission: 'tools.view' },
+  { name: 'سجل الأدوات', href: '/admin/tool-runs', icon: History, exact: false, permission: 'tool_runs.view' },
+  { name: 'المدفوعات', href: '/admin/payments', icon: CreditCard, exact: false, permission: 'payments.view' },
+  { name: 'حدود الاستخدام', href: '/admin/limits', icon: Shield, exact: false, permission: 'limits.view' },
+  { name: 'ملاحظات العملاء', href: '/admin/feedback', icon: MessageSquareHeart, exact: false, permission: 'feedback.view' },
+  { name: 'سجل النشاطات', href: '/admin/logs', icon: Activity, exact: false, permission: 'logs.view' },
+  { name: 'مسؤولو المنصة', href: '/admin/admins', icon: ShieldCheck, exact: false, permission: 'admins.manage' },
 ];
 
-export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
+export const AdminLayout = ({
+  children,
+  requiredPermission,
+}: {
+  children: React.ReactNode;
+  requiredPermission?: PlatformPermission;
+}) => {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { user } = useAuth();
+  const { admin, isLoading: isMeLoading, isError: isMeError, isRevoked, hasPermission, refetch: refetchMe } = useAdminMe();
+  const handledRevocationRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -55,6 +83,18 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
       // تجاهل أخطاء التخزين
     }
   }, []);
+
+  // إذا أُبطلت صلاحيات المسؤول أو انتهت جلسته على الخادم، ننهي جلسة الإدارة فوراً
+  useEffect(() => {
+    if (!isRevoked || handledRevocationRef.current) return;
+    handledRevocationRef.current = true;
+    toast.error('انتهت جلسة الإدارة أو تم سحب صلاحياتك.');
+    fetch('/api/admin/auth/logout', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => {
+        router.replace(user ? '/dashboard/Overview' : '/admin');
+      });
+  }, [isRevoked, router, user]);
 
   const toggleSidebarCollapsed = () => {
     setIsSidebarCollapsed((prev) => {
@@ -78,37 +118,76 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const isNavActive = (item: (typeof NAVIGATION)[number]) =>
+  const isNavActive = (item: AdminNavItem) =>
     item.exact ? router.pathname === item.href : router.pathname.startsWith(item.href);
 
   const activeItem = NAVIGATION.find(isNavActive);
+  const effectivePermission = requiredPermission ?? activeItem?.permission;
+
+  const visibleNavigation = useMemo(() => {
+    if (!admin) return [];
+    return NAVIGATION.filter((item) => hasPermission(item.permission));
+  }, [admin, hasPermission]);
+
+  const firstPermittedPath = useMemo(
+    () => getFirstPermittedAdminPath(admin?.role, admin?.permissions),
+    [admin?.role, admin?.permissions]
+  );
+
+  const isRouteDenied = Boolean(
+    !isMeLoading && admin && effectivePermission && !hasPermission(effectivePermission)
+  );
+
+  // إذا وصل المسؤول إلى /admin/dashboard دون صلاحية overview.view ولديه أقسام أخرى مصرّح بها، وجّهه لأول قسم متاح
+  useEffect(() => {
+    if (
+      isRouteDenied &&
+      router.pathname === '/admin/dashboard' &&
+      firstPermittedPath &&
+      firstPermittedPath !== '/admin/dashboard'
+    ) {
+      router.replace(firstPermittedPath);
+    }
+  }, [isRouteDenied, router, firstPermittedPath]);
+
+  const homeHref = firstPermittedPath || '/admin/dashboard';
+  const displayName = admin?.name || user?.name || 'مدير النظام';
+  const roleLabel = admin ? ROLE_LABELS[admin.role] : null;
 
   const renderNavLinks = (onItemClick?: () => void) => (
     <nav className="space-y-1" aria-label="شريط تنقل لوحة الإدارة">
-      {NAVIGATION.map((item) => {
-        const isActive = isNavActive(item);
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.name}
-            href={item.href}
-            onClick={onItemClick}
-            aria-current={isActive ? 'page' : undefined}
-            className={`nav-item justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
-              isActive ? 'nav-item-active' : ''
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <Icon
-                size={18}
-                strokeWidth={isActive ? 2.25 : 1.75}
-                className={isActive ? 'text-brand-blue shrink-0' : 'text-ink-secondary shrink-0'}
-              />
-              <span className="truncate">{item.name}</span>
-            </div>
-          </Link>
-        );
-      })}
+      {isMeLoading ? (
+        <div className="space-y-2 px-2 py-2" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="h-9 rounded-lg bg-surface-subtle animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        visibleNavigation.map((item) => {
+          const isActive = isNavActive(item);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onItemClick}
+              aria-current={isActive ? 'page' : undefined}
+              className={`nav-item justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                isActive ? 'nav-item-active' : ''
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon
+                  size={18}
+                  strokeWidth={isActive ? 2.25 : 1.75}
+                  className={isActive ? 'text-brand-blue shrink-0' : 'text-ink-secondary shrink-0'}
+                />
+                <span className="truncate">{item.name}</span>
+              </div>
+            </Link>
+          );
+        })
+      )}
     </nav>
   );
 
@@ -119,7 +198,7 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
         onClick={onItemClick}
         className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-lg text-brand-blue hover:bg-brand-blue-light transition-colors font-semibold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
       >
-        <span className="truncate">الانتقال إلى لوحة القيادة</span>
+        <span className="truncate">الانتقال إلى مساحة العمل</span>
         <ArrowUpLeft size={17} className="shrink-0" />
       </Link>
       <button
@@ -144,13 +223,13 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
       >
         <div className="h-16 px-4 flex items-center justify-between border-b border-line gap-2">
           <Link
-            href="/admin/dashboard"
-            aria-label="Enterplan — لوحة الإدارة"
+            href={homeHref}
+            aria-label="Enterplan — لوحة تحكم المنصة"
             className="flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 min-w-0"
           >
             <EnterplanLogo size={26} />
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-blue-light text-brand-blue border border-brand-blue-border shrink-0">
-              الإدارة
+              المنصة
             </span>
           </Link>
           <button
@@ -181,14 +260,14 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
           <aside className="relative mr-0 w-72 max-w-[85vw] bg-surface h-full shadow-xl border-l border-line flex flex-col z-10 animate-in slide-in-from-right duration-200">
             <div className="h-16 px-5 border-b border-line flex items-center justify-between gap-2">
               <Link
-                href="/admin/dashboard"
+                href={homeHref}
                 onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Enterplan — لوحة الإدارة"
+                aria-label="Enterplan — لوحة تحكم المنصة"
                 className="flex items-center gap-2 min-w-0"
               >
                 <EnterplanLogo size={24} />
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-blue-light text-brand-blue border border-brand-blue-border shrink-0">
-                  الإدارة
+                  المنصة
                 </span>
               </Link>
               <button
@@ -232,13 +311,13 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                 <span>القائمة</span>
               </button>
               <Link
-                href="/admin/dashboard"
-                aria-label="Enterplan — لوحة الإدارة"
+                href={homeHref}
+                aria-label="Enterplan — لوحة تحكم المنصة"
                 className="flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
               >
                 <EnterplanLogo size={24} />
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-blue-light text-brand-blue border border-brand-blue-border">
-                  الإدارة
+                  المنصة
                 </span>
               </Link>
             </div>
@@ -247,15 +326,15 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
           {/* شعار الجوال */}
           <div className="md:hidden flex items-center gap-2 min-w-0">
             <Link
-              href="/admin/dashboard"
+              href={homeHref}
               className="flex items-center shrink-0"
-              aria-label="Enterplan — لوحة الإدارة"
+              aria-label="Enterplan — لوحة تحكم المنصة"
             >
               <EnterplanLogo variant="mark" size={26} />
             </Link>
             <span className="text-line-strong" aria-hidden="true">|</span>
             <span className="text-xs font-semibold text-brand-blue truncate leading-tight">
-              لوحة الإدارة
+              لوحة إدارة المنصة
             </span>
           </div>
 
@@ -266,18 +345,25 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
               href={user ? '/dashboard/Overview' : '/'}
               className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-brand-blue-light hover:bg-brand-blue text-brand-blue hover:text-white border border-brand-blue/25 hover:border-brand-blue text-xs font-bold transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
             >
-              <span className="hidden sm:inline">الانتقال إلى لوحة القيادة</span>
-              <span className="sm:hidden">لوحة القيادة</span>
+              <span className="hidden sm:inline">الانتقال إلى مساحة العمل</span>
+              <span className="sm:hidden">مساحة العمل</span>
               <ArrowUpLeft size={15} />
             </Link>
 
-            <div className="flex items-center gap-2.5 bg-surface px-2.5 sm:px-3 py-1.5 rounded-full border border-line">
+            <div className="flex items-center gap-2 bg-surface px-2.5 sm:px-3 py-1.5 rounded-full border border-line">
               <div className="w-7 h-7 rounded-full bg-brand-blue-light text-brand-blue border border-brand-blue-border flex items-center justify-center shrink-0">
                 <UserIcon size={15} />
               </div>
-              <span className="font-semibold text-xs sm:text-sm text-ink hidden sm:block max-w-[160px] truncate">
-                {user?.name || 'مدير النظام'}
-              </span>
+              <div className="hidden sm:flex items-center gap-1.5 max-w-[210px]">
+                <span className="font-semibold text-xs sm:text-sm text-ink truncate">
+                  {displayName}
+                </span>
+                {roleLabel && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                    {roleLabel}
+                  </span>
+                )}
+              </div>
             </div>
 
             <button
@@ -299,11 +385,11 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
             className="mb-5 flex items-center gap-1.5 text-xs text-ink-secondary"
           >
             <Link
-              href="/admin/dashboard"
+              href={homeHref}
               className="inline-flex items-center gap-1 hover:text-brand-blue transition-colors font-medium"
             >
               <FileText size={13} className="text-ink-muted" />
-              <span>لوحة الإدارة</span>
+              <span>لوحة إدارة المنصة</span>
             </Link>
             {activeItem && activeItem.href !== '/admin/dashboard' && (
               <>
@@ -313,7 +399,55 @@ export const AdminLayout = ({ children }: { children: React.ReactNode }) => {
             )}
           </nav>
 
-          {children}
+          {isMeLoading ? (
+            <div className="flex h-[50vh] flex-col items-center justify-center gap-3 text-center">
+              <Loader2 className="w-7 h-7 text-brand-blue animate-spin" />
+              <p className="text-sm text-ink-secondary font-medium">جارٍ التحقق من الصلاحيات...</p>
+            </div>
+          ) : isMeError && !isRevoked ? (
+            <div className="flex h-[55vh] flex-col items-center justify-center gap-4 text-center px-4">
+              <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center">
+                <Lock size={26} />
+              </div>
+              <div className="space-y-1 max-w-md">
+                <h2 className="text-lg font-bold text-gray-900">
+                  تعذّر التحقق من صلاحيات لوحة تحكم المنصة
+                </h2>
+                <p className="text-sm text-gray-500">
+                  تأكد من تشغيل الخادم الخلفي وتطابق كلمة مرور الإدارة (`ADMIN_PASSWORD`) بين الواجهة والخادم، ثم أعد المحاولة.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refetchMe()}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-blue-hover px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+              >
+                <span>إعادة المحاولة</span>
+              </button>
+            </div>
+          ) : isRouteDenied ? (
+            <div className="flex h-[55vh] flex-col items-center justify-center gap-4 text-center px-4">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center">
+                <Lock size={26} />
+              </div>
+              <div className="space-y-1 max-w-md">
+                <h2 className="text-lg font-bold text-gray-900">
+                  ليس لديك صلاحية للوصول إلى هذا القسم
+                </h2>
+                <p className="text-sm text-gray-500">
+                  حسابك لا يملك الصلاحية المطلوبة لعرض هذه الصفحة في لوحة تحكم المنصة. يمكنك التواصل مع المسؤول الأعلى لتعديل صلاحياتك.
+                </p>
+              </div>
+              <Link
+                href={visibleNavigation.length > 0 ? firstPermittedPath : (user ? '/dashboard/Overview' : '/')}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-blue-hover px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+              >
+                <span>{visibleNavigation.length > 0 ? 'العودة إلى الأقسام المتاحة' : 'العودة إلى مساحة العمل'}</span>
+              </Link>
+            </div>
+          ) : (
+            children
+          )}
         </div>
       </main>
     </div>

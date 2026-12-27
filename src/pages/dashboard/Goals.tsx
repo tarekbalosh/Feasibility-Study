@@ -267,15 +267,23 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
                 <span className="truncate">{goal.planName}</span>
               </Link>
             </div>
-            {goal.departmentName && (
-              <div>
-                <span className="text-[11px] text-slate-400 block mb-1">القسم</span>
-                <span className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1">
-                  <Building2 size={13} className="text-slate-400" />
-                  {goal.departmentName}
+            <div>
+              <span className="text-[11px] text-slate-400 block mb-1">القسم</span>
+              {goal.departmentId && goal.departmentName ? (
+                <Link
+                  href={`/dashboard/departments/${goal.departmentId}`}
+                  className="text-xs font-semibold text-indigo-700 hover:text-indigo-800 hover:underline inline-flex items-center gap-1"
+                >
+                  <Building2 size={13} className="text-indigo-500" />
+                  <span>{goal.departmentName}</span>
+                </Link>
+              ) : (
+                <span className="text-xs font-medium text-slate-400 inline-flex items-center gap-1">
+                  <Building2 size={13} className="text-slate-300" />
+                  <span>بدون قسم محدد</span>
                 </span>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Progress Bar */}
@@ -551,7 +559,10 @@ export default function GoalsPage() {
         type: 'select',
         icon: Building2,
         isAllOptionLabel: 'كل الأقسام',
-        options: departments.map((d: any) => ({ value: d.id, label: d.name })),
+        options: [
+          ...departments.map((d: any) => ({ value: d.id, label: d.name })),
+          { value: '__none__', label: 'بدون قسم محدد' },
+        ],
         searchThreshold: 5,
       });
     }
@@ -589,13 +600,49 @@ export default function GoalsPage() {
     [sourceFilter, planFilter, deptFilter, statusFilter, dateRange]
   );
 
+  const syncDeptQueryParam = (nextDeptId: string) => {
+    const nextQuery: Record<string, any> = { ...router.query };
+    if (nextDeptId) {
+      nextQuery.departmentId = nextDeptId;
+    } else {
+      delete nextQuery.departmentId;
+    }
+    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+  };
+
   const handleFilterChange = (key: string, val: any) => {
     setPage(1);
     if (key === 'source') setSourceFilter(val || '');
     else if (key === 'planId') setPlanFilter(val || '');
-    else if (key === 'departmentId') setDeptFilter(val || '');
-    else if (key === 'status') setStatusFilter(val || '');
+    else if (key === 'departmentId') {
+      const nextDept = val || '';
+      setDeptFilter(nextDept);
+      syncDeptQueryParam(nextDept);
+    } else if (key === 'status') setStatusFilter(val || '');
     else if (key === 'dateRange') setDateRange((val as DateRangeValue) || {});
+  };
+
+  const handleQuickDeptSelect = (nextDeptId: string) => {
+    setPage(1);
+    setDeptFilter(nextDeptId);
+    syncDeptQueryParam(nextDeptId);
+  };
+
+  const handleInlineDepartmentChange = async (goal: UnifiedGoalItem, nextDeptId: string) => {
+    const normalizedNext = nextDeptId || null;
+    if (normalizedNext === (goal.departmentId || null)) return;
+    try {
+      await updateGoalMut.mutateAsync({
+        id: goal.id,
+        payload: { departmentId: normalizedNext },
+      });
+      const deptName = normalizedNext
+        ? (departments as Array<{ id: string; name: string }>).find((d) => d.id === normalizedNext)?.name
+        : null;
+      toast.success(deptName ? `تم ربط الهدف بقسم "${deptName}"` : 'تم إزالة ربط الهدف بالقسم');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'تعذّر تحديث قسم الهدف');
+    }
   };
 
   const handleClearAll = () => {
@@ -605,6 +652,7 @@ export default function GoalsPage() {
     setSourceFilter('');
     setPlanFilter('');
     setDeptFilter('');
+    syncDeptQueryParam('');
     setStatusFilter('');
     setDateRange({});
   };
@@ -855,8 +903,36 @@ export default function GoalsPage() {
                         </Link>
                       </td>
                       {hasDepartments && (
-                        <td className={`${UNIFIED_TABLE_CLASSES.td} font-semibold text-gray-800`}>
-                          {g.departmentName || '—'}
+                        <td
+                          className={`${UNIFIED_TABLE_CLASSES.td} font-semibold text-gray-800`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {g.canEdit && departments.length > 0 ? (
+                            <select
+                              aria-label={`قسم الهدف ${g.goalNumber}`}
+                              value={g.departmentId || ''}
+                              disabled={updateGoalMut.isPending}
+                              onChange={(e) => handleInlineDepartmentChange(g, e.target.value)}
+                              className="w-full max-w-[155px] h-8 px-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white/90 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 cursor-pointer disabled:opacity-60"
+                            >
+                              <option value="">بدون قسم</option>
+                              {(departments as Array<{ id: string; name: string }>).map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  {d.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : g.departmentId && g.departmentName ? (
+                            <Link
+                              href={`/dashboard/departments/${g.departmentId}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:border-indigo-200 transition-colors"
+                            >
+                              <Building2 size={11} className="text-slate-400" />
+                              <span className="truncate max-w-[120px]">{g.departmentName}</span>
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-slate-400 font-normal">بدون قسم</span>
+                          )}
                         </td>
                       )}
                       <td className={`${UNIFIED_TABLE_CLASSES.td} font-bold text-gray-800 tabular-nums`}>
@@ -948,7 +1024,7 @@ export default function GoalsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       {renderGoalSourceBadge(g, isAdmin, router.asPath)}
                       <div
-                        className="text-xs"
+                        className="flex flex-wrap items-center gap-2 text-xs"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Link
@@ -960,6 +1036,27 @@ export default function GoalsPage() {
                         </Link>
                       </div>
                     </div>
+
+                    {hasDepartments && (
+                      <div
+                        className="flex items-center gap-1.5 text-[11px]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Building2 size={12} className={g.departmentName ? 'text-slate-500' : 'text-slate-300'} />
+                        {g.departmentId && g.departmentName ? (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickDeptSelect(g.departmentId!)}
+                            className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-semibold border border-slate-200 transition-colors"
+                            title="تصفية أهداف هذا القسم"
+                          >
+                            {g.departmentName}
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">بدون قسم محدد</span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-3 pt-3 border-t border-slate-100">

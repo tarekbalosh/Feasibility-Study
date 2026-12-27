@@ -43,28 +43,10 @@ import {
 import { logger } from "../../utils/logger";
 
 // ─────────────────────────────────────────────────────────────
-// Rate Limiter for AI Generation (In-Memory per user/workspace)
+// Rate Limiter for AI Generation — مفتوح حالياً (غير محدود)
 // ─────────────────────────────────────────────────────────────
-const AI_RATE_LIMIT_PER_HOUR = 20;
-const AI_SUGGEST_RATE_LIMIT_PER_HOUR = 60;
-const aiGenerationLogMap = new Map<string, number[]>();
-
-function checkAiRateLimit(userId: string, bucket: "generate" | "suggest" = "generate") {
-  const limit = bucket === "generate" ? AI_RATE_LIMIT_PER_HOUR : AI_SUGGEST_RATE_LIMIT_PER_HOUR;
-  const key = `${bucket}:${userId}`;
-  const now = Date.now();
-  const oneHourAgo = now - 60 * 60 * 1000;
-  const history = aiGenerationLogMap.get(key) || [];
-  const activeRequests = history.filter((timestamp) => timestamp > oneHourAgo);
-
-  if (activeRequests.length >= limit) {
-    throw ApiError.rateLimitExceeded(
-      `تم تجاوز الحد المسموح لتوليد الذكاء الاصطناعي (${limit} عملية/ساعة). يرجى المحاولة لاحقاً.`
-    );
-  }
-
-  activeRequests.push(now);
-  aiGenerationLogMap.set(key, activeRequests);
+function checkAiRateLimit(_userId: string, _bucket: "generate" | "suggest" = "generate") {
+  return; // Limit removed as requested — الاستخدام مفتوح حالياً
 }
 
 // ─────────────────────────────────────────────────────────────
