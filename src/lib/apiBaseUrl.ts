@@ -7,7 +7,7 @@
  * تكرار الانحراف.
  */
 
-export const PRODUCTION_API_URL = "https://feasibility-study.onrender.com/api"
+export const PRODUCTION_API_URL = "https://entrplan-rygp.onrender.com/api"
 
 /**
  * متغيّر NEXT_PUBLIC_API_BASE_URL على Vercel قد يكون مضبوطاً على نطاق

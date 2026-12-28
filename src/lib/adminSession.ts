@@ -79,12 +79,12 @@ export function getBackendBaseUrl(): string {
   if (explicit) return explicit.replace(/\/$/, '');
   if (!/^https?:\/\//i.test(publicUrl)) {
     return process.env.NODE_ENV === 'production'
-      ? 'https://feasibility-study.onrender.com/api'
+      ? 'https://entrplan-rygp.onrender.com/api'
       : 'http://localhost:8080/api';
   }
   let sanitized = publicUrl.replace(/\/$/, '');
   if (sanitized.includes('vercel.app') && !sanitized.includes('/api')) {
-    sanitized = 'https://feasibility-study.onrender.com/api';
+    sanitized = 'https://entrplan-rygp.onrender.com/api';
   }
   return sanitized;
 }

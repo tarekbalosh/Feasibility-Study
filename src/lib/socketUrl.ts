@@ -26,5 +26,5 @@ export function getSocketUrl(): string {
   }
 
   // دائماً في الإنتاج الاتصال المباشر بخادم Render المستقل
-  return "https://feasibility-study.onrender.com";
+  return "https://entrplan-rygp.onrender.com";
 }
