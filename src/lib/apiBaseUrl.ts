@@ -17,9 +17,12 @@ export const PRODUCTION_API_URL = "https://entrplan-rygp.onrender.com/api"
  * في next.config أثناء التطوير.
  */
 export const sanitizeApiBaseUrl = (raw?: string): string => {
-  const baseURL = raw || PRODUCTION_API_URL
+  const baseURL = (raw || PRODUCTION_API_URL).trim().replace(/\/+$/, "")
   if (baseURL.includes("vercel.app") && !baseURL.includes("/api")) {
     return PRODUCTION_API_URL
+  }
+  if (/^https?:\/\//i.test(baseURL) && !baseURL.endsWith("/api")) {
+    return `${baseURL}/api`
   }
   return baseURL
 }

@@ -73,19 +73,24 @@ export function safeCompare(a: string, b: string): boolean {
 
 /** عنوان واجهة Express الخلفية (مطلق) */
 export function getBackendBaseUrl(): string {
-  const explicit = process.env.BACKEND_API_URL;
-  const publicUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+  const explicit = process.env.BACKEND_API_URL?.trim();
+  const publicUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim();
 
-  if (explicit) return explicit.replace(/\/$/, '');
+  const ensureApiSuffix = (url: string) => {
+    const clean = url.replace(/\/+$/, '');
+    return /^https?:\/\//i.test(clean) && !clean.endsWith('/api') ? `${clean}/api` : clean;
+  };
+
+  if (explicit) return ensureApiSuffix(explicit);
   if (!/^https?:\/\//i.test(publicUrl)) {
     return process.env.NODE_ENV === 'production'
       ? 'https://entrplan-rygp.onrender.com/api'
       : 'http://localhost:8080/api';
   }
-  let sanitized = publicUrl.replace(/\/$/, '');
+  let sanitized = publicUrl.replace(/\/+$/, '');
   if (sanitized.includes('vercel.app') && !sanitized.includes('/api')) {
     sanitized = 'https://entrplan-rygp.onrender.com/api';
   }
-  return sanitized;
+  return ensureApiSuffix(sanitized);
 }
 
