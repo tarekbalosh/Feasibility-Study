@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+﻿import { describe, it, expect, vi, beforeEach } from "vitest";
 import { type Actor } from "../src/services/accessService";
 
 const queryRawMock = vi.fn();
@@ -61,8 +61,8 @@ describe("أداء واستقرار استعلامات SQL لصفحة إدارة
     // التحقق من تمرير معرّفات المستخدم (الاسم + البريد + الجزء المحلي)
     const callArgs = queryRawMock.mock.calls[0];
     expect(callArgs[0]).toContain("COUNT(*) FILTER (WHERE is_mine)");
-    expect(callArgs[8]).toContain("ailm4leaders");
-    expect(callArgs[8]).toContain("corelogic systems");
+    expect(callArgs[4]).toContain("ailm4leaders");
+    expect(callArgs[4]).toContain("corelogic systems");
   });
 
   it("2) queryTasksPageSql يطبّق الفلترة والترقيم (LIMIT/OFFSET) في SQL باستعلام واحد ويعالج القيم الفارغة والهدف المحذوف", async () => {

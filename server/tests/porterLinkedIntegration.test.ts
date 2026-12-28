@@ -10,7 +10,8 @@ import {
 } from "../src/services/porter/porterGeneration";
 import { PorterFactorItem } from "../src/services/porter/porterConstants";
 
-describe("Porter Linked Factors Integration & Workflow Tests", () => {
+// Opt-in: these tests write to the DATABASE_URL database. Run with RUN_DB_TESTS=1 against a test DB only.
+describe.skipIf(!process.env.RUN_DB_TESTS)("Porter Linked Factors Integration & Workflow Tests", () => {
   it("suggestPorterImplications returns Arabic positive & negative implications for a given trend", async () => {
     const result = await suggestPorterImplications({
       force: "newEntrants",

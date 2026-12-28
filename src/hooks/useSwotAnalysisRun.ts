@@ -69,7 +69,7 @@ export const useSwotAnalysisRun = (analysisId: string | undefined) => {
   const [error, setError] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
 
-  const latestRef = useRef<{ input: SwotInput; analysis: SwotAnalysis | null }>({
+  const latestRef = useRef<{ input: SwotInput; analysis: SwotAnalysis | null; title?: string }>({
     input: emptyInput,
     analysis: null,
   })
@@ -115,7 +115,7 @@ export const useSwotAnalysisRun = (analysisId: string | undefined) => {
 
         setInput(nextInput)
         setAnalysis(mergedAnalysis)
-        latestRef.current = { input: nextInput, analysis: mergedAnalysis }
+        latestRef.current = { input: nextInput, analysis: mergedAnalysis, title: run.title || undefined }
         writeSwotRunCache(analysisId, nextInput, mergedAnalysis)
         setSaveState("saved")
         setIsLoading(false)
@@ -147,7 +147,7 @@ export const useSwotAnalysisRun = (analysisId: string | undefined) => {
         await toolRunsService.saveToolRun({
           id: analysisId,
           toolSlug: "swot",
-          title: nextInput.projectName.trim() || "تحليل SWOT",
+          title: latestRef.current.title?.trim() || nextInput.projectName.trim() || "تحليل SWOT",
           summary: nextAnalysis.summary?.slice(0, 300) || undefined,
           input: nextInput,
           output: nextAnalysis,
@@ -167,7 +167,7 @@ export const useSwotAnalysisRun = (analysisId: string | undefined) => {
       setAnalysis((prev) => {
         if (!prev) return prev
         const next = updater(prev)
-        latestRef.current = { input: latestRef.current.input, analysis: next }
+        latestRef.current = { ...latestRef.current, input: latestRef.current.input, analysis: next }
         if (analysisId) {
           writeSwotRunCache(analysisId, latestRef.current.input, next)
         }

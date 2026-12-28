@@ -30,9 +30,26 @@ import {
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { getToolRun } from '@/services/toolRuns.service';
 import { getPlanSheet } from '@/services/plan.service';
+import { pestService } from '@/services/pest.service';
+import { porterService } from '@/services/porter.service';
 import { getToolBySlug, getToolStartPath } from '@/config/tools.registry';
 import { formatDate, formatNumber, formatPercent } from '@/utils/formatters';
 import { EnterplanLogo } from '@/components/brand/EnterplanLogo';
+import {
+  CATEGORIES_ORDER,
+  CATEGORY_LABELS,
+  DIMENSIONS_ORDER,
+  PEST_DIMENSION_CONFIG,
+  type PestAnalysisDetail,
+} from '@/types/pest';
+import {
+  FIELD_LABELS as PORTER_FIELD_LABELS,
+  FORCES_ORDER,
+  PORTER_FORCE_CONFIG,
+  forcesToFactorsMap,
+  type PorterAnalysisDetail,
+  type PorterFieldKey,
+} from '@/types/porter';
 import type {
   SwotAnalysis,
   SwotImportance,
@@ -257,7 +274,8 @@ const SwotReportBody: React.FC<{
   output: SwotAnalysis;
   input: Partial<SwotInput> | null;
   hasPlanSection: boolean;
-}> = ({ output, input }) => {
+  operationalGoalsCount?: number;
+}> = ({ output, input, operationalGoalsCount = 0 }) => {
   const sCount = Array.isArray(output.strengths) ? output.strengths.length : 0;
   const wCount = Array.isArray(output.weaknesses) ? output.weaknesses.length : 0;
   const oCount = Array.isArray(output.opportunities) ? output.opportunities.length : 0;
@@ -331,7 +349,7 @@ const SwotReportBody: React.FC<{
           { label: 'الفرص', value: oCount, cls: 'border-sky-200/80 bg-sky-50/40 text-sky-700' },
           { label: 'المخاطر', value: tCount, cls: 'border-amber-200/80 bg-amber-50/40 text-amber-700' },
           { label: 'الاستراتيجيات', value: totalStrategies, cls: 'border-indigo-200/80 bg-indigo-50/40 text-indigo-700' },
-          { label: 'الأهداف', value: unifiedGoals.length, cls: 'border-slate-200 bg-slate-50 text-slate-700' },
+          { label: 'الأهداف', value: Math.max(unifiedGoals.length, operationalGoalsCount), cls: 'border-slate-200 bg-slate-50 text-slate-700' },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -992,6 +1010,239 @@ const GenericReportBody: React.FC<{
   );
 };
 
+const PestReportBody: React.FC<{
+  analysis: PestAnalysisDetail;
+}> = ({ analysis }) => {
+  const inputRows = [
+    { label: 'اسم المشروع', value: analysis.projectName },
+    { label: 'القطاع / النشاط', value: analysis.industry },
+    { label: 'الدولة / المنطقة', value: analysis.countryRegion },
+  ].filter((r) => Boolean(r.value && String(r.value).trim()));
+
+  const totalFactors = analysis.factorsFlat?.length ?? 0;
+  const trendsCount = DIMENSIONS_ORDER.reduce((sum, d) => sum + (analysis.factors?.[d]?.trend?.length ?? 0), 0);
+  const posCount = DIMENSIONS_ORDER.reduce((sum, d) => sum + (analysis.factors?.[d]?.positive_impact?.length ?? 0), 0);
+  const negCount = DIMENSIONS_ORDER.reduce((sum, d) => sum + (analysis.factors?.[d]?.negative_impact?.length ?? 0), 0);
+
+  let nextIdx = 1;
+  const infoIdx = inputRows.length > 0 || analysis.projectDescription?.trim() ? nextIdx++ : 0;
+  const dimensionsIdx = nextIdx++;
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 break-inside-avoid">
+        {[
+          { label: 'إجمالي العوامل', value: totalFactors, cls: 'border-slate-200 bg-slate-50 text-slate-700' },
+          { label: 'التوجهات والمؤشرات', value: trendsCount, cls: 'border-sky-200/80 bg-sky-50/40 text-sky-700' },
+          { label: 'انعكاسات إيجابية', value: posCount, cls: 'border-emerald-200/80 bg-emerald-50/40 text-emerald-700' },
+          { label: 'انعكاسات سلبية', value: negCount, cls: 'border-rose-200/80 bg-rose-50/40 text-rose-700' },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className={`rounded-xl border px-3.5 py-3 flex flex-col items-center justify-center text-center ${kpi.cls}`}
+          >
+            <span className="text-xl font-bold tabular-nums">{formatNumber(kpi.value)}</span>
+            <span className="text-[11px] font-medium mt-0.5">{kpi.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {infoIdx > 0 && (
+        <section className="space-y-3 break-inside-avoid">
+          <SectionHeading index={infoIdx} title="ملف المشروع والمدخلات" />
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4">
+            {inputRows.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {inputRows.map((r) => (
+                  <div key={r.label} className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                    <p className="text-[11px] font-medium text-slate-400 mb-0.5">{r.label}</p>
+                    <p className="text-sm font-semibold text-slate-800">{r.value}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {analysis.projectDescription?.trim() && (
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+                <p className="text-[11px] font-medium text-slate-400 mb-1">وصف المشروع</p>
+                <p className="text-sm text-slate-700 leading-7 whitespace-pre-line">{analysis.projectDescription}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-4">
+        <SectionHeading
+          index={dimensionsIdx}
+          title="أبعاد تحليل PEST الخمسة"
+          subtitle="التوجهات والمؤشرات والانعكاسات الإيجابية والسلبية لكل بُعد"
+          badge={`${formatNumber(totalFactors)} عامل`}
+        />
+        <div className="space-y-4">
+          {DIMENSIONS_ORDER.map((dimKey) => {
+            const meta = PEST_DIMENSION_CONFIG[dimKey];
+            const dimFactors = analysis.factors?.[dimKey];
+            const dimTotal = CATEGORIES_ORDER.reduce((s, c) => s + (dimFactors?.[c]?.length ?? 0), 0);
+            return (
+              <div key={dimKey} className={`rounded-2xl border ${meta.colors.border} bg-white overflow-hidden break-inside-avoid`}>
+                <div className={`px-4 py-3 ${meta.colors.bgHeader} border-b ${meta.colors.border} flex items-center justify-between gap-2`}>
+                  <div>
+                    <h3 className="text-sm font-bold">{meta.title}</h3>
+                    <p className="text-[11px] opacity-80">{meta.description}</p>
+                  </div>
+                  <span className="text-[11px] font-semibold bg-white/85 text-slate-700 px-2.5 py-0.5 rounded-full shrink-0">
+                    {formatNumber(dimTotal)} بنود
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-100">
+                  {CATEGORIES_ORDER.map((cat) => {
+                    const list = dimFactors?.[cat] ?? [];
+                    return (
+                      <div key={cat} className="p-4 space-y-2">
+                        <p className="text-xs font-bold text-slate-600">{CATEGORY_LABELS[cat]}</p>
+                        {list.length === 0 ? (
+                          <p className="text-xs text-slate-400">لا توجد بنود مسجلة.</p>
+                        ) : (
+                          <ul className="space-y-2">
+                            {list.map((f) => (
+                              <li key={f.id} className="flex items-start gap-2 text-xs text-slate-700 leading-relaxed">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
+                                <span>{f.content}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};
+
+const PorterReportBody: React.FC<{
+  analysis: PorterAnalysisDetail;
+}> = ({ analysis }) => {
+  const factorsMap = useMemo(() => forcesToFactorsMap(analysis.forces), [analysis.forces]);
+  const fields: PorterFieldKey[] = ['trends', 'positiveImpacts', 'negativeImpacts'];
+
+  const inputRows = [
+    { label: 'اسم المشروع', value: analysis.projectName },
+    { label: 'القطاع / النشاط', value: analysis.industry },
+    { label: 'الدولة / المنطقة', value: analysis.countryRegion },
+  ].filter((r) => Boolean(r.value && String(r.value).trim()));
+
+  const trendsCount = FORCES_ORDER.reduce((s, f) => s + (factorsMap[f]?.trends?.length ?? 0), 0);
+  const posCount = FORCES_ORDER.reduce((s, f) => s + (factorsMap[f]?.positiveImpacts?.length ?? 0), 0);
+  const negCount = FORCES_ORDER.reduce((s, f) => s + (factorsMap[f]?.negativeImpacts?.length ?? 0), 0);
+  const totalFactors = trendsCount + posCount + negCount;
+
+  let nextIdx = 1;
+  const infoIdx = inputRows.length > 0 || analysis.projectDescription?.trim() ? nextIdx++ : 0;
+  const forcesIdx = nextIdx++;
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 break-inside-avoid">
+        {[
+          { label: 'إجمالي العوامل', value: totalFactors, cls: 'border-slate-200 bg-slate-50 text-slate-700' },
+          { label: 'التوجهات والمؤشرات', value: trendsCount, cls: 'border-sky-200/80 bg-sky-50/40 text-sky-700' },
+          { label: 'انعكاسات إيجابية', value: posCount, cls: 'border-emerald-200/80 bg-emerald-50/40 text-emerald-700' },
+          { label: 'انعكاسات سلبية', value: negCount, cls: 'border-rose-200/80 bg-rose-50/40 text-rose-700' },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className={`rounded-xl border px-3.5 py-3 flex flex-col items-center justify-center text-center ${kpi.cls}`}
+          >
+            <span className="text-xl font-bold tabular-nums">{formatNumber(kpi.value)}</span>
+            <span className="text-[11px] font-medium mt-0.5">{kpi.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {infoIdx > 0 && (
+        <section className="space-y-3 break-inside-avoid">
+          <SectionHeading index={infoIdx} title="ملف المشروع والمدخلات" />
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4">
+            {inputRows.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {inputRows.map((r) => (
+                  <div key={r.label} className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                    <p className="text-[11px] font-medium text-slate-400 mb-0.5">{r.label}</p>
+                    <p className="text-sm font-semibold text-slate-800">{r.value}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {analysis.projectDescription?.trim() && (
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+                <p className="text-[11px] font-medium text-slate-400 mb-1">وصف المشروع</p>
+                <p className="text-sm text-slate-700 leading-7 whitespace-pre-line">{analysis.projectDescription}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-4">
+        <SectionHeading
+          index={forcesIdx}
+          title="تحليل قوى بورتر التنافسية الخمس"
+          subtitle="أبرز التوجهات والمؤشرات والانعكاسات الإيجابية والسلبية لكل قوة تنافسية"
+          badge={`${formatNumber(totalFactors)} عامل`}
+        />
+        <div className="space-y-4">
+          {FORCES_ORDER.map((forceKey) => {
+            const meta = PORTER_FORCE_CONFIG[forceKey];
+            const fData = factorsMap[forceKey];
+            const fTotal = fields.reduce((s, fld) => s + (fData?.[fld]?.length ?? 0), 0);
+            return (
+              <div key={forceKey} className={`rounded-2xl border ${meta.colors.border} bg-white overflow-hidden break-inside-avoid`}>
+                <div className={`px-4 py-3 ${meta.colors.bgHeader} border-b ${meta.colors.border} flex items-center justify-between gap-2`}>
+                  <div>
+                    <h3 className="text-sm font-bold">{meta.title}</h3>
+                    <p className="text-[11px] opacity-80">{meta.shortDesc}</p>
+                  </div>
+                  <span className="text-[11px] font-semibold bg-white/85 text-slate-700 px-2.5 py-0.5 rounded-full shrink-0">
+                    {formatNumber(fTotal)} بنود
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-100">
+                  {fields.map((fld) => {
+                    const list = fData?.[fld] ?? [];
+                    return (
+                      <div key={fld} className="p-4 space-y-2">
+                        <p className="text-xs font-bold text-slate-600">{PORTER_FIELD_LABELS[fld]}</p>
+                        {list.length === 0 ? (
+                          <p className="text-xs text-slate-400">لا توجد بنود مسجلة.</p>
+                        ) : (
+                          <ul className="space-y-2">
+                            {list.map((item) => (
+                              <li key={item.id} className="flex items-start gap-2 text-xs text-slate-700 leading-relaxed">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
+                                <span>{item.content}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};
+
 export default function FinalReportPage() {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
@@ -1019,11 +1270,41 @@ export default function FinalReportPage() {
     retry: false,
   });
 
+  // جلب تفاصيل PEST أو Porter عند الحاجة لعرض التقرير الكامل
+  const { data: pestDetail } = useQuery({
+    queryKey: ['report-pest-detail', run?.id],
+    queryFn: async () => {
+      try {
+        return await pestService.get(run!.id);
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(run?.id && run?.toolSlug === 'pest'),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const { data: porterDetail } = useQuery({
+    queryKey: ['report-porter-detail', run?.id],
+    queryFn: async () => {
+      try {
+        return await porterService.get(run!.id);
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(run?.id && run?.toolSlug === 'porter'),
+    staleTime: 30_000,
+    retry: false,
+  });
+
   const tool = run ? getToolBySlug(run.toolSlug) : undefined;
   const ToolIcon = tool?.icon ?? FileText;
   const hasPlanSection = Boolean(
     planSheet && (planSheet.rows?.length > 0 || (planSheet.summary?.totalGoals ?? 0) > 0)
   );
+  const operationalGoalsCount = Number(planSheet?.summary?.totalGoals ?? 0);
 
   // حساب رقم قسم الخطة التشغيلية ديناميكيًا بعد أقسام SWOT
   const planSectionIndex = useMemo(() => {
@@ -1246,7 +1527,12 @@ export default function FinalReportPage() {
               output={run.output as SwotAnalysis}
               input={(run.input as Partial<SwotInput>) ?? null}
               hasPlanSection={hasPlanSection}
+              operationalGoalsCount={operationalGoalsCount}
             />
+          ) : run.toolSlug === 'pest' && pestDetail ? (
+            <PestReportBody analysis={pestDetail} />
+          ) : run.toolSlug === 'porter' && porterDetail ? (
+            <PorterReportBody analysis={porterDetail} />
           ) : (
             <GenericReportBody output={run.output} input={run.input} summary={run.summary} />
           )}

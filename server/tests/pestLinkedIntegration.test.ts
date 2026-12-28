@@ -4,7 +4,8 @@ import { type Actor } from "../src/services/accessService";
 import * as pestService from "../src/services/pest/pestService";
 import { PEST_DIMENSIONS } from "../src/services/pest/pestConstants";
 
-describe("PEST Linked Factors End-to-End Integration Tests", { timeout: 35000 }, () => {
+// Opt-in: these tests write to the DATABASE_URL database. Run with RUN_DB_TESTS=1 against a test DB only.
+describe.skipIf(!process.env.RUN_DB_TESTS)("PEST Linked Factors End-to-End Integration Tests", { timeout: 35000 }, () => {
   let workspaceId: string;
   let userId: string;
   let authorActor: Actor;

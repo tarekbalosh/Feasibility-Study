@@ -1,4 +1,4 @@
-import { calculateFinancials } from '../engine/financialEngine';
+﻿import { calculateFinancials } from '../engine/financialEngine';
 import { SECTORS } from '../../src/config/sectors';
 
 describe('Financial Engine', () => {
@@ -8,6 +8,11 @@ describe('Financial Engine', () => {
       expectedCustomersPerDay: 100,
       averageInvoiceValue: 50,
       workingDaysPerMonth: 20,
+      employees: 4,
+      avgSalary: 10000,
+      rent: 20000,
+      utilities: 10000,
+      otherExpenses: 10000,
       monthlyGrowthRate: 0.1,
       competitorsCount: 5,
       geographicLocation: 'Riyadh',
