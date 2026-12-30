@@ -77,7 +77,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
       className={`relative flex items-center transition-all duration-200 ${className}`}
       dir="rtl"
     >
-      <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 flex items-center">
+      <div className="absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 flex items-center">
         <Search size={16} />
       </div>
 
@@ -91,7 +91,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         onBlur={() => setIsFocused(false)}
         placeholder={placeholder}
         autoFocus={autoFocus}
-        className={`w-full ${compact ? 'h-9 text-xs' : 'h-10 text-xs sm:text-sm'} pr-10 pl-11 bg-white border rounded-xl text-slate-900 placeholder:text-slate-400 font-sans outline-none transition-all duration-200 ${
+        className={`w-full ${compact ? 'h-11 sm:h-9 text-base sm:text-xs' : 'h-11 sm:h-10 text-base sm:text-sm'} ps-10 pe-11 bg-white border rounded-xl text-slate-900 placeholder:text-slate-400 font-sans outline-none transition-all duration-200 ${
           isFocused
             ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
             : 'border-slate-200 hover:border-slate-300 shadow-xs'
@@ -99,12 +99,12 @@ export const SearchInput: React.FC<SearchInputProps> = ({
       />
 
       {/* Clear button or "/" keyboard hint */}
-      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+      <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
         {internalValue ? (
           <button
             type="button"
             onClick={handleClear}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
             title="مسح البحث"
             aria-label="مسح البحث"
           >

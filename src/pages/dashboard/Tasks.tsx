@@ -120,6 +120,13 @@ export default function TasksPage() {
   const isAdmin = workspace?.role === 'owner' || workspace?.role === 'admin';
 
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+
+  // افتراضياً عرض البطاقات على الشاشات الصغيرة (< 768px) لتجربة جوال مريحة
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setViewMode('cards');
+    }
+  }, []);
   const [activeTab, setActiveTab] = useState<'all' | 'mine' | 'overdue'>('all');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');

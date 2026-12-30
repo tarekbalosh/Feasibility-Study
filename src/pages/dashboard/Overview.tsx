@@ -94,13 +94,13 @@ export default function Overview() {
         <title>لوحة القيادة - Enterplan</title>
       </Head>
 
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">لوحة القيادة</h1>
-        <p className="mt-2 text-sm text-gray-500">تابع أداء الأقسام، الخطط التشغيلية، ومستجدات المشاريع.</p>
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">لوحة القيادة</h1>
+        <p className="mt-1.5 sm:mt-2 text-sm text-gray-500">تابع أداء الأقسام، الخطط التشغيلية، ومستجدات المشاريع.</p>
       </div>
 
       {/* 1) الرسوم الدائرية الثلاثة (في أعلى الصفحة، فوق كل شيء، في صف واحد وتتحول إلى عمود في الجوال) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-10">
         <TaskStatusDonutCard data={overview.taskStatus} />
         <YearBudgetDonutCard
           data={overview.budgetYear}
@@ -177,8 +177,8 @@ export default function Overview() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {departments.map((dept: any) => (
-                  <div key={dept.id} className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 p-5 shadow-sm transition-all hover:shadow-md group">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-indigo-50 to-indigo-100/20 rounded-bl-[100px] -z-10 transition-transform group-hover:scale-110" />
+                  <div key={dept.id} className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 p-4 sm:p-5 shadow-sm transition-all hover:shadow-md group">
+                    <div className="absolute top-0 start-0 w-24 h-24 bg-gradient-to-br from-indigo-50 to-indigo-100/20 rounded-be-[100px] -z-10 transition-transform group-hover:scale-110" />
                     <div className="flex items-center gap-4 mb-4">
                       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                         <Building2 size={24} />

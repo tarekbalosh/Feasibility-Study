@@ -150,6 +150,40 @@ export const AdminLayout = ({
     }
   }, [isRouteDenied, router, firstPermittedPath]);
 
+  // إغلاق قائمة الجوال عند التنقل أو الضغط على Esc أو التبديل لسطح المكتب
+  useEffect(() => {
+    const handleRouteChange = () => setIsMobileMenuOpen(false);
+    router.events.on('routeChangeStart', handleRouteChange);
+    return () => {
+      router.events.off('routeChangeStart', handleRouteChange);
+    };
+  }, [router.events]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setIsMobileMenuOpen(false);
+    };
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isMobileMenuOpen]);
+
   const homeHref = firstPermittedPath || '/admin/dashboard';
   const displayName = admin?.name || user?.name || 'مدير النظام';
   const roleLabel = admin ? ROLE_LABELS[admin.role] : null;
@@ -192,11 +226,11 @@ export const AdminLayout = ({
   );
 
   const renderSidebarFooter = (onItemClick?: () => void) => (
-    <div className="p-3 border-t border-line space-y-1">
+    <div className="p-3 border-t border-line space-y-1 shrink-0 bg-surface">
       <Link
         href={user ? '/dashboard/Overview' : '/'}
         onClick={onItemClick}
-        className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-lg text-brand-blue hover:bg-brand-blue-light transition-colors font-semibold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
+        className="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] lg:min-h-0 w-full rounded-lg text-brand-blue hover:bg-brand-blue-light transition-colors font-semibold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
       >
         <span className="truncate">الانتقال إلى مساحة العمل</span>
         <ArrowUpLeft size={17} className="shrink-0" />
@@ -204,7 +238,7 @@ export const AdminLayout = ({
       <button
         type="button"
         onClick={handleLogout}
-        className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-red-600 hover:bg-danger-light hover:text-red-700 transition-colors font-medium text-[15px]"
+        className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] lg:min-h-0 w-full rounded-lg text-red-600 hover:bg-danger-light hover:text-red-700 transition-colors font-medium text-[15px]"
       >
         <LogOut size={18} />
         تسجيل الخروج
@@ -213,10 +247,10 @@ export const AdminLayout = ({
   );
 
   return (
-    <div className="min-h-screen bg-canvas flex" dir="rtl">
+    <div className="min-h-screen bg-canvas flex overflow-x-clip" dir="rtl">
       {/* Desktop Sidebar — مطابق لتصميم مساحة العمل */}
       <aside
-        className={`hidden md:flex flex-col w-64 bg-surface border-l border-line fixed right-0 top-0 h-full z-30 transition-transform duration-200 ease-in-out ${
+        className={`hidden lg:flex flex-col w-64 bg-surface border-e border-line fixed start-0 top-0 h-full z-30 transition-transform duration-200 ease-in-out ${
           isSidebarCollapsed ? 'translate-x-full pointer-events-none' : 'translate-x-0'
         }`}
         aria-hidden={isSidebarCollapsed}
@@ -248,58 +282,70 @@ export const AdminLayout = ({
         {renderSidebarFooter()}
       </aside>
 
-      {/* Mobile Slide-over Drawer — مطابق لقائمة الجوال في مساحة العمل */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex" dir="rtl">
-          <div
-            className="fixed inset-0 bg-brand-navy/40 backdrop-blur-xs transition-opacity"
-            onClick={() => setIsMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
+      {/* Mobile Slide-over Drawer (< 1024px) */}
+      <div
+        className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-200 motion-reduce:transition-none ${
+          isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        dir="rtl"
+        aria-hidden={!isMobileMenuOpen}
+      >
+        <div
+          className="fixed inset-0 bg-brand-navy/45 backdrop-blur-[2px]"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
 
-          <aside className="relative mr-0 w-72 max-w-[85vw] bg-surface h-full shadow-xl border-l border-line flex flex-col z-10 animate-in slide-in-from-right duration-200">
-            <div className="h-16 px-5 border-b border-line flex items-center justify-between gap-2">
-              <Link
-                href={homeHref}
-                onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Enterplan — لوحة تحكم المنصة"
-                className="flex items-center gap-2 min-w-0"
-              >
-                <EnterplanLogo size={24} />
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-blue-light text-brand-blue border border-brand-blue-border shrink-0">
-                  المنصة
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
-                aria-label="إغلاق القائمة"
-              >
-                <X size={20} />
-              </button>
-            </div>
+        <aside
+          id="mobile-admin-drawer"
+          role="dialog"
+          aria-modal={isMobileMenuOpen ? 'true' : undefined}
+          aria-label="قائمة لوحة إدارة المنصة"
+          className={`fixed top-0 start-0 z-10 w-[min(85vw,320px)] h-[100dvh] bg-surface shadow-2xl border-e border-line flex flex-col transition-transform duration-200 ease-out motion-reduce:transition-none ${
+            isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2 shrink-0">
+            <Link
+              href={homeHref}
+              onClick={() => setIsMobileMenuOpen(false)}
+              aria-label="Enterplan — لوحة تحكم المنصة"
+              className="flex items-center gap-2 min-w-0"
+            >
+              <EnterplanLogo size={24} />
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-blue-light text-brand-blue border border-brand-blue-border shrink-0">
+                المنصة
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-ink-secondary hover:bg-surface-subtle hover:text-ink rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 shrink-0"
+              aria-label="إغلاق القائمة"
+            >
+              <X size={20} />
+            </button>
+          </div>
 
-            <div className="flex-1 px-3 py-4 overflow-y-auto">
-              {renderNavLinks(() => setIsMobileMenuOpen(false))}
-            </div>
+          <div className="flex-1 min-h-0 px-3 py-4 overflow-y-auto overscroll-contain">
+            {renderNavLinks(() => setIsMobileMenuOpen(false))}
+          </div>
 
-            {renderSidebarFooter(() => setIsMobileMenuOpen(false))}
-          </aside>
-        </div>
-      )}
+          {renderSidebarFooter(() => setIsMobileMenuOpen(false))}
+        </aside>
+      </div>
 
       {/* Main Content Area */}
       <main
         className={`flex-1 min-w-0 w-full overflow-x-clip min-h-screen flex flex-col transition-[margin] duration-200 ease-in-out ${
-          isSidebarCollapsed ? 'md:mr-0' : 'md:mr-64'
+          isSidebarCollapsed ? 'lg:ms-0' : 'lg:ms-64'
         }`}
       >
         {/* Header — مطابق لترويسة مساحة العمل */}
-        <header className="bg-surface/90 backdrop-blur-md border-b border-line sticky top-0 z-40 px-4 md:px-8 h-16 flex items-center justify-between gap-2">
+        <header className="bg-surface/90 backdrop-blur-md border-b border-line sticky top-0 z-40 px-3 sm:px-4 lg:px-8 h-16 flex items-center justify-between gap-2">
           {/* زر إعادة فتح القائمة الجانبية عند طيها */}
           {isSidebarCollapsed && (
-            <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <div className="hidden lg:flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
@@ -323,8 +369,18 @@ export const AdminLayout = ({
             </div>
           )}
 
-          {/* شعار الجوال */}
-          <div className="md:hidden flex items-center gap-2 min-w-0">
+          {/* شعار وزر القائمة في الجوال والأجهزة اللوحية (< 1024px) */}
+          <div className="lg:hidden flex items-center gap-2 min-w-0 flex-1">
+            <button
+              type="button"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -ms-1.5 text-ink hover:bg-surface-subtle rounded-lg transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-admin-drawer"
+              aria-label={isMobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            >
+              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
             <Link
               href={homeHref}
               className="flex items-center shrink-0"
@@ -332,21 +388,20 @@ export const AdminLayout = ({
             >
               <EnterplanLogo variant="mark" size={26} />
             </Link>
-            <span className="text-line-strong" aria-hidden="true">|</span>
-            <span className="text-xs font-semibold text-brand-blue truncate leading-tight">
+            <span className="text-line-strong shrink-0" aria-hidden="true">|</span>
+            <span className="text-sm font-semibold text-brand-blue truncate min-w-0 flex-1 leading-tight">
               لوحة إدارة المنصة
             </span>
           </div>
 
-          <div className="flex-1" />
+          <div className="hidden lg:block flex-1" />
 
           <div className="flex items-center gap-2 sm:gap-3 justify-end shrink-0">
             <Link
               href={user ? '/dashboard/Overview' : '/'}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-brand-blue-light hover:bg-brand-blue text-brand-blue hover:text-white border border-brand-blue/25 hover:border-brand-blue text-xs font-bold transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-brand-blue-light hover:bg-brand-blue text-brand-blue hover:text-white border border-brand-blue/25 hover:border-brand-blue text-xs font-bold transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
             >
-              <span className="hidden sm:inline">الانتقال إلى مساحة العمل</span>
-              <span className="sm:hidden">مساحة العمل</span>
+              <span>الانتقال إلى مساحة العمل</span>
               <ArrowUpLeft size={15} />
             </Link>
 
@@ -365,20 +420,11 @@ export const AdminLayout = ({
                 )}
               </div>
             </div>
-
-            <button
-              type="button"
-              className="md:hidden p-2 text-ink-secondary hover:bg-surface-subtle hover:text-ink rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label={isMobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-            >
-              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
           </div>
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 p-4 md:p-8 animate-in fade-in duration-500 max-w-7xl mx-auto w-full">
+        <div className="flex-1 p-3.5 sm:p-5 lg:p-8 animate-in fade-in duration-500 max-w-7xl mx-auto w-full min-w-0">
           {/* مسار التنقل (Breadcrumb) مطابق لمساحة العمل */}
           <nav
             aria-label="مسار التنقل"

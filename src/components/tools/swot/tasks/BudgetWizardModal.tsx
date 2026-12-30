@@ -120,7 +120,7 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" dir="rtl">
       <div className="absolute inset-0 bg-slate-900/35 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full max-w-lg max-h-[88vh] rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-lg max-h-[90dvh] rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-100">
@@ -129,11 +129,16 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
               <BarChart2 className="w-5 h-5 text-violet-600" />
               توزيع الميزانية الشهري
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5 mr-7">
+            <p className="text-xs text-slate-500 mt-0.5 ms-7">
               الإجمالي: <span className="font-bold text-violet-700">{formatNumber(cost)} {currency}</span>
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -276,10 +281,10 @@ export const BudgetWizardModal: React.FC<BudgetWizardModalProps> = ({
               {mode === "custom" && (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-600">أدخل المبلغ لكل شهر (المجموع يجب = {formatNumber(cost)} {currency})</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {MONTH_NAMES.map((name, i) => (
                       <div key={i} className="space-y-1">
-                        <label className="block text-[10px] font-bold text-slate-500 text-center">{name}</label>
+                        <label className="block text-xs font-bold text-slate-500 text-center">{name}</label>
                         <input
                           type="number" min={0} step={0.01}
                           value={customMonthly[i] === 0 ? "" : customMonthly[i]}

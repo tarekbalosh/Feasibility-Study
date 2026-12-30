@@ -31,7 +31,7 @@ export const PlatformAdminButton: React.FC<PlatformAdminButtonProps> = ({
         type="button"
         onClick={handleClick}
         disabled={isEntering}
-        className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-lg text-brand-blue hover:bg-brand-blue-light transition-colors font-semibold text-sm disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
+        className="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] lg:min-h-0 w-full rounded-lg text-brand-blue hover:bg-brand-blue-light transition-colors font-semibold text-sm disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
       >
         <span className="truncate">الانتقال إلى لوحة إدارة المنصة</span>
         {isEntering ? (

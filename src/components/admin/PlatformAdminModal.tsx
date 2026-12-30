@@ -320,7 +320,7 @@ export const PlatformAdminModal: React.FC<PlatformAdminModalProps> = ({
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="bg-white rounded-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)] border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)] border border-slate-200 max-w-4xl w-full max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header ثابت */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70 shrink-0">
@@ -349,7 +349,7 @@ export const PlatformAdminModal: React.FC<PlatformAdminModalProps> = ({
             onClick={onClose}
             disabled={saveMutation.isPending}
             aria-label="إغلاق النافذة"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors shrink-0"
           >
             <X size={20} />
           </button>

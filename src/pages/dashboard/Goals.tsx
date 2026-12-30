@@ -217,7 +217,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-lg rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden flex flex-col max-h-[90dvh] animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 py-3.5 border-b border-slate-100 bg-slate-50/60">
@@ -242,7 +242,7 @@ const GoalDetailsModal: React.FC<GoalDetailDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
             aria-label="إغلاق"
           >
             <X size={18} />
@@ -457,6 +457,13 @@ export default function GoalsPage() {
   const { data: orgMembers } = useOrgMembers(isSessionReady && isAdmin);
 
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+
+  // افتراضياً عرض البطاقات على الشاشات الصغيرة (< 768px) لتجربة جوال مريحة
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setViewMode('cards');
+    }
+  }, []);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');

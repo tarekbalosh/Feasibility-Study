@@ -292,19 +292,20 @@ export const UserProfileDropdown: React.FC = () => {
 
   return (
     <>
-      <div className="relative inline-block text-right" ref={menuRef} dir="rtl">
+      <div className="relative inline-block text-start" ref={menuRef} dir="rtl">
         {/* Trigger Button - Clean pill design */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
           aria-haspopup="true"
-          className="flex items-center gap-2.5 bg-gray-50 hover:bg-gray-100 active:scale-[0.98] px-2.5 py-1.5 rounded-full border border-gray-200/80 transition-all cursor-pointer group shadow-2xs"
+          aria-label="قائمة المستخدم ومساحات العمل"
+          className="flex items-center gap-1.5 sm:gap-2.5 bg-gray-50 hover:bg-gray-100 active:scale-[0.98] px-2 sm:px-2.5 py-1.5 min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 rounded-full border border-gray-200/80 transition-all cursor-pointer group shadow-2xs"
         >
           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
             {initial}
           </div>
-          <div className="flex flex-col text-right leading-tight hidden sm:flex">
+          <div className="flex flex-col text-start leading-tight hidden sm:flex">
             <span className="font-bold text-xs text-gray-800 truncate max-w-[130px]">
               {user?.name || workspace?.name || 'مستخدم'}
             </span>
@@ -316,7 +317,7 @@ export const UserProfileDropdown: React.FC = () => {
           </div>
           <ChevronDown
             size={14}
-            className={`text-gray-400 group-hover:text-gray-600 transition-transform duration-200 ${
+            className={`hidden sm:block text-gray-400 group-hover:text-gray-600 transition-transform duration-200 ${
               isOpen ? 'rotate-180 text-blue-600' : ''
             }`}
           />
@@ -324,7 +325,7 @@ export const UserProfileDropdown: React.FC = () => {
 
         {/* Popover Card */}
         {isOpen && (
-          <div className="absolute left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden divide-y divide-gray-100">
+          <div className="absolute end-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] max-h-[80dvh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-gray-100 ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-150 divide-y divide-gray-100">
             
             {/* 1. Header: User Profile Info */}
             <div className="p-4 bg-gradient-to-br from-blue-50/70 via-indigo-50/30 to-white">
@@ -550,13 +551,13 @@ export const UserProfileDropdown: React.FC = () => {
               if (e.target === e.currentTarget && !isCreating) setIsModalOpen(false);
             }}
           >
-          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100vh-4rem)] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100dvh-2rem)] overflow-y-auto">
             
             <button
               type="button"
               onClick={() => !isCreating && setIsModalOpen(false)}
               aria-label="إغلاق"
-              className="absolute top-4 left-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              className="absolute top-3.5 end-3.5 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             >
               <X size={20} />
             </button>
@@ -607,13 +608,13 @@ export const UserProfileDropdown: React.FC = () => {
                 <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   نوع النشاط (اختياري)
                 </label>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-2">
                   {QUICK_INDUSTRIES.map((ind) => (
                     <button
                       key={ind}
                       type="button"
                       onClick={() => setNewWsIndustry(ind === newWsIndustry ? '' : ind)}
-                      className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-all text-center ${
+                      className={`py-2 px-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold border transition-all text-center ${
                         newWsIndustry === ind
                           ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-2xs'
                           : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
@@ -688,12 +689,12 @@ export const UserProfileDropdown: React.FC = () => {
               if (e.target === e.currentTarget && !isSavingEdit) setEditingWorkspace(null);
             }}
           >
-          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100vh-4rem)] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 max-w-[420px] w-full p-5 animate-in fade-in zoom-in-95 duration-150 relative max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <button
               type="button"
               onClick={() => !isSavingEdit && setEditingWorkspace(null)}
               aria-label="إغلاق"
-              className="absolute top-4 left-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              className="absolute top-3.5 end-3.5 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             >
               <X size={20} />
             </button>
@@ -737,13 +738,13 @@ export const UserProfileDropdown: React.FC = () => {
                 <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   نوع النشاط (اختياري)
                 </label>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-2">
                   {QUICK_INDUSTRIES.map((ind) => (
                     <button
                       key={ind}
                       type="button"
                       onClick={() => setEditIndustry(ind === editIndustry ? '' : ind)}
-                      className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-all text-center ${
+                      className={`py-2 px-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold border transition-all text-center ${
                         editIndustry === ind
                           ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-2xs'
                           : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'

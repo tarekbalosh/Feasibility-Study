@@ -84,7 +84,8 @@ export function BudgetMonthlyChart({ series }: { series: BudgetMonthSeries[] }) 
             • {fmt(current.tasks)} مهمة • أعلى شهر: {MONTHS[geometry.peak]} ({fmt(current.monthly[geometry.peak])})
           </p>
 
-          <div className="relative" dir="ltr">
+          <div className="overflow-x-auto -mx-2 px-2 pb-1">
+          <div className="relative min-w-[540px] sm:min-w-0" dir="ltr">
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="رسم بياني لتوزيع التكلفة الشهري">
               <defs>
                 <linearGradient id="budgetArea" x1="0" y1="0" x2="0" y2="1">
@@ -102,7 +103,13 @@ export function BudgetMonthlyChart({ series }: { series: BudgetMonthSeries[] }) 
               <path d={geometry.line} fill="none" stroke="#7c3aed" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
 
               {geometry.points.map((p, i) => (
-                <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+                <g
+                  key={i}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onClick={() => setHover((prev) => (prev === i ? null : i))}
+                  className="cursor-pointer"
+                >
                   <rect x={p.x - 24} y={PAD.top} width="48" height={H - PAD.top - PAD.bottom} fill="transparent" />
                   <circle
                     cx={p.x}
@@ -113,7 +120,7 @@ export function BudgetMonthlyChart({ series }: { series: BudgetMonthSeries[] }) 
                     strokeWidth="2.5"
                     className="transition-all"
                   />
-                  <text x={p.x} y={H - 12} textAnchor="middle" fontSize="11" fill={hover === i ? '#5b21b6' : '#6B7790'}>
+                  <text x={p.x} y={H - 12} textAnchor="middle" fontSize="12" fill={hover === i ? '#5b21b6' : '#6B7790'}>
                     {MONTHS[i]}
                   </text>
                 </g>
@@ -133,6 +140,7 @@ export function BudgetMonthlyChart({ series }: { series: BudgetMonthSeries[] }) 
                 {MONTHS[hover]}: {fmt(geometry.points[hover].v)} {SYMBOLS[current.currency] || current.currency}
               </div>
             )}
+          </div>
           </div>
         </>
       )}

@@ -134,7 +134,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-[440px] bg-surface rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col">
+      <div className="relative z-10 w-full max-w-[440px] bg-surface rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[90dvh] flex flex-col">
         {/* Header */}
         <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-surface-subtle/50 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -154,7 +154,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             type="button"
             onClick={handleClose}
             aria-label="إغلاق النافذة"
-            className="p-1.5 rounded-lg text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors shrink-0"
           >
             <X size={20} />
           </button>
@@ -223,7 +223,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             {/* 2. Category */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-ink block">نوع الملاحظة</label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
                 {CATEGORIES.map((item) => {
                   const Icon = item.icon;
                   const isSelected = category === item.key;
@@ -232,7 +232,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       key={item.key}
                       type="button"
                       onClick={() => setCategory(item.key)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-right ${
+                      className={`min-h-[44px] sm:min-h-0 flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-start ${
                         isSelected
                           ? 'bg-brand-blue-light border-brand-blue text-brand-blue shadow-xs'
                           : 'bg-surface border-line text-ink-secondary hover:border-line-strong hover:text-ink'
@@ -293,14 +293,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 type="button"
                 onClick={handleClose}
                 disabled={submitting}
-                className="px-4 py-2.5 rounded-xl border border-line text-xs font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-xl border border-line text-xs font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors disabled:opacity-50"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={submitting || rating === 0}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blue-hover text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blue-hover text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
                   <>

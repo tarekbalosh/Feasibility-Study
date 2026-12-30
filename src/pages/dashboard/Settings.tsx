@@ -227,7 +227,7 @@ export default function Settings() {
             }}
           >
             <div
-              className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[400px] w-full p-5 animate-in fade-in zoom-in-95 duration-150"
+              className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[400px] w-full max-h-[90dvh] overflow-y-auto p-5 animate-in fade-in zoom-in-95 duration-150"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
@@ -243,23 +243,25 @@ export default function Settings() {
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
                 placeholder="حذف حسابي"
-                className="w-full px-4 py-3 rounded-xl border border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition-all mb-6 bg-red-50 text-red-900 placeholder:text-red-300"
+                className="w-full px-4 py-3 rounded-xl border border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition-all mb-6 bg-red-50 text-red-900 placeholder:text-red-300 text-base sm:text-sm"
               />
 
-              <div className="flex justify-end gap-3">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
                 <button 
+                  type="button"
                   onClick={() => {
                     setShowDeleteModal(false);
                     setDeleteConfirmText('');
                   }}
-                  className="px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                  className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
                 >
                   تراجع
                 </button>
                 <button 
+                  type="button"
                   onClick={handleDeleteAccount}
                   disabled={deleteConfirmText !== 'حذف حسابي'}
-                  className="px-5 py-2.5 rounded-xl font-medium text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm shadow-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm shadow-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   أنا متأكد، احذف الحساب
                 </button>

@@ -24,6 +24,7 @@ interface DonutChartProps {
   showCalloutThreshold?: number; // النسبة الدنيا لظهور خط التوصيل الخارجي
   currencySymbol?: string;
   hoverSuffix?: string;
+  hideCalloutsOnMobile?: boolean;
 }
 
 const W = 400;
@@ -44,6 +45,7 @@ export function DonutChart({
   showCalloutThreshold = 4,
   currencySymbol,
   hoverSuffix,
+  hideCalloutsOnMobile = false,
 }: DonutChartProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
@@ -176,8 +178,78 @@ export function DonutChart({
 
   const activeSlice = slices.find((s) => s.key === hoveredKey);
 
+  const renderSlicesAndCenter = (suffix: string, compactCenter = false) => (
+    <>
+      {/* شرائح الحلقة */}
+      <g id={`${chartId}-slices-${suffix}`} className="cursor-pointer">
+        {arcs.map((arc: any) => {
+          const isHovered = hoveredKey === arc.key;
+          return (
+            <path
+              key={arc.key}
+              d={arc.pathD}
+              fill={arc.color}
+              className={clsx(
+                'transition-all duration-300 ease-out',
+                onSliceClick && 'hover:brightness-110 active:scale-95',
+                isHovered ? 'opacity-100 filter drop-shadow-md' : 'opacity-90'
+              )}
+              style={{
+                transformOrigin: `${CX}px ${CY}px`,
+                transform: isHovered ? 'scale(1.04)' : 'scale(1)',
+              }}
+              onMouseEnter={(e) => {
+                setHoveredKey(arc.key);
+                const rect = e.currentTarget.getBoundingClientRect();
+                setTooltipPos({ x: rect.left + rect.width / 2, y: rect.top });
+              }}
+              onMouseLeave={() => {
+                setHoveredKey(null);
+                setTooltipPos(null);
+              }}
+              onClick={() => {
+                if (onSliceClick) onSliceClick(arc);
+              }}
+            />
+          );
+        })}
+      </g>
+
+      {/* النصوص المركزية */}
+      <g className="pointer-events-none select-none">
+        <text
+          x={CX}
+          y={CY - (compactCenter ? 2 : 1)}
+          textAnchor="middle"
+          className={clsx(
+            'font-black fill-gray-900',
+            String(centerValue).length >= 7
+              ? 'text-lg'
+              : String(centerValue).length >= 5
+              ? 'text-xl'
+              : compactCenter
+              ? 'text-[22px]'
+              : 'text-2xl'
+          )}
+          style={{ fontFamily: 'inherit' }}
+        >
+          {centerValue}
+        </text>
+        <text
+          x={CX}
+          y={CY + (compactCenter ? 16 : 18)}
+          textAnchor="middle"
+          className="text-xs font-semibold fill-gray-500"
+          style={{ fontFamily: 'inherit' }}
+        >
+          {centerLabel}
+        </text>
+      </g>
+    </>
+  );
+
   return (
-    <div className="relative flex flex-col items-center justify-center w-full py-2">
+    <div className="relative flex flex-col items-center justify-center w-full py-1 sm:py-2">
       {/* قارئ الشاشة للوصولية */}
       <div className="sr-only">
         <h4>{ariaLabel}</h4>
@@ -192,7 +264,7 @@ export function DonutChart({
       </div>
 
       {!hasData ? (
-        <div className="flex flex-col items-center justify-center py-10 text-center">
+        <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center">
           <div className="relative flex items-center justify-center w-24 h-24 mb-3">
             <svg viewBox="0 0 100 100" className="w-full h-full text-gray-200">
               <circle
@@ -212,10 +284,26 @@ export function DonutChart({
           <p className="mt-1 text-xs text-gray-400 max-w-xs">{emptyDescription}</p>
         </div>
       ) : (
-        <div className="relative w-full overflow-visible flex justify-center" dir="ltr">
+        <div className="relative w-full overflow-hidden sm:overflow-visible flex justify-center" dir="ltr">
+          {/* عرض مضغوط للجوال بدون تسميات خارجية لتقليل الفراغ وتكبير الرسم */}
+          {hideCalloutsOnMobile && (
+            <svg
+              viewBox="112 42 176 176"
+              className="sm:hidden w-full max-w-[196px] h-auto"
+              role="img"
+              aria-label={ariaLabel}
+            >
+              {renderSlicesAndCenter('mobile', true)}
+            </svg>
+          )}
+
+          {/* العرض الكامل للشاشات المتوسطة وسطح المكتب */}
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="w-full max-w-[420px] h-auto overflow-visible"
+            className={clsx(
+              'w-full max-w-[420px] h-auto overflow-visible',
+              hideCalloutsOnMobile && 'hidden sm:block'
+            )}
             role="img"
             aria-label={ariaLabel}
           >
@@ -240,16 +328,16 @@ export function DonutChart({
                   x={c.textX}
                   y={c.textY - 3}
                   textAnchor={c.anchor}
-                  className="text-[11px] font-bold fill-gray-800"
+                  className="text-xs font-bold fill-gray-800"
                   style={{ fontFamily: 'inherit' }}
                 >
                   {c.label}
                 </text>
                 <text
                   x={c.textX}
-                  y={c.textY + 11}
+                  y={c.textY + 12}
                   textAnchor={c.anchor}
-                  className="text-[10px] font-semibold fill-gray-500"
+                  className="text-xs font-semibold fill-gray-500"
                   style={{ fontFamily: 'inherit' }}
                 >
                   {formatPercent(c.percentage)}
@@ -257,62 +345,7 @@ export function DonutChart({
               </g>
             ))}
 
-            {/* شرائح الحلقة */}
-            <g id={`${chartId}-slices`} className="cursor-pointer">
-              {arcs.map((arc: any) => {
-                const isHovered = hoveredKey === arc.key;
-                return (
-                  <path
-                    key={arc.key}
-                    d={arc.pathD}
-                    fill={arc.color}
-                    className={clsx(
-                      'transition-all duration-300 ease-out',
-                      onSliceClick && 'hover:brightness-110 active:scale-95',
-                      isHovered ? 'opacity-100 filter drop-shadow-md' : 'opacity-90'
-                    )}
-                    style={{
-                      transformOrigin: `${CX}px ${CY}px`,
-                      transform: isHovered ? 'scale(1.04)' : 'scale(1)',
-                    }}
-                    onMouseEnter={(e) => {
-                      setHoveredKey(arc.key);
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setTooltipPos({ x: rect.left + rect.width / 2, y: rect.top });
-                    }}
-                    onMouseLeave={() => {
-                      setHoveredKey(null);
-                      setTooltipPos(null);
-                    }}
-                    onClick={() => {
-                      if (onSliceClick) onSliceClick(arc);
-                    }}
-                  />
-                );
-              })}
-            </g>
-
-            {/* النصوص المركزية */}
-            <g className="pointer-events-none select-none">
-              <text
-                x={CX}
-                y={CY - 1}
-                textAnchor="middle"
-                className="text-2xl font-black fill-gray-900"
-                style={{ fontFamily: 'inherit' }}
-              >
-                {centerValue}
-              </text>
-              <text
-                x={CX}
-                y={CY + 18}
-                textAnchor="middle"
-                className="text-xs font-semibold fill-gray-500"
-                style={{ fontFamily: 'inherit' }}
-              >
-                {centerLabel}
-              </text>
-            </g>
+            {renderSlicesAndCenter('desktop')}
           </svg>
 
           {/* تفاصيل التمرير (Tooltip) */}
@@ -327,7 +360,7 @@ export function DonutChart({
               />
               <div className="flex flex-col">
                 <span className="font-bold text-gray-100">{activeSlice.label}</span>
-                <span className="text-[11px] text-gray-300">
+                <span className="text-xs text-gray-300">
                   {activeSlice.displayValue ?? formatNumber(activeSlice.value)}
                   {currencySymbol ? ` ${currencySymbol}` : ''} ({formatPercent(activeSlice.percentage)})
                   {hoverSuffix ? ` • ${hoverSuffix}` : ''}

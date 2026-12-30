@@ -103,7 +103,7 @@ export const InviteTeamModal: React.FC<InviteTeamModalProps> = ({
           قصر ارتفاع الشاشة — بدل التمركز الثابت الذي كان يدفع الزائد
           خارج حدود الرؤية بلا أي وسيلة للتمرير إليه */}
       <div className="flex min-h-full items-center justify-center p-4 py-8">
-        <div className="relative w-full max-w-[420px] overflow-hidden rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150">
+        <div className="relative w-full max-w-[420px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-start justify-between gap-4 p-6 pb-0">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
@@ -121,7 +121,7 @@ export const InviteTeamModal: React.FC<InviteTeamModalProps> = ({
               type="button"
               onClick={handleClose}
               aria-label="إغلاق"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 shadow-sm transition-all hover:scale-105 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+              className="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 shadow-sm transition-all hover:scale-105 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
             >
               <X className="h-[18px] w-[18px]" strokeWidth={2.25} />
             </button>

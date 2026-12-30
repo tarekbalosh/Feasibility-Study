@@ -19,7 +19,7 @@ export { GROUP_BG, GROUP_ACCENTS } from '@/components/plans/sheetHelpers';
 // ——————————————————————————————————————————————
 
 export const UNIFIED_TABLE_CLASSES = {
-  shell: 'overflow-auto max-h-[72vh] rounded-xl border border-line bg-surface shadow-sm',
+  shell: 'w-full max-w-full overflow-x-auto overflow-y-auto max-h-[72dvh] rounded-xl border border-line bg-surface shadow-sm',
   theadRow: '',
   th: 'bg-brand-navy text-white font-semibold text-xs px-3 py-2.5 border border-white/10 whitespace-nowrap sticky top-0 z-20 text-center',
   tbody: 'text-xs',
@@ -99,7 +99,7 @@ export const ManagementPageHeader: React.FC<ManagementPageHeaderProps> = ({
             type="button"
             onClick={() => onViewModeChange('table')}
             aria-pressed={viewMode === 'table'}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               viewMode === 'table'
                 ? 'bg-surface text-brand-blue shadow-sm'
                 : 'text-ink-secondary hover:text-ink'
@@ -112,7 +112,7 @@ export const ManagementPageHeader: React.FC<ManagementPageHeaderProps> = ({
             type="button"
             onClick={() => onViewModeChange('cards')}
             aria-pressed={viewMode === 'cards'}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               viewMode === 'cards'
                 ? 'bg-surface text-brand-blue shadow-sm'
                 : 'text-ink-secondary hover:text-ink'
@@ -128,7 +128,7 @@ export const ManagementPageHeader: React.FC<ManagementPageHeaderProps> = ({
           type="button"
           onClick={onExportExcel}
           disabled={exporting || exportDisabled}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-ink bg-surface border border-line hover:bg-surface-subtle hover:border-line-strong disabled:opacity-50 transition-colors"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-ink bg-surface border border-line hover:bg-surface-subtle hover:border-line-strong disabled:opacity-50 transition-colors"
         >
           {exporting ? <Loader2 size={15} className="animate-spin text-brand-blue" /> : <Download size={15} className="text-ink-secondary" />}
           <span>تصدير إلى Excel</span>
@@ -139,7 +139,7 @@ export const ManagementPageHeader: React.FC<ManagementPageHeaderProps> = ({
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-hover transition-colors shadow-sm"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-hover transition-colors shadow-sm"
           >
             <Plus size={16} />
             <span>{addLabel}</span>
@@ -195,7 +195,7 @@ export const ManagementQuickTabs: React.FC<ManagementQuickTabsProps> = ({
             onMouseEnter={tab.onPrefetch}
             onFocus={tab.onPrefetch}
             onClick={() => onChange(tab.key)}
-            className={`flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 md:py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`flex-1 md:flex-initial min-h-[40px] md:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 md:py-1.5 rounded-md text-xs font-semibold transition-all ${
               isActive
                 ? 'bg-surface text-brand-blue shadow-sm'
                 : 'text-ink-secondary hover:text-ink hover:bg-surface/60'
@@ -415,7 +415,7 @@ export const ManagementPagination: React.FC<{
           type="button"
           disabled={page <= 1 || isFetching}
           onClick={() => onPageChange(Math.max(1, page - 1))}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
         >
           <ChevronRight size={14} />
           <span>السابق</span>
@@ -427,7 +427,7 @@ export const ManagementPagination: React.FC<{
           type="button"
           disabled={page >= totalPages || isFetching}
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40 transition-colors"
         >
           <span>التالي</span>
           <ChevronLeft size={14} />

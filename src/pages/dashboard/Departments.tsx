@@ -253,7 +253,7 @@ export default function Departments() {
               <div>
                 {/* أزرار التعديل والحذف تظهر للمالك والمشرف وتمنع الانتقال */}
                 {isAdminOrOwner && (
-                  <div className="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1.5 z-10">
+                  <div className="absolute top-3 end-3 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity flex gap-1.5 z-10">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -261,7 +261,7 @@ export default function Departments() {
                         e.stopPropagation();
                         openEditModal(dept);
                       }}
-                      className="p-2 text-gray-500 hover:bg-white hover:text-indigo-600 rounded-lg transition-colors bg-white/90 shadow-sm border border-gray-100"
+                      className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-2 text-gray-500 hover:bg-white hover:text-indigo-600 rounded-lg transition-colors bg-white/95 shadow-sm border border-gray-100"
                       title="تعديل القسم"
                       aria-label="تعديل القسم"
                     >
@@ -274,7 +274,7 @@ export default function Departments() {
                         e.stopPropagation();
                         handleDelete(dept.id);
                       }}
-                      className="p-2 text-red-500 hover:bg-white hover:text-red-700 rounded-lg transition-colors bg-white/90 shadow-sm border border-gray-100"
+                      className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-2 text-red-500 hover:bg-white hover:text-red-700 rounded-lg transition-colors bg-white/95 shadow-sm border border-gray-100"
                       title="حذف القسم"
                       aria-label="حذف القسم"
                     >
@@ -354,21 +354,21 @@ export default function Departments() {
           }}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-[420px] border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150 relative"
-            style={{ overflow: 'visible' }}
+            className="bg-white rounded-2xl w-full max-w-[420px] max-h-[90dvh] flex flex-col border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150 relative"
           >
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between rounded-t-2xl">
+            <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between rounded-t-2xl shrink-0">
               <h3 className="font-bold text-gray-900">{editingDeptId ? 'تعديل القسم' : 'إضافة قسم جديد'}</h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+                aria-label="إغلاق"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-gray-400 hover:text-gray-600 p-1 rounded-lg"
               >
                 ✕
               </button>
             </div>
             
-            <form onSubmit={handleSubmit} className="p-6" style={{ overflow: 'visible' }}>
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">اسم القسم *</label>
@@ -377,7 +377,7 @@ export default function Departments() {
                     required
                     value={newDept.name}
                     onChange={e => setNewDept({...newDept, name: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors text-base sm:text-sm"
                     placeholder="مثل: التسويق والمبيعات"
                   />
                 </div>
@@ -386,7 +386,7 @@ export default function Departments() {
                   <textarea
                     value={newDept.description}
                     onChange={e => setNewDept({...newDept, description: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors resize-none h-20 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors resize-none h-20 text-base sm:text-sm"
                     placeholder="نبذة عن مهام القسم..."
                   />
                 </div>
@@ -402,14 +402,14 @@ export default function Departments() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl font-medium text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                  className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-sm text-gray-600 hover:bg-gray-50 transition-colors"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={createDepartment.isPending || updateDepartment.isPending || !newDept.name.trim()}
-                  className="px-5 py-2.5 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm"
+                  className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm"
                 >
                   {(createDepartment.isPending || updateDepartment.isPending) ? <Loader2 className="animate-spin" size={18} /> : null}
                   {editingDeptId ? 'حفظ التعديلات' : 'إنشاء القسم'}

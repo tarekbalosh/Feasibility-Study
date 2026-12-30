@@ -426,7 +426,7 @@ export default function Projects() {
           }}
         >
           <div
-            className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[380px] w-full p-5 animate-in fade-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[380px] w-full max-h-[90dvh] overflow-y-auto p-5 animate-in fade-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-5 rotate-3">
@@ -439,14 +439,16 @@ export default function Projects() {
             </p>
             <div className="flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setDeleteRunId(null)}
-                className="px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
               >
                 إلغاء
               </button>
               <button
+                type="button"
                 onClick={handleDeleteRun}
-                className="px-5 py-2.5 rounded-xl font-medium text-white bg-gradient-to-l from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25"
+                className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-white bg-gradient-to-l from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25"
               >
                 تأكيد الحذف
               </button>
@@ -466,7 +468,7 @@ export default function Projects() {
           }}
         >
           <div
-            className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[380px] w-full p-5 animate-in fade-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] max-w-[380px] w-full max-h-[90dvh] overflow-y-auto p-5 animate-in fade-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-5 rotate-3">
@@ -478,14 +480,16 @@ export default function Projects() {
             </p>
             <div className="flex justify-end gap-3">
               <button 
+                type="button"
                 onClick={() => setDeleteId(null)}
-                className="px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
               >
                 إلغاء
               </button>
               <button 
+                type="button"
                 onClick={handleDelete}
-                className="px-5 py-2.5 rounded-xl font-medium text-white bg-gradient-to-l from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25"
+                className="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-xl font-medium text-white bg-gradient-to-l from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25"
               >
                 تأكيد الحذف
               </button>

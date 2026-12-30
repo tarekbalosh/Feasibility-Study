@@ -52,7 +52,7 @@ export default function KPIs({ report }: Props) {
           <Target className="w-4 h-4 text-blue-300" />
           هامش صافي الربح حسب السنة
         </h3>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {report.profitMargins.map((margin, i) => (
             <div key={i} className="text-center">
               <p className="text-xs text-white/60 mb-1">السنة {i + 1}</p>

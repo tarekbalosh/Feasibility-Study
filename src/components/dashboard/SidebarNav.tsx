@@ -296,7 +296,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                 : 'max-h-0 opacity-0 pointer-events-none'
             }`}
           >
-            <div className="mr-5 pr-3 border-r border-line space-y-0.5 py-1">
+            <div className="ms-5 ps-3 border-s border-line space-y-0.5 py-1">
               {tools.map((tool, idx) => {
                 const active = isToolActive(tool);
                 const isDisabled = isToolDisabled(tool.slug);
@@ -350,7 +350,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                     onClick={onItemClick}
                     onKeyDown={(e) => handleToolKeyDown(e, idx)}
                     aria-current={active ? 'page' : undefined}
-                    className={`group flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                    className={`group flex items-center justify-between px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
                       active
                         ? 'bg-brand-blue-light text-brand-blue font-semibold'
                         : 'text-ink/80 hover:bg-surface-subtle hover:text-ink font-medium'
@@ -433,7 +433,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className =
                   href={item.href}
                   onClick={onItemClick}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
+                  className={`group flex items-center gap-2.5 px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg text-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25 ${
                     isActive
                       ? 'bg-brand-blue-light text-brand-blue font-semibold'
                       : 'text-ink/80 hover:bg-surface-subtle hover:text-ink font-medium'

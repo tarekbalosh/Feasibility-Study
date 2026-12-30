@@ -168,7 +168,7 @@
 @layer components {
   /* ── Buttons ─────────────────────────────────── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] lg:min-h-0;
     padding: 10px 18px;
   }
   .btn:focus-visible {
@@ -201,7 +201,7 @@
 
   /* ── Inputs ──────────────────────────────────── */
   .input {
-    @apply h-10 w-full rounded-lg border border-line bg-surface px-3.5 text-sm text-ink transition-colors duration-150 placeholder:text-ink-muted hover:border-line-strong disabled:cursor-not-allowed disabled:bg-surface-subtle;
+    @apply h-11 lg:h-10 w-full rounded-lg border border-line bg-surface px-3.5 text-base lg:text-sm text-ink transition-colors duration-150 placeholder:text-ink-muted hover:border-line-strong disabled:cursor-not-allowed disabled:bg-surface-subtle;
   }
   .input:focus {
     outline: none;
@@ -219,7 +219,7 @@
 
   /* ── Navigation ──────────────────────────────── */
   .nav-item {
-    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink/80 transition-colors hover:bg-surface-subtle hover:text-ink;
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 min-h-[44px] lg:min-h-0 text-[15px] font-medium text-ink/80 transition-colors hover:bg-surface-subtle hover:text-ink;
   }
   .nav-item-active {
     @apply bg-brand-blue-light font-semibold text-brand-blue hover:bg-brand-blue-light hover:text-brand-blue;
@@ -358,6 +358,15 @@
       0 8px 24px -8px rgba(28, 36, 52, 0.10),
       0 2px 4px -2px rgba(28, 36, 52, 0.04);
     border-color: var(--border-strong);
+  }
+}
+
+/* Mobile form control readability & iOS zoom prevention (< 1024px) */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 

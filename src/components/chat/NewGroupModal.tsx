@@ -68,7 +68,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[400px] bg-white rounded-2xl p-5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-[400px] bg-white rounded-2xl p-5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 flex flex-col max-h-[90dvh] animate-in fade-in zoom-in-95 duration-150">
         {/* الترويسة */}
         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
           <div className="flex items-center gap-2">
@@ -78,8 +78,10 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
             <h3 className="font-bold text-lg text-gray-900">إنشاء مجموعة جديدة</h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="إغلاق"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors shrink-0"
           >
             <X size={20} />
           </button>

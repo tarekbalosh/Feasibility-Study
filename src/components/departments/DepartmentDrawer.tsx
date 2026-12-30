@@ -82,9 +82,9 @@ export function DepartmentDrawer({ departmentId, isOpen, onClose }: DepartmentDr
         aria-hidden="true"
       />
 
-      {/* لوحة النافذة الجانبية - تفتح من الجهة اليسرى للشاشة بسرعة */}
-      <div className="fixed inset-y-0 left-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-screen max-w-lg bg-white shadow-2xl flex flex-col transform transition-transform ease-out duration-300 animate-in slide-in-from-left">
+      {/* لوحة النافذة الجانبية - تفتح من الجهة النهائية (اليسرى في RTL) */}
+      <div className="fixed inset-y-0 end-0 max-w-full flex ps-0 sm:ps-10">
+        <div className="w-[min(100vw,32rem)] h-[100dvh] bg-white shadow-2xl flex flex-col transform transition-transform ease-out duration-300">
           
           {/* شريط الرأس */}
           <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
@@ -103,8 +103,9 @@ export function DepartmentDrawer({ departmentId, isOpen, onClose }: DepartmentDr
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="rounded-xl p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-xl p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0"
               aria-label="إغلاق النافذة"
             >
               <X size={20} />

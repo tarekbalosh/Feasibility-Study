@@ -91,29 +91,30 @@ export function YearBudgetDonutCard({
     .slice(0, 3);
 
   return (
-    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
       {/* Card Header */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 border border-violet-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 border border-violet-100">
               <Wallet size={20} />
             </div>
-            <div>
-              <h3 className="font-bold text-gray-900 text-base">الميزانية الشهرية للسنة</h3>
-              <p className="text-xs text-gray-400">توزيع التكلفة على أشهر السنة (12 شهراً)</p>
+            <div className="min-w-0">
+              <h3 className="font-bold text-gray-900 text-base truncate">الميزانية الشهرية للسنة</h3>
+              <p className="text-xs text-gray-500">توزيع التكلفة على أشهر السنة (12 شهراً)</p>
             </div>
           </div>
 
           {/* تبديل العملة */}
           {currencies.length > 1 && (
-            <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+            <div className="flex gap-1 rounded-xl bg-gray-100 p-1 shrink-0">
               {currencies.map((cur) => (
                 <button
                   key={cur}
+                  type="button"
                   id={`year-budget-currency-${cur}`}
                   onClick={() => handleCurrencySelect(cur)}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                  className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                     cur === selectedCurrency
                       ? 'bg-white text-violet-700 shadow-sm'
                       : 'text-gray-500 hover:text-gray-800'
@@ -135,15 +136,15 @@ export function YearBudgetDonutCard({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-100"
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: MONTH_COLORS[m.monthIndex % MONTH_COLORS.length] }}
                 />
                 <span>{m.monthName}</span>
-                <span className="text-[11px] font-bold text-violet-600">{formatNumber(m.percentage)}%</span>
+                <span className="text-xs font-bold text-violet-600 tabular-nums">{formatNumber(m.percentage)}%</span>
               </span>
             ))
           ) : (
-            <span className="text-xs text-gray-400">12 شهراً من يناير إلى ديسمبر</span>
+            <span className="text-xs text-gray-500">12 شهراً من يناير إلى ديسمبر</span>
           )}
         </div>
       </div>
@@ -159,6 +160,7 @@ export function YearBudgetDonutCard({
           emptyTitle="لا توجد ميزانية مسجلة"
           emptyDescription="لم يتم تسجيل أي تكاليف للمهام أو الأهداف بهذه العملة."
           showCalloutThreshold={8}
+          hideCalloutsOnMobile={true}
         />
       </div>
 

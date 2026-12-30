@@ -236,7 +236,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                         <div
                           role="menu"
                           aria-label="قائمة الأدوات"
-                          className="absolute right-0 top-full mt-2 w-[312px] bg-surface rounded-2xl border border-line/80 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.16)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+                          className="absolute start-0 top-full mt-2 w-[312px] bg-surface rounded-2xl border border-line/80 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.16)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
                         >
                           <div className="max-h-[68vh] overflow-y-auto space-y-0.5">
                             {isToolsLoading && dropdownTools.length === 0 ? (
@@ -370,8 +370,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
             {/* Mobile menu button */}
             <div className="md:hidden flex items-center">
               <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="inline-flex items-center justify-center p-2 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
+                aria-expanded={isOpen}
+                aria-label={isOpen ? "إغلاق القائمة" : "فتح القائمة"}
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/25"
               >
                 {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
               </button>
@@ -414,7 +417,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
                       />
                     </button>
                     {isMobileToolsOpen && (
-                      <div className="pr-3 mr-2 border-r border-slate-200 space-y-1 pb-1">
+                      <div className="ps-3 ms-2 border-s border-slate-200 space-y-1 pb-1">
                         {dropdownTools.map((tool) => {
                           const ToolIcon = tool.icon
                           const isDisabled = isToolDisabled(tool.slug)

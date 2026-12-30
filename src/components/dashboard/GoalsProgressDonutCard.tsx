@@ -35,20 +35,20 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
   }));
 
   return (
-    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+    <div className="relative flex flex-col justify-between bg-white rounded-3xl border border-gray-100 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
       {/* Card Header */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+        <div className="flex items-center justify-between gap-2 mb-3.5 sm:mb-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
               <Target size={20} />
             </div>
-            <div>
-              <h3 className="font-bold text-gray-900 text-base">إنجاز الأهداف</h3>
-              <p className="text-xs text-gray-400">حالة إنجاز الأهداف ونسبة التقدم الكلية</p>
+            <div className="min-w-0">
+              <h3 className="font-bold text-gray-900 text-base truncate">إنجاز الأهداف</h3>
+              <p className="text-xs text-gray-500">حالة إنجاز الأهداف ونسبة التقدم الكلية</p>
             </div>
           </div>
-          <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100">
+          <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100 shrink-0">
             {formatNumber(totalGoals)} هدف
           </span>
         </div>
@@ -58,14 +58,17 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
           {segments.map((s) => (
             <div
               key={s.key}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-600 bg-gray-50/50"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-600 bg-gray-50/70"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full"
+                className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: s.color }}
               />
               <span>{s.label}</span>
-              <span className="text-[11px] font-bold text-gray-400">({formatNumber(s.count)})</span>
+              <span className="text-xs font-bold text-gray-500 tabular-nums">
+                ({formatNumber(s.count)})
+                <span className="sm:hidden text-gray-400 ms-1">{formatPercent(s.percentage)}</span>
+              </span>
             </div>
           ))}
         </div>
@@ -81,6 +84,7 @@ export function GoalsProgressDonutCard({ data }: GoalsProgressDonutCardProps) {
           emptyTitle="لا توجد أهداف نشطة"
           emptyDescription="لم يتم العثور على أهداف مرتبطة بهذا النطاق بعد."
           showCalloutThreshold={5}
+          hideCalloutsOnMobile={true}
         />
       </div>
 

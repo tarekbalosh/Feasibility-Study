@@ -35,7 +35,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? errorId : undefined}
             className={clsx(
-              "w-full h-10 px-3.5 bg-surface border rounded-lg text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-[3px] transition-colors duration-150 disabled:bg-surface-subtle disabled:cursor-not-allowed",
+              "w-full h-11 sm:h-10 px-3.5 bg-surface border rounded-lg text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-[3px] transition-colors duration-150 disabled:bg-surface-subtle disabled:cursor-not-allowed",
               error
                 ? "border-danger focus:border-danger focus:ring-danger-light"
                 : "border-line hover:border-line-strong focus:border-brand-blue focus:ring-brand-blue-light",

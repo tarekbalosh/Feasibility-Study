@@ -389,7 +389,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="goal-form-modal-title"
-        className="w-full max-w-[440px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[calc(100vh-2rem)]"
+        className="w-full max-w-[440px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[calc(100dvh-2rem)]"
       >
         {/* Header (مدمج وناعم) */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
@@ -406,7 +406,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             onClick={onClose}
             disabled={Boolean(savingMode)}
             aria-label="إغلاق"
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors shrink-0"
           >
             <X size={16} />
           </button>

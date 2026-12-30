@@ -18,7 +18,7 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const baseClasses =
     // Enterplan §6.1 — 14px / 600, 8px radius, 10px 18px padding, 3px brand focus ring
-    "inline-flex items-center justify-center gap-2 px-[18px] py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 focus:outline-none focus-visible:shadow-focus disabled:opacity-50 disabled:cursor-not-allowed"
+    "inline-flex items-center justify-center gap-2 px-[18px] py-2.5 min-h-[44px] sm:min-h-0 text-sm font-semibold rounded-lg transition-colors duration-150 focus:outline-none focus-visible:shadow-focus disabled:opacity-50 disabled:cursor-not-allowed"
 
   const variantClasses = {
     primary: "bg-brand-blue hover:bg-brand-blue-hover text-white shadow-sm",

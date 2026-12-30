@@ -72,7 +72,7 @@ export function TasksByAssigneeChart({ data }: { data: AssigneeWorkload[] }) {
         <div className="flex flex-col sm:flex-row items-center gap-4">
           {/* شريط البحث */}
           <div className="relative w-full sm:w-64">
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-gray-400" />
             </div>
             <input
@@ -80,7 +80,7 @@ export function TasksByAssigneeChart({ data }: { data: AssigneeWorkload[] }) {
               placeholder="ابحث عن مسؤول..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="block w-full pl-3 pr-10 py-2 border border-gray-200 rounded-xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-shadow shadow-sm hover:shadow-md"
+              className="block w-full pe-3 ps-10 py-2.5 sm:py-2 border border-gray-200 rounded-xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-base sm:text-sm transition-shadow shadow-sm hover:shadow-md"
             />
           </div>
 
@@ -89,7 +89,7 @@ export function TasksByAssigneeChart({ data }: { data: AssigneeWorkload[] }) {
             <button
               onClick={() => setFilterType('all')}
               className={clsx(
-                "px-4 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap",
+                "min-h-[44px] sm:min-h-0 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap",
                 filterType === 'all' ? "bg-white text-gray-800 shadow-sm" : "text-gray-500 hover:text-gray-700 hover:bg-gray-200/50"
               )}
             >
@@ -98,7 +98,7 @@ export function TasksByAssigneeChart({ data }: { data: AssigneeWorkload[] }) {
             <button
               onClick={() => setFilterType('overloaded')}
               className={clsx(
-                "px-4 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
+                "min-h-[44px] sm:min-h-0 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                 filterType === 'overloaded' ? "bg-white text-amber-700 shadow-sm" : "text-gray-500 hover:text-amber-600 hover:bg-amber-50"
               )}
             >
@@ -108,7 +108,7 @@ export function TasksByAssigneeChart({ data }: { data: AssigneeWorkload[] }) {
             <button
               onClick={() => setFilterType('hasOverdue')}
               className={clsx(
-                "px-4 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
+                "min-h-[44px] sm:min-h-0 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                 filterType === 'hasOverdue' ? "bg-white text-red-700 shadow-sm" : "text-gray-500 hover:text-red-600 hover:bg-red-50"
               )}
             >

@@ -427,7 +427,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
                   onBlur={(e) => { if (e.target.value === '') e.target.value = '0'; }}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>نموّ السنة الثانية (%)</label>
                   <div className="relative">
@@ -509,7 +509,7 @@ export default function ProjectEditDrawer({ isOpen, onClose, onSave }: ProjectEd
             onToggle={() => toggleSection('commission')}
             accentColor="teal"
           >
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>عمولة البيع (%)</label>
                 <div className="relative">

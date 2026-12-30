@@ -12,6 +12,7 @@ import { formatDate as formatLatnDate, formatTime as formatLatnTime } from "@/ut
 import type { WorkspaceMember } from "@/types/workspace";
 import type { ChatMessage, ConversationItem } from "@/services/chat.service";
 import { NewGroupModal } from "@/components/chat/NewGroupModal";
+import { useIsTouchDevice } from "@/hooks/useIsTouchDevice";
 import { SearchInput } from "@/components/ui/filters";
 import {
   Search,
@@ -262,13 +263,15 @@ export default function ChatPage() {
     otherMemberInDirect?.userId &&
     presences[otherMemberInDirect.userId]?.status === "online";
 
+  const isTouch = useIsTouchDevice();
+
   return (
     <DashboardLayout>
       <Head>
         <title>الدردشة والمكالمات | Enterplan</title>
       </Head>
 
-      <div className="h-[calc(100vh-8.5rem)] flex flex-col font-sans">
+      <div className="h-[calc(100dvh-8.5rem)] flex flex-col font-sans">
         {/* الحاوية الرئيسية للدردشة */}
         <div className="flex-1 bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden flex flex-col md:flex-row min-h-0">
           
@@ -276,7 +279,7 @@ export default function ChatPage() {
           {/* الجزء الأول: قائمة الأعضاء والمحادثات (Side Panel)                */}
           {/* ═════════════════════════════════════════════════════════════════ */}
           <div
-            className={`w-full md:w-80 lg:w-96 border-l border-gray-200 flex flex-col bg-slate-50/50 ${
+            className={`w-full md:w-80 lg:w-96 border-e border-gray-200 flex flex-col bg-slate-50/50 ${
               activeConversationId ? "hidden md:flex" : "flex"
             }`}
           >
@@ -354,8 +357,8 @@ export default function ChatPage() {
                   <div className="p-8 text-center text-gray-400">
                     <MessageSquare size={32} className="mx-auto mb-2 opacity-30" />
                     <p className="text-xs">لا توجد محادثات جارية حالياً.</p>
-                    <p className="text-[11px] text-gray-400 mt-1">
-                      انقر على تبويب «فريق العمل» لبدء محادثة مع أي عضو.
+                    <p className="text-xs text-gray-400 mt-1">
+                      {isTouch ? "اضغط" : "انقر"} على تبويب «فريق العمل» لبدء محادثة مع أي عضو.
                     </p>
                   </div>
                 ) : (
@@ -379,7 +382,7 @@ export default function ChatPage() {
                         onClick={() => selectConversation(conv.id)}
                         className={`p-3.5 flex items-center gap-3 cursor-pointer transition-all ${
                           isSelected
-                            ? "bg-blue-50/80 border-r-4 border-blue-600"
+                            ? "bg-blue-50/80 border-s-4 border-blue-600"
                             : "hover:bg-gray-100/60"
                         }`}
                       >

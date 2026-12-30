@@ -903,7 +903,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full sm:max-w-lg max-h-[90vh] sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full sm:max-w-lg max-h-[90dvh] sm:max-h-[88dvh] rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white shrink-0">
@@ -919,7 +919,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             type="button"
             onClick={requestClose}
             aria-label="إغلاق"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
